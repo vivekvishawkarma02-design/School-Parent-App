@@ -1,0 +1,6 @@
+{
+  "name": "School Parent",
+  "description": "Universal parent companion app for school attendance, fees, results, notices, and homework diary.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

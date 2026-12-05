@@ -1,0 +1,79 @@
+package com.example.parent
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.parent.model.AppLanguage
+import com.example.parent.model.ThemeMode
+import com.example.parent.ui.navigation.SchoolParentApp
+import com.example.parent.ui.state.ParentAppViewModel
+import com.example.parent.ui.theme.SchoolParentTheme
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: ParentAppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (uiState.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            LocalizedContextProvider(language = uiState.language) {
+                SchoolParentTheme(
+                    darkTheme = darkTheme,
+                    isHindi = uiState.language == AppLanguage.HINDI,
+                ) {
+                    SchoolParentApp(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalizedContextProvider(
+    language: AppLanguage,
+    content: @Composable () -> Unit,
+) {
+    val baseContext = LocalContext.current
+    val baseConfiguration = LocalConfiguration.current
+
+    val (localizedContext, localizedConfig) = remember(baseContext, baseConfiguration, language) {
+        val locale = Locale.forLanguageTag(language.code)
+        Locale.setDefault(locale)
+        val config = Configuration(baseConfiguration).apply {
+            setLocale(locale)
+        }
+        val wrapped: Context = baseContext.createConfigurationContext(config)
+        wrapped to config
+    }
+
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfig,
+        content = content,
+    )
+}

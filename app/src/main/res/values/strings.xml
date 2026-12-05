@@ -1,0 +1,139 @@
+<resources>
+    <string name="app_name">School Parent</string>
+    <string name="app_tagline">हर अभिभावक के लिए एक सरल साथी</string>
+    <string name="demo_badge">Demo</string>
+    <string name="demo_mode_banner">डेमो डेटा सक्रिय — वास्तविक डेटा बाद में जुड़ेगा</string>
+    <string name="demo_school_label">डेमो विद्यालय (नमूना)</string>
+
+    <!-- Splash & Sign-In -->
+    <string name="splash_subtitle">बच्चों की हाज़िरी, फ़ीस, नतीजे और सूचनाएँ एक जगह</string>
+    <string name="sign_in_title">अभिभावक पोर्टल में स्वागत है</string>
+    <string name="sign_in_subtitle">अपने बच्चे की दैनिक स्कूल जानकारी देखने के लिए Google खाते से साइन इन करें।</string>
+    <string name="sign_in_with_google">Google से साइन इन करें</string>
+    <string name="continue_in_demo">डेमो में जाओ</string>
+    <string name="firebase_not_configured_notice">Firebase या Google Web Client ID अभी कॉन्फ़िगर नहीं है। आप नीचे दिए डेमो विकल्प से ऐप देख सकते हैं।</string>
+    <string name="sign_in_in_progress">साइन इन हो रहा है…</string>
+    <string name="sign_in_failed_generic">Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</string>
+    <string name="sign_in_cancelled">साइन इन रद्द कर दिया गया।</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_attendance">हाज़िरी</string>
+    <string name="nav_fees">फ़ीस</string>
+    <string name="nav_results">नतीजे</string>
+    <string name="nav_notices">सूचनाएँ</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+    <string name="cd_open_profile">प्रोफ़ाइल और सेटिंग्स खोलें</string>
+    <string name="cd_back">वापस जाएँ</string>
+
+    <!-- Home -->
+    <string name="home_greeting">नमस्ते, अभिभावक</string>
+    <string name="select_child_label">बच्चा चुनें</string>
+    <string name="card_today_attendance">आज की हाज़िरी</string>
+    <string name="card_pending_fees">बकाया फ़ीस</string>
+    <string name="card_latest_notice">ताज़ा सूचना</string>
+    <string name="card_upcoming_event">अगला एग्जाम / PTM</string>
+    <string name="monthly_percentage_format">मासिक: %1$d%%</string>
+    <string name="due_by_format">अंतिम तिथि: %1$s</string>
+    <string name="no_pending_fees">कोई बकाया नहीं</string>
+    <string name="tap_to_view">विस्तार से देखें</string>
+    <string name="recent_highlights">त्वरित झलक</string>
+
+    <!-- Attendance -->
+    <string name="attendance_title">मासिक हाज़िरी</string>
+    <string name="attendance_rate_label">कुल उपस्थिति</string>
+    <string name="attendance_present_label">उपस्थित (P)</string>
+    <string name="attendance_absent_label">अनुपस्थित (A)</string>
+    <string name="attendance_leave_label">अवकाश (L)</string>
+    <string name="attendance_holiday_label">छुट्टी (H)</string>
+    <string name="attendance_code_present">P</string>
+    <string name="attendance_code_absent">A</string>
+    <string name="attendance_code_leave">L</string>
+    <string name="attendance_code_holiday">H</string>
+    <string name="cd_prev_month">पिछला महीना</string>
+    <string name="cd_next_month">अगला महीना</string>
+    <string name="status_present">उपस्थित</string>
+    <string name="status_absent">अनुपस्थित</string>
+    <string name="status_leave">अवकाश</string>
+    <string name="status_holiday">छुट्टी</string>
+    <string name="day_mon">सोम</string>
+    <string name="day_tue">मंगल</string>
+    <string name="day_wed">बुध</string>
+    <string name="day_thu">गुरु</string>
+    <string name="day_fri">शुक्र</string>
+    <string name="day_sat">शनि</string>
+    <string name="day_sun">रवि</string>
+
+    <!-- Fees -->
+    <string name="fees_title">फ़ीस और रसीदें</string>
+    <string name="fees_pay_at_school_title">भुगतान सूचना</string>
+    <string name="fees_pay_at_school_desc">कृपया बकाया शुल्क का भुगतान स्कूल कार्यालय या काउंटर पर करें। इस ऐप में ऑनलाइन भुगतान उपलब्ध नहीं है।</string>
+    <string name="fees_pending_amount">बकाया राशि</string>
+    <string name="fees_paid_total">कुल जमा राशि</string>
+    <string name="fees_history_title">भुगतान इतिहास और रसीदें</string>
+    <string name="fees_receipt_number_format">रसीद #%1$s</string>
+    <string name="fees_view_receipt">रसीद देखें</string>
+    <string name="fees_receipt_detail_title">फ़ीस रसीद विवरण</string>
+    <string name="fees_payment_mode_label">भुगतान माध्यम</string>
+    <string name="fees_date_label">तिथि</string>
+    <string name="fees_amount_label">राशि</string>
+    <string name="fees_status_paid">जमा</string>
+    <string name="fees_status_due">बकाया</string>
+    <string name="close_label">बंद करें</string>
+
+    <!-- Results -->
+    <string name="results_title">परीक्षा परिणाम</string>
+    <string name="results_overall_score">कुल प्राप्तांक</string>
+    <string name="results_grade_format">ग्रेड: %1$s</string>
+    <string name="results_percentage_format">%1$.1f%%</string>
+    <string name="results_subject_marks_format">%1$d / %2$d</string>
+    <string name="results_open_detail">मार्क्स कार्ड देखें</string>
+    <string name="results_detail_title">विस्तृत अंक तालिका</string>
+    <string name="results_remarks_label">शिक्षक की टिप्पणी</string>
+
+    <!-- Notices & Diary -->
+    <string name="notices_diary_title">सूचनाएँ और डायरी</string>
+    <string name="tab_notices">सूचनाएँ</string>
+    <string name="tab_diary">डायरी / गृहकार्य</string>
+    <string name="detail_title">विवरण</string>
+    <string name="diary_due_date_format">जमा करने की तिथि: %1$s</string>
+    <string name="diary_subject_label">विषय</string>
+    <string name="posted_on_format">प्रकाशन: %1$s</string>
+    <string name="priority_important">महत्वपूर्ण</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">प्रोफ़ाइल और सेटिंग्स</string>
+    <string name="profile_children_section">जुड़े हुए बच्चे</string>
+    <string name="profile_preferences_section">प्राथमिकताएँ</string>
+    <string name="language_label">ऐप की भाषा</string>
+    <string name="language_hindi">हिंदी</string>
+    <string name="language_english">English</string>
+    <string name="theme_label">ऐप थीम</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="sign_out_button">साइन आउट करें</string>
+    <string name="delete_account_button">अकाउंट/डेटा मिटाने का अनुरोध</string>
+    <string name="privacy_policy_link">गोपनीयता नीति (Privacy Policy)</string>
+    <string name="terms_link">नियम और शर्तें (Terms)</string>
+    <string name="legal_section_title">खाता और कानूनी जानकारी</string>
+    <string name="class_section_format">कक्षा %1$s • रोल नं. %2$s</string>
+
+    <!-- Placeholder sub-screens -->
+    <string name="delete_request_title">अकाउंट / डेटा मिटाने का अनुरोध</string>
+    <string name="delete_request_body">यह एक प्रीव्यू स्क्रीन है। वास्तविक बैकएंड जुड़ने के बाद आप यहाँ से अपने अभिभावक खाते और जुड़े डेटा को स्थायी रूप से हटाने का अनुरोध भेज सकेंगे। अभी डेमो मोड में कोई सर्वर डेटा मौजूद नहीं है।</string>
+    <string name="delete_request_ack_button">ठीक है, समझ गया</string>
+    <string name="privacy_placeholder_title">गोपनीयता नीति</string>
+    <string name="privacy_placeholder_body">School Parent एक सार्वभौमिक अभिभावक ऐप है। यह केवल विद्यालय द्वारा साझा की गई उपस्थिति, शुल्क, परिणाम, सूचना और डायरी जानकारी दिखाने के लिए बनाया गया है। गोपनीयता नीति का पूरा लिंक उत्पादन रिलीज़ से पहले जोड़ा जाएगा।</string>
+    <string name="terms_placeholder_title">नियम और शर्तें</string>
+    <string name="terms_placeholder_body">इस ऐप में दिखाई गई सभी जानकारी संबंधित विद्यालय के रिकॉर्ड पर आधारित होती है। शुल्क भुगतान केवल विद्यालय के अधिकृत माध्यम से ही मान्य है।</string>
+
+    <!-- Offline blocking dialog (bilingual as required) -->
+    <string name="offline_dialog_title">इंटरनेट जोड़ें • Connect to Internet</string>
+    <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
+    <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
+
+    <!-- Ads -->
+    <string name="ad_banner_label">विज्ञापन</string>
+    <string name="ad_interstitial_notice">टेस्ट विज्ञापन दिखाया गया</string>
+</resources>

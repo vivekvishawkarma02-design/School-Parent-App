@@ -1,0 +1,139 @@
+<resources>
+    <string name="app_name">School Parent</string>
+    <string name="app_tagline">A simple companion for every parent</string>
+    <string name="demo_badge">Demo</string>
+    <string name="demo_mode_banner">Demo data active — live school sync connects later</string>
+    <string name="demo_school_label">Demo School (Sample)</string>
+
+    <!-- Splash & Sign-In -->
+    <string name="splash_subtitle">Attendance, fees, results, and school updates in one place</string>
+    <string name="sign_in_title">Welcome to Parent Portal</string>
+    <string name="sign_in_subtitle">Sign in with your Google account to view your child\'s daily school updates.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="continue_in_demo">Continue in Demo</string>
+    <string name="firebase_not_configured_notice">Firebase or Google Web Client ID is not configured yet. You can explore the app using the demo option below.</string>
+    <string name="sign_in_in_progress">Signing in…</string>
+    <string name="sign_in_failed_generic">Google sign-in could not be completed. Please try again.</string>
+    <string name="sign_in_cancelled">Sign-in was cancelled.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_fees">Fees</string>
+    <string name="nav_results">Results</string>
+    <string name="nav_notices">Notices</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_open_profile">Open profile and settings</string>
+    <string name="cd_back">Go back</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello, Parent</string>
+    <string name="select_child_label">Select Child</string>
+    <string name="card_today_attendance">Today\'s Attendance</string>
+    <string name="card_pending_fees">Pending Fees</string>
+    <string name="card_latest_notice">Latest Notice</string>
+    <string name="card_upcoming_event">Next Exam / PTM</string>
+    <string name="monthly_percentage_format">Monthly: %1$d%%</string>
+    <string name="due_by_format">Due by: %1$s</string>
+    <string name="no_pending_fees">No pending dues</string>
+    <string name="tap_to_view">Tap to view</string>
+    <string name="recent_highlights">Quick Overview</string>
+
+    <!-- Attendance -->
+    <string name="attendance_title">Monthly Attendance</string>
+    <string name="attendance_rate_label">Overall Attendance</string>
+    <string name="attendance_present_label">Present (P)</string>
+    <string name="attendance_absent_label">Absent (A)</string>
+    <string name="attendance_leave_label">Leave (L)</string>
+    <string name="attendance_holiday_label">Holiday (H)</string>
+    <string name="attendance_code_present">P</string>
+    <string name="attendance_code_absent">A</string>
+    <string name="attendance_code_leave">L</string>
+    <string name="attendance_code_holiday">H</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="status_present">Present</string>
+    <string name="status_absent">Absent</string>
+    <string name="status_leave">Leave</string>
+    <string name="status_holiday">Holiday</string>
+    <string name="day_mon">Mon</string>
+    <string name="day_tue">Tue</string>
+    <string name="day_wed">Wed</string>
+    <string name="day_thu">Thu</string>
+    <string name="day_fri">Fri</string>
+    <string name="day_sat">Sat</string>
+    <string name="day_sun">Sun</string>
+
+    <!-- Fees -->
+    <string name="fees_title">Fees &amp; Receipts</string>
+    <string name="fees_pay_at_school_title">Payment Notice</string>
+    <string name="fees_pay_at_school_desc">Please pay any pending fees directly at the school office or counter. Online payment is not available in this app.</string>
+    <string name="fees_pending_amount">Pending Dues</string>
+    <string name="fees_paid_total">Total Paid</string>
+    <string name="fees_history_title">Payment History &amp; Receipts</string>
+    <string name="fees_receipt_number_format">Receipt #%1$s</string>
+    <string name="fees_view_receipt">View Receipt</string>
+    <string name="fees_receipt_detail_title">Fee Receipt Details</string>
+    <string name="fees_payment_mode_label">Payment Mode</string>
+    <string name="fees_date_label">Date</string>
+    <string name="fees_amount_label">Amount</string>
+    <string name="fees_status_paid">Paid</string>
+    <string name="fees_status_due">Due</string>
+    <string name="close_label">Close</string>
+
+    <!-- Results -->
+    <string name="results_title">Exam Results</string>
+    <string name="results_overall_score">Total Score</string>
+    <string name="results_grade_format">Grade: %1$s</string>
+    <string name="results_percentage_format">%1$.1f%%</string>
+    <string name="results_subject_marks_format">%1$d / %2$d</string>
+    <string name="results_open_detail">View Marks Card</string>
+    <string name="results_detail_title">Detailed Report Card</string>
+    <string name="results_remarks_label">Teacher Remarks</string>
+
+    <!-- Notices & Diary -->
+    <string name="notices_diary_title">Notices &amp; Diary</string>
+    <string name="tab_notices">Notices</string>
+    <string name="tab_diary">Diary / Homework</string>
+    <string name="detail_title">Details</string>
+    <string name="diary_due_date_format">Due date: %1$s</string>
+    <string name="diary_subject_label">Subject</string>
+    <string name="posted_on_format">Posted: %1$s</string>
+    <string name="priority_important">Important</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">Profile &amp; Settings</string>
+    <string name="profile_children_section">Linked Children</string>
+    <string name="profile_preferences_section">Preferences</string>
+    <string name="language_label">App Language</string>
+    <string name="language_hindi">हिंदी</string>
+    <string name="language_english">English</string>
+    <string name="theme_label">App Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="sign_out_button">Sign Out</string>
+    <string name="delete_account_button">Request Account / Data Deletion</string>
+    <string name="privacy_policy_link">Privacy Policy</string>
+    <string name="terms_link">Terms &amp; Conditions</string>
+    <string name="legal_section_title">Account &amp; Legal</string>
+    <string name="class_section_format">Class %1$s • Roll No. %2$s</string>
+
+    <!-- Placeholder sub-screens -->
+    <string name="delete_request_title">Account / Data Deletion Request</string>
+    <string name="delete_request_body">This is a placeholder screen. Once the live backend is connected, you will be able to submit a permanent deletion request for your parent account and linked data here. No server data exists in demo mode.</string>
+    <string name="delete_request_ack_button">Got it</string>
+    <string name="privacy_placeholder_title">Privacy Policy</string>
+    <string name="privacy_placeholder_body">School Parent is a universal parent companion app designed solely to display attendance, fee records, exam results, notices, and homework shared by your school. The full privacy policy URL will be linked before production release.</string>
+    <string name="terms_placeholder_title">Terms &amp; Conditions</string>
+    <string name="terms_placeholder_body">All academic and fee information displayed in this app reflects records maintained by the respective school. Fee payments are valid only when completed via authorized school counters.</string>
+
+    <!-- Offline blocking dialog -->
+    <string name="offline_dialog_title">इंटरनेट जोड़ें • Connect to Internet</string>
+    <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
+    <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
+
+    <!-- Ads -->
+    <string name="ad_banner_label">Sponsored</string>
+    <string name="ad_interstitial_notice">Test ad displayed</string>
+</resources>

@@ -1,0 +1,83 @@
+package com.example.parent
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.Locale
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class LocalizationAndArchitectureTest {
+
+    @Test
+    fun `app_name is School Parent and Hindi default strings load properly`() {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val config = Configuration(base.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag("hi"))
+        }
+        val hiContext = base.createConfigurationContext(config)
+        assertEquals("School Parent", hiContext.getString(R.string.app_name))
+        assertEquals("Google से साइन इन करें", hiContext.getString(R.string.sign_in_with_google))
+    }
+
+    @Test
+    fun `english strings load properly when en locale is requested`() {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val config = Configuration(base.resources.configuration).apply {
+            setLocale(Locale.ENGLISH)
+        }
+        val enContext = base.createConfigurationContext(config)
+        assertEquals("School Parent", enContext.getString(R.string.app_name))
+        assertEquals("Sign in with Google", enContext.getString(R.string.sign_in_with_google))
+    }
+
+    @Test
+    fun `architecture rule no main kotlin file exceeds 2000 lines and no PhaseN naming exists`() {
+        val mainJavaDir = locateMainSourceDir()
+        assertTrue("Main source directory not found: $mainJavaDir", mainJavaDir.exists())
+
+        val phaseRegex = Regex("Phase\\d+", RegexOption.IGNORE_CASE)
+        val ktFiles = mainJavaDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue("Expected Kotlin source files in $mainJavaDir", ktFiles.isNotEmpty())
+
+        ktFiles.forEach { file ->
+            val lines = file.readLines()
+            assertTrue(
+                "${file.name} has ${lines.size} lines (must be <= 2000)",
+                lines.size <= 2000,
+            )
+            assertEquals(
+                "Filename ${file.name} must not contain PhaseN",
+                null,
+                phaseRegex.find(file.name),
+            )
+            val typeDeclRegex = Regex("\\b(class|interface|object|enum class)\\s+([A-Za-z0-9_]+)")
+            lines.forEach { line ->
+                val match = typeDeclRegex.find(line)
+                if (match != null) {
+                    val typeName = match.groupValues[2]
+                    assertEquals(
+                        "Type $typeName in ${file.name} must not contain PhaseN",
+                        null,
+                        phaseRegex.find(typeName),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun locateMainSourceDir(): File {
+        val candidates = listOf(
+            File("src/main/java"),
+            File("app/src/main/java"),
+        )
+        return candidates.firstOrNull { it.exists() } ?: candidates.first()
+    }
+}
