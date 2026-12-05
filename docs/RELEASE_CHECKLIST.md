@@ -1,0 +1,32 @@
+# School Parent — Release Readiness Checklist / रिलीज़ चेकलिस्ट
+
+> **Note:** हर आइटम पर अंतिम मुहर लगाने से पहले **Firebase Console, AdMob Console, Play Console और वकील से पुष्टि करें**।
+
+## A. Code & Build Readiness / कोड और बिल्ड
+- [x] `applicationId`: `com.vivek.schoolparent` (immutable)
+- [x] `namespace`: `com.example.parent`
+- [x] Release build: `isMinifyEnabled = true`, `isShrinkResources = true`, targeted `app/proguard-rules.pro`
+- [x] Release signing reads strictly from Gradle properties / env vars (no hardcoded keystore paths or passwords in repo)
+- [x] `BuildConfig.USE_FIRESTORE_DATA_SOURCE` remains `false` in release build (demo-safe until live rollout phase)
+- [x] `-PversionCode` and `-PversionName` wired in `app/build.gradle.kts`
+- [x] Release build guard fails fast if `ADMOB_APP_ID` / `ADMOB_BANNER_ID` / `ADMOB_INTERSTITIAL_ID` are missing or Google test IDs
+
+## B. GitHub Actions Workflows / गिटहब वर्कफ़्लो
+- [x] `.github/workflows/build-apk.yml` (Debug APK CI on JDK 21) intact
+- [x] `.github/workflows/create-upload-keystore.yml` (manual keystore generator; passwords masked & never printed)
+- [x] `.github/workflows/release-aab.yml` (validates secrets, non-test AdMob IDs, `google-services.json` package, runs `:app:testDebugUnitTest :app:bundleRelease`, uploads `app-release.aab` + `mapping.txt` artifacts, cleans up secrets in `if: always()`)
+
+## C. Ads, Remote Config & UMP Consent / विज्ञापन और सहमति
+- [x] Firebase Remote Config integrated (`ads_enabled`, `banner_enabled`, `interstitial_enabled`, `banner_refresh_seconds` min 30s default 60s, `interstitial_min_gap_seconds` min 120s default 300s, 12h fetch interval, safe default fallback)
+- [x] Google UMP SDK integrated (`UserMessagingPlatform`), blocks all ad requests until `canRequestAds == true`, skips form when not required (e.g., India), exposes Profile → `विज्ञापन गोपनीयता विकल्प` / `Ad privacy options` when `PRIVACY_OPTIONS_REQUIRED`
+- [x] Parent app content rating set via `RequestConfiguration.MAX_AD_CONTENT_RATING_PG` with zero child-directed tagging
+- [x] Debug-only UMP test geography toggle (`EEA (Test)` / `Non-EEA (Test)`); zero hardcoded test device IDs
+
+## D. Pre-Publish Manual Steps for Developer / प्रकाशन से पहले मैन्युअल काम
+- [ ] Run `Create Play Upload Keystore` workflow & save `UPLOAD_KEYSTORE_BASE64` secret
+- [ ] Add SHA-1 & SHA-256 (Upload + Play App Signing) in Firebase Console (`com.vivek.schoolparent`)
+- [ ] Add production GitHub Secrets (`GOOGLE_SERVICES_JSON`, `GOOGLE_WEB_CLIENT_ID`, `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `STORE_PASSWORD`, `KEY_PASSWORD`)
+- [ ] Create Remote Config parameters in Firebase Console (`ads_enabled`, `banner_enabled`, `interstitial_enabled`, `banner_refresh_seconds`, `interstitial_min_gap_seconds`)
+- [ ] Create & publish GDPR/EEA UMP message in AdMob Console
+- [ ] Review & host Privacy Policy (`PRIVACY_AND_TERMS_DRAFT.md`) and Account Deletion page (`ACCOUNT_DELETION.md`) on public HTTPS URLs after legal review
+- [ ] Complete Play Console Data Safety (`PLAY_DATA_SAFETY.md`), Store Graphics (512×512 icon, 1024×500 feature graphic, phone/tablet screenshots), and upload `app-release.aab` + `mapping.txt`

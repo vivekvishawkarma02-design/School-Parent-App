@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
 import com.example.parent.BuildConfig
 import com.example.parent.R
+import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.auth.AuthUser
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ChildEnrollmentStatus
@@ -78,12 +80,18 @@ fun ProfileSettingsScreen(
     isDebugBuild: Boolean = false,
     demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
     onDemoDataModeChange: (DemoDataMode) -> Unit = {},
+    isPrivacyOptionsRequired: Boolean = false,
+    onOpenAdPrivacyOptions: () -> Unit = {},
+    debugConsentGeography: DebugConsentGeography = DebugConsentGeography.DISABLED,
+    onDebugConsentGeographyChange: (DebugConsentGeography) -> Unit = {},
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("profile_settings_list"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -426,6 +434,44 @@ fun ProfileSettingsScreen(
                                 .testTag("dev_mode_error_chip"),
                         )
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.dev_consent_geography_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = debugConsentGeography == DebugConsentGeography.DISABLED,
+                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.DISABLED) },
+                            label = { Text(stringResource(R.string.dev_consent_geo_system)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_consent_system_chip"),
+                        )
+                        FilterChip(
+                            selected = debugConsentGeography == DebugConsentGeography.EEA,
+                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.EEA) },
+                            label = { Text(stringResource(R.string.dev_consent_geo_eea)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_consent_eea_chip"),
+                        )
+                        FilterChip(
+                            selected = debugConsentGeography == DebugConsentGeography.NOT_EEA,
+                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.NOT_EEA) },
+                            label = { Text(stringResource(R.string.dev_consent_geo_not_eea)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_consent_non_eea_chip"),
+                        )
+                    }
                 }
             }
         }
@@ -542,6 +588,32 @@ fun ProfileSettingsScreen(
                             text = stringResource(R.string.terms_link),
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                    }
+                }
+                if (isPrivacyOptionsRequired) {
+                    HorizontalDivider()
+                    TextButton(
+                        onClick = onOpenAdPrivacyOptions,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("ad_privacy_options_button"),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PrivacyTip,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.ad_privacy_options_button),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
                 }
                 HorizontalDivider()

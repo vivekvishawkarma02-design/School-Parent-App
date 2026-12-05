@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,8 +32,23 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+
+/**
+ * Configures global AdMob RequestConfiguration for a parent-facing (non-child-directed) app.
+ * Caps content rating at PG and explicitly omits child-directed tagging.
+ */
+fun configureGlobalAdRequestConfiguration() {
+    runCatching {
+        val updated = MobileAds.getRequestConfiguration()
+            .toBuilder()
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG)
+            .build()
+        MobileAds.setRequestConfiguration(updated)
+    }
+}
 
 class AdMobInterstitialHost(
     private val context: Context,
@@ -43,17 +57,23 @@ class AdMobInterstitialHost(
     private var loadedInterstitial: InterstitialAd? = null
     private var initialized = false
 
-    fun ensureInitialized() {
-        if (initialized) return
-        runCatching {
-            MobileAds.initialize(context) {}
-            initialized = true
+    fun ensureInitialized(canRequestAds: Boolean = true) {
+        if (!canRequestAds) return
+        if (!initialized) {
+            configureGlobalAdRequestConfiguration()
+            runCatching {
+                MobileAds.initialize(context) {}
+                initialized = true
+            }
         }
-        preload()
+        if (loadedInterstitial == null) {
+            preload(canRequestAds = true)
+        }
     }
 
-    fun preload() {
-        if (adUnitId.isBlank()) return
+    fun preload(canRequestAds: Boolean = true) {
+        if (!canRequestAds || adUnitId.isBlank()) return
+        configureGlobalAdRequestConfiguration()
         runCatching {
             InterstitialAd.load(
                 context,
@@ -72,16 +92,17 @@ class AdMobInterstitialHost(
         }
     }
 
-    fun showIfReady(activity: Activity?): Boolean {
+    fun showIfReady(activity: Activity?, canRequestAds: Boolean = true): Boolean {
+        if (!canRequestAds) return false
         val ad = loadedInterstitial ?: run {
-            preload()
+            preload(canRequestAds = true)
             return false
         }
         if (activity == null) return false
         return runCatching {
             loadedInterstitial = null
             ad.show(activity)
-            preload()
+            preload(canRequestAds = true)
             true
         }.getOrDefault(false)
     }
@@ -89,6 +110,7 @@ class AdMobInterstitialHost(
 
 /**
  * Dedicated bottom banner slot so ads never overlap interactive buttons or text.
+ * Refuses to allocate or load an AdView until consent & remote switches allow ads.
  */
 @Composable
 fun LiquidGlassAdBannerSlot(
@@ -124,6 +146,7 @@ fun LiquidGlassAdBannerSlot(
             )
         } else {
             val adView = remember(adUnitId) {
+                configureGlobalAdRequestConfiguration()
                 AdView(context).apply {
                     setAdSize(AdSize.BANNER)
                     this.adUnitId = adUnitId
@@ -134,8 +157,9 @@ fun LiquidGlassAdBannerSlot(
                 }
             }
 
-            LaunchedEffect(refreshTick, isOnline) {
-                if (isOnline) {
+            LaunchedEffect(refreshTick, isOnline, adsEnabled) {
+                if (isOnline && adsEnabled) {
+                    configureGlobalAdRequestConfiguration()
                     runCatching {
                         adView.loadAd(AdRequest.Builder().build())
                     }

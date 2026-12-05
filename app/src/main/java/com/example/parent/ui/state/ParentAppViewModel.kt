@@ -6,8 +6,13 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.parent.BuildConfig
+import com.example.parent.ads.AdConsentGateway
 import com.example.parent.ads.AdMobInterstitialHost
 import com.example.parent.ads.AdsController
+import com.example.parent.ads.DebugConsentGeography
+import com.example.parent.ads.FirebaseRemoteAdsConfigGateway
+import com.example.parent.ads.RemoteAdsConfigGateway
+import com.example.parent.ads.UmpAdConsentManager
 import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthManager
 import com.example.parent.auth.AuthUser
@@ -103,6 +108,10 @@ data class ParentUiState(
     val isDebugBuild: Boolean = false,
     val demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
     val adsEnabled: Boolean = true,
+    val bannerAdsEnabled: Boolean = true,
+    val canRequestAds: Boolean = true,
+    val isPrivacyOptionsRequired: Boolean = false,
+    val debugConsentGeography: DebugConsentGeography = DebugConsentGeography.DISABLED,
     val bannerRefreshTick: Int = 0,
 ) {
     val selectedChild: ChildSummary?
@@ -126,6 +135,8 @@ class ParentAppViewModel(
     private val interstitialHost: AdMobInterstitialHost?,
     private val splashDelayMs: Long,
     private val isDebugBuild: Boolean,
+    private val remoteAdsConfigGateway: RemoteAdsConfigGateway? = null,
+    private val adConsentGateway: AdConsentGateway? = null,
 ) : AndroidViewModel(application) {
 
     constructor(application: Application) : this(
@@ -134,13 +145,15 @@ class ParentAppViewModel(
         authGateway = AuthManager(application),
         connectivityMonitor = AndroidConnectivityMonitor(application),
         preferences = PreferencesRepository(application),
-        adsController = AdsController(),
+        adsController = AdsController(initialConsentGranted = false),
         interstitialHost = AdMobInterstitialHost(
             context = application,
             adUnitId = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
         ),
         splashDelayMs = 900L,
         isDebugBuild = BuildConfig.DEBUG,
+        remoteAdsConfigGateway = FirebaseRemoteAdsConfigGateway(application),
+        adConsentGateway = UmpAdConsentManager(application, BuildConfig.DEBUG),
     )
 
     private val _uiState = MutableStateFlow(
@@ -161,7 +174,41 @@ class ParentAppViewModel(
 
     init {
         connectivityMonitor.start()
-        interstitialHost?.ensureInitialized()
+
+        val initialConsent = adConsentGateway?.consentState?.value?.canRequestAds
+            ?: adsController.consentCanRequestAds.value
+        adsController.setConsentCanRequestAds(initialConsent)
+
+        if (adConsentGateway != null) {
+            viewModelScope.launch {
+                adConsentGateway.consentState.collect { consent ->
+                    adsController.setConsentCanRequestAds(consent.canRequestAds)
+                    _uiState.update {
+                        it.copy(
+                            canRequestAds = consent.canRequestAds,
+                            isPrivacyOptionsRequired = consent.isPrivacyOptionsRequired,
+                            debugConsentGeography = consent.debugGeography,
+                        )
+                    }
+                    if (consent.canRequestAds && adsController.interstitialEnabled.value) {
+                        interstitialHost?.ensureInitialized(canRequestAds = true)
+                    }
+                }
+            }
+        } else if (adsController.interstitialEnabled.value) {
+            interstitialHost?.ensureInitialized(canRequestAds = adsController.consentCanRequestAds.value)
+        }
+
+        viewModelScope.launch {
+            remoteAdsConfigGateway?.let { gateway ->
+                val remoteConfig = runCatching { gateway.fetchAndActivate() }
+                    .getOrDefault(com.example.parent.ads.AdsConfig())
+                adsController.applyRemoteConfig(remoteConfig)
+                if (adsController.interstitialEnabled.value) {
+                    interstitialHost?.ensureInitialized(canRequestAds = adsController.consentCanRequestAds.value)
+                }
+            }
+        }
 
         viewModelScope.launch {
             connectivityMonitor.isOnline.collect { online ->
@@ -192,6 +239,12 @@ class ParentAppViewModel(
         viewModelScope.launch {
             adsController.adsEnabled.collect { enabled ->
                 _uiState.update { it.copy(adsEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            adsController.bannerEnabled.collect { enabled ->
+                _uiState.update { it.copy(bannerAdsEnabled = enabled) }
             }
         }
 
@@ -501,6 +554,30 @@ class ParentAppViewModel(
         dataSource.retry(uid)
     }
 
+    fun requestAdConsentOnLaunch(activity: Activity) {
+        val gateway = adConsentGateway ?: run {
+            if (adsController.interstitialEnabled.value) {
+                interstitialHost?.ensureInitialized(canRequestAds = adsController.consentCanRequestAds.value)
+            }
+            return
+        }
+        gateway.refreshConsentOnLaunch(activity) {
+            if (adsController.interstitialEnabled.value && adsController.consentCanRequestAds.value) {
+                interstitialHost?.ensureInitialized(canRequestAds = true)
+            }
+        }
+    }
+
+    fun showAdPrivacyOptions(activity: Activity?) {
+        if (activity == null) return
+        adConsentGateway?.showPrivacyOptionsForm(activity)
+    }
+
+    fun setDebugConsentGeography(mode: DebugConsentGeography, activity: Activity?) {
+        if (!isDebugBuild) return
+        adConsentGateway?.setDebugGeography(mode, activity)
+    }
+
     fun notifyTaskCompletedForInterstitial(activity: Activity?) {
         val state = _uiState.value
         val isSignIn = state.currentScreen != AppScreen.MAIN || state.isSigningIn
@@ -510,7 +587,10 @@ class ParentAppViewModel(
             isOfflineDialogVisible = isOffline,
             isTaskInProgress = false,
         ) {
-            interstitialHost?.showIfReady(activity)
+            interstitialHost?.showIfReady(
+                activity = activity,
+                canRequestAds = adsController.consentCanRequestAds.value,
+            )
         }
     }
 

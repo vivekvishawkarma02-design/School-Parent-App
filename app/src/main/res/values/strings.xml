@@ -148,6 +148,8 @@
     <string name="privacy_section_2_body">केवल उपस्थिति, फ़ीस रसीद, परीक्षा परिणाम, सूचनाएँ और डायरी दिखाने के लिए।</string>
     <string name="privacy_section_3_title">3. डेटा सुरक्षा और हटाना</string>
     <string name="privacy_section_3_body">अभिभावक किसी भी समय प्रोफ़ाइल से खाता/डेटा हटाने का अनुरोध कर सकेंगे।</string>
+    <string name="privacy_section_4_title">4. विज्ञापन और सहमति</string>
+    <string name="privacy_section_4_body">यह अभिभावक ऐप सीमित बैनर और कार्य-पूर्ण होने पर विज्ञापन दिखाने के लिए Google AdMob और लागू क्षेत्रों में Google UMP सहमति का उपयोग करता है।</string>
     <string name="terms_section_1_title">1. सेवा का उद्देश्य</string>
     <string name="terms_section_1_body">यह ऐप सभी स्कूलों के अभिभावकों के लिए जानकारी देखने का एक सरल माध्यम है।</string>
     <string name="terms_section_2_title">2. स्कूल डेटा की सटीकता</string>
@@ -191,9 +193,14 @@
     <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
     <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
 
-    <!-- Ads -->
+    <!-- Ads & Consent -->
     <string name="ad_banner_label">विज्ञापन</string>
     <string name="ad_interstitial_notice">टेस्ट विज्ञापन दिखाया गया</string>
+    <string name="ad_privacy_options_button">विज्ञापन गोपनीयता विकल्प</string>
+    <string name="dev_consent_geography_label">विज्ञापन सहमति क्षेत्र (Debug)</string>
+    <string name="dev_consent_geo_system">सिस्टम</string>
+    <string name="dev_consent_geo_eea">EEA (Test)</string>
+    <string name="dev_consent_geo_not_eea">Non-EEA (Test)</string>
 
     <!-- Parent Data Contract v1 (P3) -->
     <string name="attendance_code_no_data">-</string>

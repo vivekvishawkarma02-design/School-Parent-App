@@ -148,6 +148,8 @@
     <string name="privacy_section_2_body">Used solely to display attendance, fee receipts, exam results, notices, and homework diary.</string>
     <string name="privacy_section_3_title">3. Data Safety &amp; Deletion</string>
     <string name="privacy_section_3_body">Parents will be able to request account and data deletion directly from Profile settings.</string>
+    <string name="privacy_section_4_title">4. Advertising &amp; Consent</string>
+    <string name="privacy_section_4_body">This parent companion app uses Google AdMob for limited banners and post-task interstitials, along with Google UMP consent where required.</string>
     <string name="terms_section_1_title">1. Purpose of Service</string>
     <string name="terms_section_1_body">This universal app helps parents across schools view child updates in one place.</string>
     <string name="terms_section_2_title">2. Accuracy of School Data</string>
@@ -191,9 +193,14 @@
     <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
     <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
 
-    <!-- Ads -->
+    <!-- Ads & Consent -->
     <string name="ad_banner_label">Sponsored</string>
     <string name="ad_interstitial_notice">Test ad displayed</string>
+    <string name="ad_privacy_options_button">Ad privacy options</string>
+    <string name="dev_consent_geography_label">Ad Consent Geography (Debug)</string>
+    <string name="dev_consent_geo_system">System</string>
+    <string name="dev_consent_geo_eea">EEA (Test)</string>
+    <string name="dev_consent_geo_not_eea">Non-EEA (Test)</string>
 
     <!-- Parent Data Contract v1 (P3) -->
     <string name="attendance_code_no_data">-</string>

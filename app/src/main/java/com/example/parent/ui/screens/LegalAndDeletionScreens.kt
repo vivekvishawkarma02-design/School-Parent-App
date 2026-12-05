@@ -126,6 +126,7 @@ private fun LegalDraftSkeletonCard(
             R.string.privacy_section_1_title to R.string.privacy_section_1_body,
             R.string.privacy_section_2_title to R.string.privacy_section_2_body,
             R.string.privacy_section_3_title to R.string.privacy_section_3_body,
+            R.string.privacy_section_4_title to R.string.privacy_section_4_body,
         )
     } else {
         listOf(

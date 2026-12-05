@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.DemoDataMode
@@ -170,6 +171,10 @@ fun SchoolParentApp(
                     onLanguageChange = viewModel::setLanguage,
                     onThemeChange = viewModel::setThemeMode,
                     onDemoDataModeChange = viewModel::setDemoDataMode,
+                    onOpenAdPrivacyOptions = { viewModel.showAdPrivacyOptions(activity) },
+                    onDebugConsentGeographyChange = { mode ->
+                        viewModel.setDebugConsentGeography(mode, activity)
+                    },
                     onSignOut = {
                         subScreen = SubScreen.None
                         viewModel.signOut()
@@ -208,6 +213,8 @@ private fun MainPortalShell(
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onDemoDataModeChange: (DemoDataMode) -> Unit,
+    onOpenAdPrivacyOptions: () -> Unit,
+    onDebugConsentGeographyChange: (DebugConsentGeography) -> Unit,
     onSignOut: () -> Unit,
 ) {
     val glass = LocalGlassColors.current
@@ -278,7 +285,7 @@ private fun MainPortalShell(
                             LiquidGlassAdBannerSlot(
                                 adUnitId = bannerAdUnitId,
                                 refreshTick = uiState.bannerRefreshTick,
-                                adsEnabled = uiState.adsEnabled && showBanner,
+                                adsEnabled = uiState.bannerAdsEnabled && showBanner,
                                 isOnline = uiState.isOnline,
                             )
                             if (!useNavigationRail && subScreen is SubScreen.None) {
@@ -362,6 +369,10 @@ private fun MainPortalShell(
                                 isDebugBuild = uiState.isDebugBuild,
                                 demoDataMode = uiState.demoDataMode,
                                 onDemoDataModeChange = onDemoDataModeChange,
+                                isPrivacyOptionsRequired = uiState.isPrivacyOptionsRequired,
+                                onOpenAdPrivacyOptions = onOpenAdPrivacyOptions,
+                                debugConsentGeography = uiState.debugConsentGeography,
+                                onDebugConsentGeographyChange = onDebugConsentGeographyChange,
                                 isDemoSession = uiState.isDemoSession,
                                 modifier = contentModifier,
                             )

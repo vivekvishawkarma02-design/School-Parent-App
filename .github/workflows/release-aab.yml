@@ -1,0 +1,170 @@
+name: Release Signed AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Play Store integer versionCode (must increment every upload)'
+        required: true
+        default: '1'
+        type: string
+      version_name:
+        description: 'App versionName shown to users (e.g., 1.0.0)'
+        required: true
+        default: '1.0'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-aab:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate release inputs and required secrets
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::version_code must be a positive integer."
+            exit 1
+          fi
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::version_name cannot be empty."
+            exit 1
+          fi
+
+          for var_name in \
+            UPLOAD_KEYSTORE_BASE64 \
+            STORE_PASSWORD \
+            KEY_PASSWORD \
+            GOOGLE_SERVICES_JSON \
+            ADMOB_APP_ID \
+            ADMOB_BANNER_ID \
+            ADMOB_INTERSTITIAL_ID; do
+            if [ -z "${!var_name}" ]; then
+              echo "::error::Missing required GitHub secret: $var_name"
+              exit 1
+            fi
+          done
+
+          TEST_PREFIX="ca-app-pub-3940256099942544"
+          for ad_var in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID; do
+            ad_val="${!ad_var}"
+            if [[ "$ad_val" == "$TEST_PREFIX"* ]]; then
+              echo "::error::Google sample/test AdMob ID is not allowed for release ($ad_var)."
+              exit 1
+            fi
+          done
+
+      - name: Configure and verify Google Services JSON
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 - <<'PY'
+          import json, sys
+
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          packages = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for c in data.get("client", [])
+          ]
+          expected = "com.vivek.schoolparent"
+          if expected not in packages:
+              print(f"::error::google-services.json does not contain package '{expected}'. Found: {packages}")
+              sys.exit(1)
+          print(f"Verified google-services.json package: {expected}")
+          PY
+
+      - name: Configure release upload keystore and production AdMob env
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::Decoded upload keystore is empty."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+
+          {
+            printf 'ADMOB_APP_ID=%s\n' "$ADMOB_APP_ID"
+            printf 'ADMOB_BANNER_AD_UNIT_ID=%s\n' "$ADMOB_BANNER_ID"
+            printf 'ADMOB_INTERSTITIAL_AD_UNIT_ID=%s\n' "$ADMOB_INTERSTITIAL_ID"
+            if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
+              printf 'GOOGLE_WEB_CLIENT_ID=%s\n' "$GOOGLE_WEB_CLIENT_ID"
+            fi
+          } > .env
+
+      - name: Run unit tests and build signed Release AAB
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: upload
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:bundleRelease \
+            --no-daemon \
+            -PversionCode="${{ inputs.version_code }}" \
+            -PversionName="${{ inputs.version_name }}"
+
+      - name: Verify AAB and R8 mapping outputs
+        run: |
+          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
+          MAPPING_PATH="app/build/outputs/mapping/release/mapping.txt"
+          if [ ! -s "$AAB_PATH" ]; then
+            echo "::error::Expected release AAB not found or empty at $AAB_PATH"
+            exit 1
+          fi
+          if [ ! -s "$MAPPING_PATH" ]; then
+            echo "::error::Expected R8 mapping.txt not found or empty at $MAPPING_PATH"
+            exit 1
+          fi
+          ls -lh "$AAB_PATH" "$MAPPING_PATH"
+
+      - name: Upload Release AAB and R8 mapping artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-parent-release-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - name: Clean up keystore, credentials, and env files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/upload-keystore.jks" app/google-services.json .env

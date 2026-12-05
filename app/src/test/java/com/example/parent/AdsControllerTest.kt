@@ -1,5 +1,6 @@
 package com.example.parent
 
+import com.example.parent.ads.AdsConfig
 import com.example.parent.ads.AdsController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -129,5 +130,88 @@ class AdsControllerTest {
 
         controller.setAdsEnabled(true)
         assertTrue(controller.shouldRefreshBanner(isBannerVisible = true, isOnline = true))
+    }
+
+    @Test
+    fun `remote config defaults preserve 60s banner, 300s interstitial gap, and 12h fetch interval`() {
+        val defaults = AdsConfig()
+        assertTrue(defaults.adsEnabled)
+        assertTrue(defaults.bannerEnabled)
+        assertTrue(defaults.interstitialEnabled)
+        assertEquals(60L, defaults.bannerRefreshSeconds)
+        assertEquals(300L, defaults.interstitialMinGapSeconds)
+        assertEquals(43_200L, AdsConfig.MIN_FETCH_INTERVAL_SECONDS)
+
+        val controller = AdsController(timeProvider = { 10_000L })
+        assertEquals(60_000L, controller.bannerRefreshIntervalMs())
+        assertEquals(300_000L, controller.interstitialMinGapMs())
+    }
+
+    @Test
+    fun `remote config enforces safe minimum floors of 30s banner and 120s interstitial gap`() {
+        val controller = AdsController(timeProvider = { 10_000L })
+        controller.applyRemoteConfig(
+            AdsConfig(
+                adsEnabled = true,
+                bannerEnabled = true,
+                interstitialEnabled = true,
+                bannerRefreshSeconds = 5L,
+                interstitialMinGapSeconds = 10L,
+            ),
+        )
+
+        assertEquals(30_000L, controller.bannerRefreshIntervalMs())
+        assertEquals(120_000L, controller.interstitialMinGapMs())
+    }
+
+    @Test
+    fun `remote config disables only banner or only interstitial independently`() {
+        val controller = AdsController(timeProvider = { 10_000L })
+
+        controller.applyRemoteConfig(AdsConfig(adsEnabled = true, bannerEnabled = false, interstitialEnabled = true))
+        assertTrue(controller.adsEnabled.value)
+        assertFalse(controller.bannerEnabled.value)
+        assertTrue(controller.interstitialEnabled.value)
+        assertFalse(controller.shouldRefreshBanner(isBannerVisible = true, isOnline = true))
+        assertTrue(controller.canShowInterstitial(isSignInFlow = false, isOfflineDialogVisible = false, isTaskInProgress = false))
+
+        controller.applyRemoteConfig(AdsConfig(adsEnabled = true, bannerEnabled = true, interstitialEnabled = false))
+        assertTrue(controller.bannerEnabled.value)
+        assertFalse(controller.interstitialEnabled.value)
+        assertTrue(controller.shouldRefreshBanner(isBannerVisible = true, isOnline = true))
+        assertFalse(controller.canShowInterstitial(isSignInFlow = false, isOfflineDialogVisible = false, isTaskInProgress = false))
+    }
+
+    @Test
+    fun `ump consent false blocks all ad requests until canRequestAds becomes true`() {
+        val controller = AdsController(
+            timeProvider = { 10_000L },
+            initialConsentGranted = false,
+        )
+
+        assertFalse(controller.adsEnabled.value)
+        assertFalse(controller.bannerEnabled.value)
+        assertFalse(controller.interstitialEnabled.value)
+        assertFalse(controller.shouldRefreshBanner(isBannerVisible = true, isOnline = true))
+        assertFalse(
+            controller.onTaskCompleted(
+                isSignInFlow = false,
+                isOfflineDialogVisible = false,
+                isTaskInProgress = false,
+            ) {},
+        )
+
+        controller.setConsentCanRequestAds(true)
+        assertTrue(controller.adsEnabled.value)
+        assertTrue(controller.bannerEnabled.value)
+        assertTrue(controller.interstitialEnabled.value)
+        assertTrue(controller.shouldRefreshBanner(isBannerVisible = true, isOnline = true))
+        assertTrue(
+            controller.onTaskCompleted(
+                isSignInFlow = false,
+                isOfflineDialogVisible = false,
+                isTaskInProgress = false,
+            ) {},
+        )
     }
 }

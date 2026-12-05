@@ -15,12 +15,32 @@ android {
   val useFirestoreInDebug =
     (project.findProperty("useFirestore")?.toString()?.toBooleanStrictOrNull() == true)
 
+  val propVersionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull()
+  val propVersionName = project.findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() }
+
+  val releaseAdMobAppId = (
+    project.findProperty("ADMOB_APP_ID")?.toString()
+      ?: System.getenv("ADMOB_APP_ID")
+    )?.takeIf { it.isNotBlank() } ?: ""
+  val releaseAdMobBannerId = (
+    project.findProperty("ADMOB_BANNER_ID")?.toString()
+      ?: System.getenv("ADMOB_BANNER_ID")
+      ?: project.findProperty("ADMOB_BANNER_AD_UNIT_ID")?.toString()
+      ?: System.getenv("ADMOB_BANNER_AD_UNIT_ID")
+    )?.takeIf { it.isNotBlank() } ?: ""
+  val releaseAdMobInterstitialId = (
+    project.findProperty("ADMOB_INTERSTITIAL_ID")?.toString()
+      ?: System.getenv("ADMOB_INTERSTITIAL_ID")
+      ?: project.findProperty("ADMOB_INTERSTITIAL_AD_UNIT_ID")?.toString()
+      ?: System.getenv("ADMOB_INTERSTITIAL_AD_UNIT_ID")
+    )?.takeIf { it.isNotBlank() } ?: ""
+
   defaultConfig {
     applicationId = "com.vivek.schoolparent"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = propVersionCode ?: 1
+    versionName = propVersionName ?: "1.0"
 
     buildConfigField(
       "String",
@@ -37,11 +57,21 @@ android {
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+      val keystorePath = (
+        project.findProperty("KEYSTORE_PATH")?.toString()
+          ?: System.getenv("KEYSTORE_PATH")
+        )?.takeIf { it.isNotBlank() }
+      if (keystorePath != null) {
+        storeFile = file(keystorePath)
+      }
+      storePassword = project.findProperty("STORE_PASSWORD")?.toString()
+        ?: System.getenv("STORE_PASSWORD")
+      keyAlias = (
+        project.findProperty("KEY_ALIAS")?.toString()
+          ?: System.getenv("KEY_ALIAS")
+        )?.takeIf { it.isNotBlank() } ?: "upload"
+      keyPassword = project.findProperty("KEY_PASSWORD")?.toString()
+        ?: System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
@@ -54,18 +84,38 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
+      manifestPlaceholders["ADMOB_APP_ID"] = releaseAdMobAppId
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      isMinifyEnabled = false
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", useFirestoreInDebug.toString())
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+    }
+  }
+
+  val isReleaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.contains("Release", ignoreCase = true)
+  }
+  if (isReleaseTaskRequested) {
+    val testPrefix = "ca-app-pub-3940256099942544"
+    val missingIds = buildList {
+      if (releaseAdMobAppId.isBlank() || releaseAdMobAppId.startsWith(testPrefix)) add("ADMOB_APP_ID")
+      if (releaseAdMobBannerId.isBlank() || releaseAdMobBannerId.startsWith(testPrefix)) add("ADMOB_BANNER_ID")
+      if (releaseAdMobInterstitialId.isBlank() || releaseAdMobInterstitialId.startsWith(testPrefix)) add("ADMOB_INTERSTITIAL_ID")
+    }
+    if (missingIds.isNotEmpty()) {
+      throw GradleException(
+        "Release build blocked: missing or test AdMob IDs for ${missingIds.joinToString(", ")}. Provide production secrets.",
+      )
     }
   }
   compileOptions {
@@ -133,10 +183,12 @@ dependencies {
   // implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
+  implementation(libs.firebase.config)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
   implementation(libs.play.services.ads)
+  implementation(libs.user.messaging.platform)
   // implementation(libs.firebase.appcheck.recaptcha)
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)

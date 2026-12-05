@@ -1,21 +1,53 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# School Parent R8 / ProGuard Rules (Targeted, no broad keeps)
+# Consumer ProGuard rules from Firebase, Credential Manager, AdMob, UMP, DataStore,
+# Compose, and Coroutines AARs are automatically merged by AGP.
+# Below are targeted rules for Play Console crash deobfuscation and runtime reflection hooks.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Note: ChildSummaryMapper reads Firestore Map<String, Any?> manually via Kotlin constructors
+# without Firestore toObject() or JSON reflection, so com.example.parent.model.* requires no reflection keep.
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Credential Manager + Google ID Play Services provider instantiation via reflection
+-keep class androidx.credentials.playservices.CredentialProviderPlayServicesImpl {
+    public <init>(android.content.Context);
+}
+-keepclassmembers class androidx.credentials.playservices.** {
+    public <init>(...);
+}
+-keep class com.google.android.libraries.identity.googleid.** {
+    *;
+}
+
+# Firebase Auth, Firestore & Remote Config entry points
+-keepclassmembers class com.google.firebase.remoteconfig.FirebaseRemoteConfig { *; }
+-keepclassmembers class com.google.firebase.auth.FirebaseAuth { *; }
+-keepclassmembers class com.google.firebase.firestore.FirebaseFirestore { *; }
+
+# Google Mobile Ads & User Messaging Platform (UMP) callbacks
+-keepclassmembers class * extends com.google.android.gms.ads.AdListener {
+    public *;
+}
+-keep class com.google.android.ump.** {
+    public protected *;
+}
+
+# DataStore & Kotlin Coroutines runtime dispatchers
+-keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
+-keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+-keepclassmembers class kotlinx.coroutines.** {
+    volatile <fields>;
+}
+-keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
+    <fields>;
+}
+
+# Compose runtime stability
+-keepclassmembers class androidx.compose.runtime.** { *; }
+
+# Suppress harmless warnings for optional compile-time annotations inside transitive SDKs
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
