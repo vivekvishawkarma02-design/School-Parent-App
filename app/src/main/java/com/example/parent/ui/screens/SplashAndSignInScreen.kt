@@ -178,8 +178,11 @@ fun SignInScreen(
                     enter = fadeIn(),
                 ) {
                     val messageRes = when (signInMessage) {
-                        SignInMessageType.CANCELLED -> R.string.sign_in_cancelled
-                        SignInMessageType.ERROR -> R.string.sign_in_failed_generic
+                        SignInMessageType.NO_INTERNET -> R.string.sign_in_error_no_internet
+                        SignInMessageType.CANCELLED -> R.string.sign_in_error_cancelled
+                        SignInMessageType.NO_ACCOUNT -> R.string.sign_in_error_no_account
+                        SignInMessageType.CONFIG_OR_SHA1 -> R.string.sign_in_error_config_sha1
+                        SignInMessageType.UNKNOWN -> R.string.sign_in_error_unknown
                         SignInMessageType.NOT_CONFIGURED, null -> R.string.firebase_not_configured_notice
                     }
                     LiquidGlassCard(
@@ -204,6 +207,21 @@ fun SignInScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onGoogleSignInClick,
+                            enabled = !isSigningIn,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("sign_in_retry_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.retry_button),
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
@@ -246,6 +264,7 @@ fun SignInScreen(
                 if (BuildConfig.DEBUG) {
                     OutlinedButton(
                         onClick = onEnterDemoClick,
+                        enabled = !isSigningIn,
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier
                             .fillMaxWidth()

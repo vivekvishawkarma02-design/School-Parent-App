@@ -1,14 +1,19 @@
 package com.example.parent.auth
 
 import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.parent.BuildConfig
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -24,13 +29,40 @@ data class AuthUser(
 sealed interface SignInResult {
     data class Success(val user: AuthUser) : SignInResult
     data object NotConfigured : SignInResult
+    data object NoInternet : SignInResult
     data object Cancelled : SignInResult
-    data class Error(val message: String?) : SignInResult
+    data object NoAccount : SignInResult
+    data object ConfigOrSha1 : SignInResult
+    data class Unknown(val message: String? = null) : SignInResult
 }
 
-class AuthManager(private val context: Context) {
+interface AuthGateway {
+    fun isFirebaseConfigured(): Boolean
+    fun resolveWebClientId(): String
+    fun currentSignedInUser(): AuthUser?
+    suspend fun signInWithGoogle(activityContext: Context): SignInResult
+    suspend fun signOut()
+}
 
-    fun isFirebaseConfigured(): Boolean {
+class AuthManager(private val context: Context) : AuthGateway {
+
+    override fun resolveWebClientId(): String {
+        val resId = runCatching {
+            context.resources.getIdentifier(
+                "default_web_client_id",
+                "string",
+                context.packageName,
+            )
+        }.getOrDefault(0)
+
+        if (resId != 0) {
+            val fromResource = runCatching { context.getString(resId) }.getOrNull().orEmpty().trim()
+            if (fromResource.isNotBlank()) return fromResource
+        }
+        return BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()
+    }
+
+    override fun isFirebaseConfigured(): Boolean {
         val hasFirebaseApp = runCatching {
             if (FirebaseApp.getApps(context).isEmpty()) {
                 FirebaseApp.initializeApp(context) != null
@@ -39,54 +71,86 @@ class AuthManager(private val context: Context) {
             }
         }.getOrDefault(false)
 
-        return hasFirebaseApp && BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+        return hasFirebaseApp && resolveWebClientId().isNotBlank()
     }
 
-    fun currentSignedInUser(): AuthUser? {
-        if (!isFirebaseConfigured()) return null
+    override fun currentSignedInUser(): AuthUser? {
+        val hasFirebaseApp = runCatching {
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                FirebaseApp.initializeApp(context) != null
+            } else {
+                true
+            }
+        }.getOrDefault(false)
+        if (!hasFirebaseApp) return null
+
         val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return null
         return AuthUser(
             uid = user.uid,
-            displayName = user.displayName ?: "Parent",
-            email = user.email ?: "",
+            displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "Parent",
+            email = user.email.orEmpty(),
             isDemoMode = false,
         )
     }
 
-    suspend fun signInWithGoogle(activityContext: Context): SignInResult {
+    override suspend fun signInWithGoogle(activityContext: Context): SignInResult {
         if (!isFirebaseConfigured()) {
             return SignInResult.NotConfigured
         }
 
+        val webClientId = resolveWebClientId()
         return try {
             val credentialManager = CredentialManager.create(activityContext)
-            val googleOption = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID)
-                .build()
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleOption)
-                .build()
+            val idToken = requestGoogleIdToken(
+                credentialManager = credentialManager,
+                activityContext = activityContext,
+                webClientId = webClientId,
+            )
+            val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
+            signInFirebaseWithCredential(firebaseCredential)
+        } catch (t: Throwable) {
+            classifySignInError(t)
+        }
+    }
 
-            val result = credentialManager.getCredential(
+    private suspend fun requestGoogleIdToken(
+        credentialManager: CredentialManager,
+        activityContext: Context,
+        webClientId: String,
+    ): String {
+        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(signInWithGoogleOption)
+            .build()
+
+        val response = try {
+            credentialManager.getCredential(
                 request = request,
                 context = activityContext,
             )
-
-            val credential = result.credential
-            if (credential is CustomCredential &&
-                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val firebaseCredential =
-                    GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
-                signInFirebaseWithCredential(firebaseCredential)
-            } else {
-                SignInResult.Error(null)
-            }
-        } catch (_: GetCredentialCancellationException) {
-            SignInResult.Cancelled
-        } catch (t: Throwable) {
-            SignInResult.Error(t.localizedMessage)
+        } catch (_: NoCredentialException) {
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(webClientId)
+                .setAutoSelectEnabled(false)
+                .build()
+            val fallbackRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+            credentialManager.getCredential(
+                request = fallbackRequest,
+                context = activityContext,
+            )
         }
+
+        val credential = response.credential
+        if (credential is CustomCredential &&
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+            return googleIdTokenCredential.idToken
+        }
+        throw IllegalStateException("Unexpected credential type: ${credential.type}")
     }
 
     private suspend fun signInFirebaseWithCredential(
@@ -100,24 +164,53 @@ class AuthManager(private val context: Context) {
                         SignInResult.Success(
                             AuthUser(
                                 uid = fbUser.uid,
-                                displayName = fbUser.displayName ?: "Parent",
-                                email = fbUser.email ?: "",
+                                displayName = fbUser.displayName?.takeIf { it.isNotBlank() } ?: "Parent",
+                                email = fbUser.email.orEmpty(),
                                 isDemoMode = false,
                             ),
                         ),
                     )
                 } else {
-                    continuation.resume(SignInResult.Error(null))
+                    continuation.resume(SignInResult.Unknown())
                 }
             }
             .addOnFailureListener { error ->
-                continuation.resume(SignInResult.Error(error.localizedMessage))
+                continuation.resume(classifySignInError(error))
             }
     }
 
-    fun signOut() {
+    override suspend fun signOut() {
         if (runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)) {
             runCatching { FirebaseAuth.getInstance().signOut() }
+        }
+        runCatching {
+            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        }
+    }
+
+    internal fun classifySignInError(t: Throwable): SignInResult {
+        val message = t.message.orEmpty()
+        return when {
+            t is GetCredentialCancellationException -> SignInResult.Cancelled
+            t is NoCredentialException -> SignInResult.NoAccount
+            t is GetCredentialProviderConfigurationException -> SignInResult.ConfigOrSha1
+            t is FirebaseNetworkException -> SignInResult.NoInternet
+            message.contains("network", ignoreCase = true) ||
+                message.contains("timeout", ignoreCase = true) ||
+                message.contains("unable to resolve host", ignoreCase = true) ||
+                message.contains("statusCode: 7", ignoreCase = true) -> SignInResult.NoInternet
+            message.contains("DEVELOPER_ERROR", ignoreCase = true) ||
+                message.contains("statusCode: 10", ignoreCase = true) ||
+                message.contains("error 10", ignoreCase = true) ||
+                message.contains("[10]", ignoreCase = true) ||
+                message.contains("SHA-1", ignoreCase = true) ||
+                message.contains("SHA1", ignoreCase = true) ||
+                message.contains("provider configuration", ignoreCase = true) -> SignInResult.ConfigOrSha1
+            message.contains("cancel", ignoreCase = true) ||
+                message.contains("statusCode: 16", ignoreCase = true) -> SignInResult.Cancelled
+            message.contains("no account", ignoreCase = true) ||
+                message.contains("no credential", ignoreCase = true) -> SignInResult.NoAccount
+            else -> SignInResult.Unknown(t.localizedMessage)
         }
     }
 }

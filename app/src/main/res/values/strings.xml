@@ -15,6 +15,12 @@
     <string name="sign_in_in_progress">साइन इन हो रहा है…</string>
     <string name="sign_in_failed_generic">Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</string>
     <string name="sign_in_cancelled">साइन इन रद्द कर दिया गया।</string>
+    <string name="sign_in_error_no_internet">इंटरनेट उपलब्ध नहीं है। कृपया नेटवर्क जोड़ें।\nNo internet connection. Please connect and retry.</string>
+    <string name="sign_in_error_cancelled">साइन इन रद्द कर दिया गया।\nSign-in was cancelled.</string>
+    <string name="sign_in_error_no_account">इस डिवाइस पर कोई Google खाता नहीं मिला।\nNo Google account found on this device.</string>
+    <string name="sign_in_error_config_sha1">कॉन्फ़िगरेशन या SHA-1 की समस्या (Code 10)। कृपया Firebase सेटअप जाँचें।\nConfiguration or SHA-1 mismatch (Code 10).</string>
+    <string name="sign_in_error_unknown">साइन इन में अज्ञात त्रुटि हुई। कृपया फिर कोशिश करें।\nAn unknown sign-in error occurred.</string>
+    <string name="retry_button">फिर कोशिश करें • Retry</string>
 
     <!-- Navigation -->
     <string name="nav_home">होम</string>

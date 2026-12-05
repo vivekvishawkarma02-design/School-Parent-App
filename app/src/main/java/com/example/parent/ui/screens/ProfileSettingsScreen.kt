@@ -124,11 +124,13 @@ fun ProfileSettingsScreen(
                                 text = user.displayName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("profile_user_name"),
                             )
                             Text(
                                 text = user.email,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("profile_user_email"),
                             )
                         }
                         if (user.isDemoMode) {

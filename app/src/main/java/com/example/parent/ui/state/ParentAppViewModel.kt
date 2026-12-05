@@ -5,8 +5,10 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.parent.BuildConfig
 import com.example.parent.ads.AdMobInterstitialHost
 import com.example.parent.ads.AdsController
+import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthManager
 import com.example.parent.auth.AuthUser
 import com.example.parent.auth.SignInResult
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 enum class AppScreen {
     SPLASH,
@@ -42,6 +45,15 @@ enum class MainTab {
     FEES,
     RESULTS,
     NOTICES,
+}
+
+enum class SignInMessageType {
+    NOT_CONFIGURED,
+    NO_INTERNET,
+    CANCELLED,
+    NO_ACCOUNT,
+    CONFIG_OR_SHA1,
+    UNKNOWN,
 }
 
 data class ParentUiState(
@@ -73,37 +85,47 @@ data class ParentUiState(
     }
 }
 
-enum class SignInMessageType {
-    NOT_CONFIGURED,
-    CANCELLED,
-    ERROR,
-}
+class ParentAppViewModel(
+    application: Application,
+    private val dataSource: ParentDataSource,
+    private val authGateway: AuthGateway,
+    private val connectivityMonitor: ConnectivityMonitor,
+    private val preferences: PreferencesRepository?,
+    val adsController: AdsController,
+    private val interstitialHost: AdMobInterstitialHost?,
+    private val splashDelayMs: Long,
+    private val isDebugBuild: Boolean,
+) : AndroidViewModel(application) {
 
-class ParentAppViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val dataSource: ParentDataSource = DataSourceProvider.create()
-    private val preferences = PreferencesRepository(application)
-    private val authManager = AuthManager(application)
-    private val connectivityMonitor: ConnectivityMonitor = AndroidConnectivityMonitor(application)
-    val adsController = AdsController()
-    private val interstitialHost = AdMobInterstitialHost(
-        context = application,
-        adUnitId = adsController.interstitialAdUnitId,
+    constructor(application: Application) : this(
+        application = application,
+        dataSource = DataSourceProvider.create(),
+        authGateway = AuthManager(application),
+        connectivityMonitor = AndroidConnectivityMonitor(application),
+        preferences = PreferencesRepository(application),
+        adsController = AdsController(),
+        interstitialHost = AdMobInterstitialHost(
+            context = application,
+            adUnitId = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
+        ),
+        splashDelayMs = 900L,
+        isDebugBuild = BuildConfig.DEBUG,
     )
 
     private val _uiState = MutableStateFlow(
         ParentUiState(
             isOnline = connectivityMonitor.isOnline.value,
-            isFirebaseConfigured = authManager.isFirebaseConfigured(),
+            isFirebaseConfigured = authGateway.isFirebaseConfigured(),
         ),
     )
     val uiState: StateFlow<ParentUiState> = _uiState.asStateFlow()
 
+    private val signInMutex = Mutex()
     private var isBannerRouteVisible = false
 
     init {
         connectivityMonitor.start()
-        interstitialHost.ensureInitialized()
+        interstitialHost?.ensureInitialized()
 
         viewModelScope.launch {
             connectivityMonitor.isOnline.collect { online ->
@@ -111,15 +133,17 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
 
-        viewModelScope.launch {
-            preferences.languageFlow.collect { lang ->
-                _uiState.update { it.copy(language = lang) }
+        preferences?.let { prefs ->
+            viewModelScope.launch {
+                prefs.languageFlow.collect { lang ->
+                    _uiState.update { it.copy(language = lang) }
+                }
             }
-        }
 
-        viewModelScope.launch {
-            preferences.themeModeFlow.collect { theme ->
-                _uiState.update { it.copy(themeMode = theme) }
+            viewModelScope.launch {
+                prefs.themeModeFlow.collect { theme ->
+                    _uiState.update { it.copy(themeMode = theme) }
+                }
             }
         }
 
@@ -142,13 +166,16 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
         )
 
         viewModelScope.launch {
-            val existingUser = authManager.currentSignedInUser()
-            delay(900L)
+            if (splashDelayMs > 0L) {
+                delay(splashDelayMs)
+            }
+            val existingUser = authGateway.currentSignedInUser()
             if (existingUser != null) {
                 _uiState.update {
                     it.copy(
                         currentUser = existingUser,
                         currentScreen = AppScreen.MAIN,
+                        signInMessage = null,
                     )
                 }
                 loadChildrenData()
@@ -178,50 +205,87 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun signInWithGoogle(activityContext: Context) {
-        if (!_uiState.value.isOnline || _uiState.value.isSigningIn) return
+        if (!_uiState.value.isOnline) {
+            _uiState.update { it.copy(signInMessage = SignInMessageType.NO_INTERNET) }
+            return
+        }
+        if (_uiState.value.isSigningIn || !signInMutex.tryLock()) return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isSigningIn = true, signInMessage = null) }
-            when (val result = authManager.signInWithGoogle(activityContext)) {
-                is SignInResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isSigningIn = false,
-                            currentUser = result.user,
-                            currentScreen = AppScreen.MAIN,
-                        )
+            try {
+                _uiState.update { it.copy(isSigningIn = true, signInMessage = null) }
+                when (val result = authGateway.signInWithGoogle(activityContext)) {
+                    is SignInResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                currentUser = result.user,
+                                currentScreen = AppScreen.MAIN,
+                                currentTab = MainTab.HOME,
+                                signInMessage = null,
+                            )
+                        }
+                        loadChildrenData()
                     }
-                    loadChildrenData()
+                    SignInResult.NotConfigured -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.NOT_CONFIGURED,
+                            )
+                        }
+                    }
+                    SignInResult.NoInternet -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.NO_INTERNET,
+                            )
+                        }
+                    }
+                    SignInResult.Cancelled -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.CANCELLED,
+                            )
+                        }
+                    }
+                    SignInResult.NoAccount -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.NO_ACCOUNT,
+                            )
+                        }
+                    }
+                    SignInResult.ConfigOrSha1 -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.CONFIG_OR_SHA1,
+                            )
+                        }
+                    }
+                    is SignInResult.Unknown -> {
+                        _uiState.update {
+                            it.copy(
+                                isSigningIn = false,
+                                signInMessage = SignInMessageType.UNKNOWN,
+                            )
+                        }
+                    }
                 }
-                SignInResult.NotConfigured -> {
-                    _uiState.update {
-                        it.copy(
-                            isSigningIn = false,
-                            signInMessage = SignInMessageType.NOT_CONFIGURED,
-                        )
-                    }
-                }
-                SignInResult.Cancelled -> {
-                    _uiState.update {
-                        it.copy(
-                            isSigningIn = false,
-                            signInMessage = SignInMessageType.CANCELLED,
-                        )
-                    }
-                }
-                is SignInResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isSigningIn = false,
-                            signInMessage = SignInMessageType.ERROR,
-                        )
-                    }
+            } finally {
+                if (signInMutex.isLocked) {
+                    signInMutex.unlock()
                 }
             }
         }
     }
 
     fun enterDemoMode() {
-        if (!_uiState.value.isOnline) return
+        if (!isDebugBuild || !_uiState.value.isOnline || _uiState.value.isSigningIn) return
         val demoUser = AuthUser(
             uid = "demo_parent",
             displayName = "अभिभावक (Demo)",
@@ -242,19 +306,28 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun signOut() {
-        authManager.signOut()
-        _uiState.update {
-            it.copy(
-                currentUser = null,
-                currentScreen = AppScreen.SIGN_IN,
-                currentTab = MainTab.HOME,
-                children = emptyList(),
-                signInMessage = if (!it.isFirebaseConfigured) {
-                    SignInMessageType.NOT_CONFIGURED
-                } else {
-                    null
-                },
-            )
+        viewModelScope.launch {
+            authGateway.signOut()
+            _uiState.update {
+                it.copy(
+                    currentUser = null,
+                    currentScreen = AppScreen.SIGN_IN,
+                    currentTab = MainTab.HOME,
+                    isSigningIn = false,
+                    children = emptyList(),
+                    selectedChildIndex = 0,
+                    attendanceByMonth = null,
+                    fees = null,
+                    results = emptyList(),
+                    notices = emptyList(),
+                    diaryEntries = emptyList(),
+                    signInMessage = if (!it.isFirebaseConfigured) {
+                        SignInMessageType.NOT_CONFIGURED
+                    } else {
+                        null
+                    },
+                )
+            }
         }
     }
 
@@ -288,20 +361,18 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch {
-            preferences.setLanguage(language)
+            preferences?.setLanguage(language)
+            _uiState.update { it.copy(language = language) }
         }
     }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            preferences.setThemeMode(mode)
+            preferences?.setThemeMode(mode)
+            _uiState.update { it.copy(themeMode = mode) }
         }
     }
 
-    /**
-     * Triggered ONLY after a user completes a discrete task (e.g., finished viewing a receipt
-     * or marks card). Never during sign-in, offline dialog, or active work.
-     */
     fun notifyTaskCompletedForInterstitial(activity: Activity?) {
         val state = _uiState.value
         val isSignIn = state.currentScreen != AppScreen.MAIN || state.isSigningIn
@@ -311,7 +382,7 @@ class ParentAppViewModel(application: Application) : AndroidViewModel(applicatio
             isOfflineDialogVisible = isOffline,
             isTaskInProgress = false,
         ) {
-            interstitialHost.showIfReady(activity)
+            interstitialHost?.showIfReady(activity)
         }
     }
 
