@@ -4,11 +4,12 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-debug:
     runs-on: ubuntu-latest
-    permissions:
-  contents: write
 
     steps:
       - name: Checkout repository
@@ -58,7 +59,13 @@ jobs:
           ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
 
       - name: Upload Debug APK Artifact
-            - name: Publish APK to GitHub Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-parent-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -70,8 +77,3 @@ jobs:
             --title "Debug build ${{ github.run_number }}" \
             --notes "Automatic debug APK (commit ${{ github.sha }})" \
             --prerelease
-        uses: actions/upload-artifact@v4
-        with:
-          name: school-parent-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
