@@ -1,5 +1,10 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,12 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.EventBusy
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,14 +52,17 @@ import com.example.parent.R
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
-import com.example.parent.ui.theme.AbsentRose
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.HolidaySlate
-import com.example.parent.ui.theme.LeaveAmber
+import com.example.parent.ui.theme.GlassEmptyStateCard
+import com.example.parent.ui.theme.GlassErrorStateCard
+import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.PresentEmerald
+import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.StaggeredGlassEntrance
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AttendanceScreen(
     summary: AttendanceSummary?,
@@ -59,155 +72,215 @@ fun AttendanceScreen(
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier,
+    attendanceState: ScreenDataState<AttendanceSummary> = when {
+        summary == null -> ScreenDataState.Empty
+        summary.days.isEmpty() -> ScreenDataState.Empty
+        else -> ScreenDataState.Content(summary)
+    },
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.attendance_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                DemoBadge()
-            }
-        }
+    val reduceMotion = LocalReduceMotion.current
+    val semantics = LocalSemanticColors.current
 
-        if (summary != null) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("attendance_pull_refresh"),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item {
-                LiquidGlassCard(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    elevated = true,
-                    cornerRadius = 24.dp,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.attendance_rate_label),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = "${summary.percentage}%",
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = PresentEmerald,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { (summary.percentage / 100f).coerceIn(0f, 1f) },
+                    Text(
+                        text = stringResource(R.string.attendance_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = PresentEmerald,
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                            .semantics { heading() },
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StatBadgePill(
-                            label = "${stringResource(R.string.attendance_present_label)}: ${summary.presentCount}",
-                            color = PresentEmerald,
-                        )
-                        StatBadgePill(
-                            label = "${stringResource(R.string.attendance_absent_label)}: ${summary.absentCount}",
-                            color = AbsentRose,
-                        )
-                        StatBadgePill(
-                            label = "${stringResource(R.string.attendance_leave_label)}: ${summary.leaveCount}",
-                            color = LeaveAmber,
-                        )
-                        StatBadgePill(
-                            label = "${stringResource(R.string.attendance_holiday_label)}: ${summary.holidayCount}",
-                            color = HolidaySlate,
-                        )
-                    }
+                    DemoBadge()
                 }
             }
 
             item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 24.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        IconButton(
-                            onClick = onPrevMonth,
-                            enabled = canGoPrev,
-                            modifier = Modifier.testTag("attendance_prev_month"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                contentDescription = stringResource(R.string.cd_prev_month),
-                            )
+                AnimatedContent(
+                    targetState = attendanceState,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn() togetherWith fadeOut()
                         }
-                        Text(
-                            text = summary.displayMonth(isHindi),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.testTag("attendance_month_label"),
+                    },
+                    label = "attendance_state_transition",
+                ) { state ->
+                    when (state) {
+                        ScreenDataState.Loading -> GlassLoadingStateList(
+                            testTag = "attendance_loading_skeleton",
+                            cardCount = 3,
                         )
-                        IconButton(
-                            onClick = onNextMonth,
-                            enabled = canGoNext,
-                            modifier = Modifier.testTag("attendance_next_month"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.cd_next_month),
-                            )
+
+                        ScreenDataState.Empty -> GlassEmptyStateCard(
+                            icon = Icons.Rounded.EventBusy,
+                            title = stringResource(R.string.empty_attendance_title),
+                            subtitle = stringResource(R.string.empty_attendance_subtitle),
+                            testTag = "attendance_empty_state",
+                        )
+
+                        ScreenDataState.Error -> GlassErrorStateCard(
+                            onRetry = onRetry,
+                            cardTestTag = "attendance_error_state",
+                            retryTestTag = "attendance_retry_button",
+                        )
+
+                        is ScreenDataState.Content -> {
+                            val data = state.data
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                StaggeredGlassEntrance(index = 0) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        elevated = true,
+                                        cornerRadius = 24.dp,
+                                    ) {
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                text = stringResource(R.string.attendance_rate_label),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = "${data.percentage}%",
+                                                style = MaterialTheme.typography.displaySmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = semantics.present,
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        LinearProgressIndicator(
+                                            progress = { (data.percentage / 100f).coerceIn(0f, 1f) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(50)),
+                                            color = semantics.present,
+                                        )
+                                        Spacer(modifier = Modifier.height(14.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            StatBadgePill(
+                                                label = "${stringResource(R.string.attendance_present_label)}: ${data.presentCount}",
+                                                color = semantics.present,
+                                            )
+                                            StatBadgePill(
+                                                label = "${stringResource(R.string.attendance_absent_label)}: ${data.absentCount}",
+                                                color = semantics.absent,
+                                            )
+                                            StatBadgePill(
+                                                label = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
+                                                color = semantics.leave,
+                                            )
+                                            StatBadgePill(
+                                                label = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
+                                                color = semantics.holiday,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                StaggeredGlassEntrance(index = 1) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        cornerRadius = 24.dp,
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            IconButton(
+                                                onClick = onPrevMonth,
+                                                enabled = canGoPrev,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("attendance_prev_month"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                                    contentDescription = stringResource(R.string.cd_prev_month),
+                                                )
+                                            }
+                                            Text(
+                                                text = data.displayMonth(isHindi),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("attendance_month_label"),
+                                            )
+                                            IconButton(
+                                                onClick = onNextMonth,
+                                                enabled = canGoNext,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("attendance_next_month"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                    contentDescription = stringResource(R.string.cd_next_month),
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(10.dp))
+
+                                        val weekdayLabels = listOf(
+                                            stringResource(R.string.day_mon),
+                                            stringResource(R.string.day_tue),
+                                            stringResource(R.string.day_wed),
+                                            stringResource(R.string.day_thu),
+                                            stringResource(R.string.day_fri),
+                                            stringResource(R.string.day_sat),
+                                            stringResource(R.string.day_sun),
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        ) {
+                                            weekdayLabels.forEach { label ->
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier.weight(1f),
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AttendanceCalendarGrid(summary = data)
+                                    }
+                                }
+                            }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val weekdayLabels = listOf(
-                        stringResource(R.string.day_mon),
-                        stringResource(R.string.day_tue),
-                        stringResource(R.string.day_wed),
-                        stringResource(R.string.day_thu),
-                        stringResource(R.string.day_fri),
-                        stringResource(R.string.day_sat),
-                        stringResource(R.string.day_sun),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        weekdayLabels.forEach { label ->
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    AttendanceCalendarGrid(summary = summary)
                 }
             }
         }
@@ -221,7 +294,7 @@ private fun StatBadgePill(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = color.copy(alpha = 0.14f),
+        color = color.copy(alpha = 0.13f),
     ) {
         Text(
             text = label,
@@ -242,7 +315,7 @@ private fun AttendanceCalendarGrid(summary: AttendanceSummary) {
         for (rowIdx in 0 until rows) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (colIdx in 0 until 7) {
                     val slot = rowIdx * 7 + colIdx
@@ -266,40 +339,41 @@ private fun CalendarDayCell(
     day: AttendanceDay,
     modifier: Modifier = Modifier,
 ) {
+    val semantics = LocalSemanticColors.current
     val (color, code, statusLabel) = when (day.status) {
         AttendanceStatus.PRESENT -> Triple(
-            PresentEmerald,
+            semantics.present,
             stringResource(R.string.attendance_code_present),
             stringResource(R.string.status_present),
         )
         AttendanceStatus.ABSENT -> Triple(
-            AbsentRose,
+            semantics.absent,
             stringResource(R.string.attendance_code_absent),
             stringResource(R.string.status_absent),
         )
         AttendanceStatus.LEAVE -> Triple(
-            LeaveAmber,
+            semantics.leave,
             stringResource(R.string.attendance_code_leave),
             stringResource(R.string.status_leave),
         )
         AttendanceStatus.HOLIDAY -> Triple(
-            HolidaySlate,
+            semantics.holiday,
             stringResource(R.string.attendance_code_holiday),
             stringResource(R.string.status_holiday),
         )
     }
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
-            .aspectRatio(0.92f)
+            .defaultMinSize(minHeight = 44.dp)
             .clip(shape)
-            .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.40f), shape)
+            .background(color.copy(alpha = 0.13f))
+            .border(1.dp, color.copy(alpha = 0.36f), shape)
             .semantics {
                 contentDescription = "${day.dayOfMonth}: $statusLabel ($code)"
             }
-            .padding(vertical = 3.dp),
+            .padding(vertical = 4.dp, horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(

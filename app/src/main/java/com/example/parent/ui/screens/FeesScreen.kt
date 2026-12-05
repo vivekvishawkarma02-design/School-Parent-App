@@ -1,7 +1,15 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,18 +19,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,209 +42,259 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.parent.R
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassEmptyStateCard
+import com.example.parent.ui.theme.GlassErrorStateCard
+import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.PresentEmerald
+import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.StaggeredGlassEntrance
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FeesScreen(
     feesSummary: FeesSummary?,
     isHindi: Boolean,
     onReceiptViewCompleted: () -> Unit,
     modifier: Modifier = Modifier,
+    feesState: ScreenDataState<FeesSummary> = when {
+        feesSummary == null -> ScreenDataState.Empty
+        feesSummary.receipts.isEmpty() && feesSummary.pendingAmountInr == 0 && feesSummary.paidTotalInr == 0 ->
+            ScreenDataState.Empty
+        else -> ScreenDataState.Content(feesSummary)
+    },
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
+    val reduceMotion = LocalReduceMotion.current
+    val semantics = LocalSemanticColors.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("fees_pull_refresh"),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.fees_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                DemoBadge()
-            }
-        }
-
-        // Offline school counter notice — no online payment gateway
-        item {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("fees_school_payment_notice"),
-                cornerRadius = 22.dp,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = stringResource(R.string.fees_pay_at_school_title),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.fees_pay_at_school_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.fees_pay_at_school_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-
-        if (feesSummary != null) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    LiquidGlassCard(
-                        modifier = Modifier.weight(1f),
-                        elevated = true,
-                        cornerRadius = 22.dp,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.fees_pending_amount),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "₹${feesSummary.pendingAmountInr}",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (feesSummary.pendingAmountInr > 0) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                PresentEmerald
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.due_by_format, feesSummary.dueDateLabel),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.fees_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                            .semantics { heading() },
+                    )
+                    DemoBadge()
+                }
+            }
 
-                    LiquidGlassCard(
-                        modifier = Modifier.weight(1f),
-                        elevated = true,
-                        cornerRadius = 22.dp,
+            // Offline school counter notice — no online payment gateway
+            item {
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fees_school_payment_notice"),
+                    cornerRadius = 22.dp,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.fees_paid_total),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = stringResource(R.string.fees_pay_at_school_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "₹${feesSummary.paidTotalInr}",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = PresentEmerald,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.fees_status_paid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.fees_pay_at_school_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.fees_pay_at_school_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
 
             item {
-                Text(
-                    text = stringResource(R.string.fees_history_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            items(feesSummary.receipts, key = { it.receiptId }) { receipt ->
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("receipt_card_${receipt.receiptId}"),
-                    cornerRadius = 22.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Text(
-                                text = if (isHindi) receipt.titleHi else receipt.titleEn,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = stringResource(R.string.fees_receipt_number_format, receipt.receiptId),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = "${receipt.dateLabel} • ₹${receipt.amountInr}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                color = PresentEmerald,
-                            )
+                AnimatedContent(
+                    targetState = feesState,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn() togetherWith fadeOut()
                         }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DemoBadge()
-                        OutlinedButton(
-                            onClick = { activeReceipt = receipt },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("view_receipt_button_${receipt.receiptId}"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.fees_view_receipt),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                    },
+                    label = "fees_state_transition",
+                ) { state ->
+                    when (state) {
+                        ScreenDataState.Loading -> GlassLoadingStateList(
+                            testTag = "fees_loading_skeleton",
+                            cardCount = 3,
+                        )
+
+                        ScreenDataState.Empty -> GlassEmptyStateCard(
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            title = stringResource(R.string.empty_fees_title),
+                            subtitle = stringResource(R.string.empty_fees_subtitle),
+                            testTag = "fees_empty_state",
+                        )
+
+                        ScreenDataState.Error -> GlassErrorStateCard(
+                            onRetry = onRetry,
+                            cardTestTag = "fees_error_state",
+                            retryTestTag = "fees_retry_button",
+                        )
+
+                        is ScreenDataState.Content -> {
+                            val data = state.data
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackVertically = maxWidth < 340.dp
+                                    if (stackVertically) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            PendingFeesCard(
+                                                summary = data,
+                                                presentColor = semantics.present,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            PaidFeesCard(
+                                                summary = data,
+                                                presentColor = semantics.present,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            PendingFeesCard(
+                                                summary = data,
+                                                presentColor = semantics.present,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            PaidFeesCard(
+                                                summary = data,
+                                                presentColor = semantics.present,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Text(
+                                    text = stringResource(R.string.fees_history_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+
+                                data.receipts.forEachIndexed { index, receipt ->
+                                    StaggeredGlassEntrance(index = index) {
+                                        LiquidGlassCard(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("receipt_card_${receipt.receiptId}"),
+                                            cornerRadius = 22.dp,
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(28.dp),
+                                                )
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                                ) {
+                                                    Text(
+                                                        text = if (isHindi) receipt.titleHi else receipt.titleEn,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.fees_receipt_number_format,
+                                                            receipt.receiptId,
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                    Text(
+                                                        text = "${receipt.dateLabel} • ₹${receipt.amountInr}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = semantics.present,
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            FlowRow(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                DemoBadge()
+                                                OutlinedButton(
+                                                    onClick = { activeReceipt = receipt },
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("view_receipt_button_${receipt.receiptId}"),
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.fees_view_receipt),
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -266,7 +326,9 @@ fun FeesScreen(
                         text = stringResource(R.string.fees_receipt_detail_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                     )
                     DemoBadge()
                 }
@@ -305,6 +367,74 @@ fun FeesScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PendingFeesCard(
+    summary: FeesSummary,
+    presentColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    LiquidGlassCard(
+        modifier = modifier,
+        elevated = true,
+        cornerRadius = 22.dp,
+    ) {
+        Text(
+            text = stringResource(R.string.fees_pending_amount),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "₹${summary.pendingAmountInr}",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (summary.pendingAmountInr > 0) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                presentColor
+            },
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.due_by_format, summary.dueDateLabel),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PaidFeesCard(
+    summary: FeesSummary,
+    presentColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    LiquidGlassCard(
+        modifier = modifier,
+        elevated = true,
+        cornerRadius = 22.dp,
+    ) {
+        Text(
+            text = stringResource(R.string.fees_paid_total),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "₹${summary.paidTotalInr}",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = presentColor,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.fees_status_paid),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

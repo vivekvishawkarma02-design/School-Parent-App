@@ -15,21 +15,31 @@ private val Context.parentPrefsDataStore: DataStore<Preferences> by preferencesD
     name = "school_parent_prefs",
 )
 
-class PreferencesRepository(private val context: Context) {
+interface ParentPreferences {
+    val languageFlow: Flow<AppLanguage>
+    val themeModeFlow: Flow<ThemeMode>
+    val selectedChildIdFlow: Flow<String?>
+    suspend fun setLanguage(language: AppLanguage)
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setSelectedChildId(childId: String)
+}
+
+class PreferencesRepository(private val context: Context) : ParentPreferences {
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val SELECTED_CHILD_ID = stringPreferencesKey("selected_child_id")
     }
 
-    val languageFlow: Flow<AppLanguage> = context.parentPrefsDataStore.data.map { prefs ->
+    override val languageFlow: Flow<AppLanguage> = context.parentPrefsDataStore.data.map { prefs ->
         when (prefs[Keys.LANGUAGE]) {
             AppLanguage.ENGLISH.code -> AppLanguage.ENGLISH
             else -> AppLanguage.HINDI
         }
     }
 
-    val themeModeFlow: Flow<ThemeMode> = context.parentPrefsDataStore.data.map { prefs ->
+    override val themeModeFlow: Flow<ThemeMode> = context.parentPrefsDataStore.data.map { prefs ->
         when (prefs[Keys.THEME_MODE]) {
             ThemeMode.LIGHT.name -> ThemeMode.LIGHT
             ThemeMode.DARK.name -> ThemeMode.DARK
@@ -37,15 +47,25 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setLanguage(language: AppLanguage) {
+    override val selectedChildIdFlow: Flow<String?> = context.parentPrefsDataStore.data.map { prefs ->
+        prefs[Keys.SELECTED_CHILD_ID]
+    }
+
+    override suspend fun setLanguage(language: AppLanguage) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.code
         }
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
+    override suspend fun setThemeMode(mode: ThemeMode) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
+
+    override suspend fun setSelectedChildId(childId: String) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.SELECTED_CHILD_ID] = childId
         }
     }
 }

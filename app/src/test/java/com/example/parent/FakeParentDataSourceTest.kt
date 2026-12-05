@@ -84,4 +84,26 @@ class FakeParentDataSourceTest {
         assertTrue(firestore is FirestoreParentDataSource)
         assertFalse(fake === firestore)
     }
+
+    @Test
+    fun `debugDataMode EMPTY returns empty collections across all endpoints`() = runTest {
+        val ds = FakeParentDataSource()
+        ds.debugDataMode = com.example.parent.model.DemoDataMode.EMPTY
+
+        assertTrue(ds.children().isEmpty())
+        assertTrue(ds.attendance("child_1", "2026-12").days.isEmpty())
+        assertTrue(ds.fees("child_1").receipts.isEmpty())
+        assertTrue(ds.results("child_1").isEmpty())
+        assertTrue(ds.notices("child_1").isEmpty())
+        assertTrue(ds.diary("child_1").isEmpty())
+    }
+
+    @Test
+    fun `debugDataMode ERROR throws simulated exception on data fetches`() = runTest {
+        val ds = FakeParentDataSource()
+        ds.debugDataMode = com.example.parent.model.DemoDataMode.ERROR
+
+        val outcome = runCatching { ds.children() }
+        assertTrue(outcome.isFailure)
+    }
 }

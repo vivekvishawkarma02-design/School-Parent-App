@@ -11,6 +11,13 @@ enum class ThemeMode {
     DARK,
 }
 
+enum class DemoDataMode {
+    NORMAL,
+    LOADING,
+    EMPTY,
+    ERROR,
+}
+
 enum class AttendanceStatus {
     PRESENT,
     ABSENT,

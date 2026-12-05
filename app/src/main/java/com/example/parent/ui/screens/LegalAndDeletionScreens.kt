@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,15 +16,28 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
@@ -44,20 +58,17 @@ fun InfoPlaceholderScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    val (titleRes, bodyRes) = when (type) {
-        InfoPlaceholderType.DELETE_ACCOUNT ->
-            R.string.delete_request_title to R.string.delete_request_body
-        InfoPlaceholderType.PRIVACY_POLICY ->
-            R.string.privacy_placeholder_title to R.string.privacy_placeholder_body
-        InfoPlaceholderType.TERMS_OF_SERVICE ->
-            R.string.terms_placeholder_title to R.string.terms_placeholder_body
+    val titleRes = when (type) {
+        InfoPlaceholderType.DELETE_ACCOUNT -> R.string.delete_request_title
+        InfoPlaceholderType.PRIVACY_POLICY -> R.string.privacy_placeholder_title
+        InfoPlaceholderType.TERMS_OF_SERVICE -> R.string.terms_placeholder_title
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
@@ -67,11 +78,15 @@ fun InfoPlaceholderScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.testTag("placeholder_back_button"),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("placeholder_back_button"),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -82,34 +97,209 @@ fun InfoPlaceholderScreen(
                     text = stringResource(titleRes),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
                 )
             }
             DemoBadge()
         }
 
-        LiquidGlassCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("placeholder_body_card"),
-            elevated = true,
-            cornerRadius = 26.dp,
+        if (type == InfoPlaceholderType.DELETE_ACCOUNT) {
+            DeletionRequestPlaceholderForm(onBack = onBack)
+        } else {
+            LegalDraftSkeletonCard(type = type, onBack = onBack)
+        }
+    }
+}
+
+@Composable
+private fun LegalDraftSkeletonCard(
+    type: InfoPlaceholderType,
+    onBack: () -> Unit,
+) {
+    val introRes = if (type == InfoPlaceholderType.PRIVACY_POLICY) {
+        R.string.privacy_placeholder_body
+    } else {
+        R.string.terms_placeholder_body
+    }
+    val sections = if (type == InfoPlaceholderType.PRIVACY_POLICY) {
+        listOf(
+            R.string.privacy_section_1_title to R.string.privacy_section_1_body,
+            R.string.privacy_section_2_title to R.string.privacy_section_2_body,
+            R.string.privacy_section_3_title to R.string.privacy_section_3_body,
+        )
+    } else {
+        listOf(
+            R.string.terms_section_1_title to R.string.terms_section_1_body,
+            R.string.terms_section_2_title to R.string.terms_section_2_body,
+            R.string.terms_section_3_title to R.string.terms_section_3_body,
+        )
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("placeholder_body_card"),
+        elevated = true,
+        cornerRadius = 26.dp,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = stringResource(bodyRes),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = stringResource(R.string.legal_draft_notice),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(12.dp),
             )
-            Spacer(modifier = Modifier.height(18.dp))
-            Button(
-                onClick = onBack,
-                shape = RoundedCornerShape(16.dp),
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.legal_last_updated),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(introRes),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider()
+
+        sections.forEach { (secTitleRes, secBodyRes) ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(secTitleRes),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(secBodyRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+        Button(
+            onClick = onBack,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("placeholder_ack_button"),
+        ) {
+            Text(text = stringResource(R.string.delete_request_ack_button))
+        }
+    }
+}
+
+@Composable
+private fun DeletionRequestPlaceholderForm(
+    onBack: () -> Unit,
+) {
+    var selectedReason by rememberSaveable { mutableIntStateOf(0) }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
+
+    val reasons = listOf(
+        R.string.delete_reason_no_longer_needed,
+        R.string.delete_reason_switch_account,
+        R.string.delete_reason_privacy,
+    )
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("placeholder_body_card"),
+        elevated = true,
+        cornerRadius = 26.dp,
+    ) {
+        Text(
+            text = stringResource(R.string.delete_request_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.delete_reason_label),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+
+        reasons.forEachIndexed { idx, reasonRes ->
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("placeholder_ack_button"),
+                    .minimumInteractiveComponentSize()
+                    .clickable { selectedReason = idx }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = stringResource(R.string.delete_request_ack_button))
+                RadioButton(
+                    selected = selectedReason == idx,
+                    onClick = { selectedReason = idx },
+                )
+                Text(
+                    text = stringResource(reasonRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
             }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .clickable { confirmed = !confirmed }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = confirmed,
+                onCheckedChange = { confirmed = it },
+            )
+            Text(
+                text = stringResource(R.string.delete_confirm_checkbox),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        OutlinedButton(
+            onClick = {},
+            enabled = false,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("delete_submit_disabled_button"),
+        ) {
+            Text(text = stringResource(R.string.delete_submit_coming_soon))
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = onBack,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("placeholder_ack_button"),
+        ) {
+            Text(text = stringResource(R.string.delete_request_ack_button))
         }
     }
 }

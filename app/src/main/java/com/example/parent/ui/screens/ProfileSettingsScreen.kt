@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -39,12 +43,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.auth.AuthUser
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
@@ -65,12 +73,15 @@ fun ProfileSettingsScreen(
     onOpenPrivacyPolicy: () -> Unit,
     onOpenTerms: () -> Unit,
     modifier: Modifier = Modifier,
+    isDebugBuild: Boolean = false,
+    demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
+    onDemoDataModeChange: (DemoDataMode) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -81,11 +92,15 @@ fun ProfileSettingsScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                 ) {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("profile_back_button"),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("profile_back_button"),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -96,6 +111,7 @@ fun ProfileSettingsScreen(
                         text = stringResource(R.string.profile_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
                 DemoBadge()
@@ -146,6 +162,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.profile_children_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
         }
 
@@ -159,7 +176,11 @@ fun ProfileSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                    ) {
                         Text(
                             text = summary.child.displayName(isHindi),
                             style = MaterialTheme.typography.titleSmall,
@@ -190,6 +211,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.profile_preferences_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
         }
 
@@ -265,6 +287,175 @@ fun ProfileSettingsScreen(
                             .testTag("theme_dark_chip"),
                     )
                 }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsNone,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.notifications_label),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.notifications_coming_soon),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = false,
+                        onCheckedChange = {},
+                        enabled = false,
+                        modifier = Modifier.testTag("notifications_disabled_switch"),
+                    )
+                }
+            }
+        }
+
+        if (isDebugBuild) {
+            item {
+                Text(
+                    text = stringResource(R.string.developer_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+
+            item {
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dev_mode_section"),
+                    cornerRadius = 24.dp,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BugReport,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                        )
+                        Text(
+                            text = stringResource(R.string.developer_data_state_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = demoDataMode == DemoDataMode.NORMAL,
+                            onClick = { onDemoDataModeChange(DemoDataMode.NORMAL) },
+                            label = { Text(stringResource(R.string.dev_mode_normal)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_mode_normal_chip"),
+                        )
+                        FilterChip(
+                            selected = demoDataMode == DemoDataMode.LOADING,
+                            onClick = { onDemoDataModeChange(DemoDataMode.LOADING) },
+                            label = { Text(stringResource(R.string.dev_mode_loading)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_mode_loading_chip"),
+                        )
+                        FilterChip(
+                            selected = demoDataMode == DemoDataMode.EMPTY,
+                            onClick = { onDemoDataModeChange(DemoDataMode.EMPTY) },
+                            label = { Text(stringResource(R.string.dev_mode_empty)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_mode_empty_chip"),
+                        )
+                        FilterChip(
+                            selected = demoDataMode == DemoDataMode.ERROR,
+                            onClick = { onDemoDataModeChange(DemoDataMode.ERROR) },
+                            label = { Text(stringResource(R.string.dev_mode_error)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_mode_error_chip"),
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = stringResource(R.string.about_section_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+
+        item {
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("about_app_card"),
+                cornerRadius = 24.dp,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.app_version_format,
+                                BuildConfig.VERSION_NAME,
+                                BuildConfig.VERSION_CODE,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(R.string.school_data_disclaimer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
 
@@ -273,6 +464,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.legal_section_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
         }
 

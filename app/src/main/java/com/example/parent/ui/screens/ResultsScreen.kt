@@ -1,7 +1,14 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,16 +17,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,135 +40,215 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.parent.R
 import com.example.parent.model.ExamResult
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassEmptyStateCard
+import com.example.parent.ui.theme.GlassErrorStateCard
+import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.PresentEmerald
+import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.StaggeredGlassEntrance
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResultsScreen(
     results: List<ExamResult>,
     isHindi: Boolean,
     onResultDetailClosed: () -> Unit,
     modifier: Modifier = Modifier,
+    resultsState: ScreenDataState<List<ExamResult>> =
+        if (results.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(results),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
+    val reduceMotion = LocalReduceMotion.current
+    val semantics = LocalSemanticColors.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("results_pull_refresh"),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.results_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                DemoBadge()
-            }
-        }
-
-        items(results, key = { it.resultId }) { exam ->
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("result_card_${exam.resultId}"),
-                elevated = true,
-                cornerRadius = 24.dp,
-            ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = if (isHindi) exam.examNameHi else exam.examNameEn,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = exam.termLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = PresentEmerald.copy(alpha = 0.16f),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.results_grade_format, exam.grade),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = PresentEmerald,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "${stringResource(R.string.results_overall_score)}: ${
-                        stringResource(R.string.results_percentage_format, exam.percentage)
-                    }",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-                exam.subjects.take(3).forEach { subject ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = if (isHindi) subject.subjectHi else subject.subjectEn,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.results_subject_marks_format,
-                                subject.obtained,
-                                subject.maxMarks,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    Text(
+                        text = stringResource(R.string.results_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                            .semantics { heading() },
+                    )
                     DemoBadge()
-                    OutlinedButton(
-                        onClick = { selectedResult = exam },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.testTag("open_result_button_${exam.resultId}"),
-                    ) {
-                        Text(text = stringResource(R.string.results_open_detail))
+                }
+            }
+
+            item {
+                AnimatedContent(
+                    targetState = resultsState,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn() togetherWith fadeOut()
+                        }
+                    },
+                    label = "results_state_transition",
+                ) { state ->
+                    when (state) {
+                        ScreenDataState.Loading -> GlassLoadingStateList(
+                            testTag = "results_loading_skeleton",
+                            cardCount = 3,
+                        )
+
+                        ScreenDataState.Empty -> GlassEmptyStateCard(
+                            icon = Icons.Rounded.School,
+                            title = stringResource(R.string.empty_results_title),
+                            subtitle = stringResource(R.string.empty_results_subtitle),
+                            testTag = "results_empty_state",
+                        )
+
+                        ScreenDataState.Error -> GlassErrorStateCard(
+                            onRetry = onRetry,
+                            cardTestTag = "results_error_state",
+                            retryTestTag = "results_retry_button",
+                        )
+
+                        is ScreenDataState.Content -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                state.data.forEachIndexed { index, exam ->
+                                    StaggeredGlassEntrance(index = index) {
+                                        LiquidGlassCard(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("result_card_${exam.resultId}"),
+                                            elevated = true,
+                                            cornerRadius = 24.dp,
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.Top,
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                                ) {
+                                                    Text(
+                                                        text = if (isHindi) exam.examNameHi else exam.examNameEn,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                    Text(
+                                                        text = exam.termLabel,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = semantics.present.copy(alpha = 0.14f),
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.results_grade_format,
+                                                            exam.grade,
+                                                        ),
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = semantics.present,
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 10.dp,
+                                                            vertical = 6.dp,
+                                                        ),
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            Text(
+                                                text = "${stringResource(R.string.results_overall_score)}: ${
+                                                    stringResource(R.string.results_percentage_format, exam.percentage)
+                                                }",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            exam.subjects.take(3).forEach { subject ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = 3.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        text = if (isHindi) subject.subjectHi else subject.subjectEn,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .padding(end = 8.dp),
+                                                    )
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.results_subject_marks_format,
+                                                            subject.obtained,
+                                                            subject.maxMarks,
+                                                        ),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            FlowRow(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                DemoBadge()
+                                                OutlinedButton(
+                                                    onClick = { selectedResult = exam },
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("open_result_button_${exam.resultId}"),
+                                                ) {
+                                                    Text(text = stringResource(R.string.results_open_detail))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -193,7 +284,9 @@ fun ResultsScreen(
                             text = stringResource(R.string.results_detail_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
                         )
                         DemoBadge()
                     }
@@ -217,7 +310,9 @@ fun ResultsScreen(
                             Text(
                                 text = if (isHindi) subject.subjectHi else subject.subjectEn,
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
                             )
                             Text(
                                 text = stringResource(

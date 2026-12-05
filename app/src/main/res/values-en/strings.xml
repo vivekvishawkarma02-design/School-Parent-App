@@ -127,12 +127,64 @@
 
     <!-- Placeholder sub-screens -->
     <string name="delete_request_title">Account / Data Deletion Request</string>
-    <string name="delete_request_body">This is a placeholder screen. Once the live backend is connected, you will be able to submit a permanent deletion request for your parent account and linked data here. No server data exists in demo mode.</string>
+    <string name="delete_request_body">This is a preview form. Once the live backend is connected, you will be able to submit a permanent deletion request for your parent account and linked data here. No server data exists in demo mode.</string>
+    <string name="delete_reason_label">Select reason for deletion</string>
+    <string name="delete_reason_no_longer_needed">No longer need the app</string>
+    <string name="delete_reason_switch_account">Switching to another Google account</string>
+    <string name="delete_reason_privacy">Data privacy preference</string>
+    <string name="delete_confirm_checkbox">I understand deletion requests will become active once live backend is connected</string>
+    <string name="delete_submit_coming_soon">Submit Request (Coming soon)</string>
     <string name="delete_request_ack_button">Got it</string>
+
     <string name="privacy_placeholder_title">Privacy Policy</string>
-    <string name="privacy_placeholder_body">School Parent is a universal parent companion app designed solely to display attendance, fee records, exam results, notices, and homework shared by your school. The full privacy policy URL will be linked before production release.</string>
+    <string name="privacy_placeholder_body">School Parent is a universal parent companion app designed solely to display attendance, fee records, exam results, notices, and homework shared by your school.</string>
     <string name="terms_placeholder_title">Terms &amp; Conditions</string>
     <string name="terms_placeholder_body">All academic and fee information displayed in this app reflects records maintained by the respective school. Fee payments are valid only when completed via authorized school counters.</string>
+    <string name="legal_last_updated">Last Updated: Draft (December 2026)</string>
+    <string name="legal_draft_notice">This is a draft placeholder and will be reviewed by legal counsel prior to publication</string>
+    <string name="privacy_section_1_title">1. Information Collected</string>
+    <string name="privacy_section_1_body">Parent display name, Google account email, and student academic details linked by your school.</string>
+    <string name="privacy_section_2_title">2. How Information Is Used</string>
+    <string name="privacy_section_2_body">Used solely to display attendance, fee receipts, exam results, notices, and homework diary.</string>
+    <string name="privacy_section_3_title">3. Data Safety &amp; Deletion</string>
+    <string name="privacy_section_3_body">Parents will be able to request account and data deletion directly from Profile settings.</string>
+    <string name="terms_section_1_title">1. Purpose of Service</string>
+    <string name="terms_section_1_body">This universal app helps parents across schools view child updates in one place.</string>
+    <string name="terms_section_2_title">2. Accuracy of School Data</string>
+    <string name="terms_section_2_body">All school-related records are provided directly by the respective school.</string>
+    <string name="terms_section_3_title">3. Fee Payments</string>
+    <string name="terms_section_3_body">This app does not collect online payments; payments are valid only at authorized school counters.</string>
+
+    <!-- Screen Data States & Polish -->
+    <string name="single_child_label">Selected Child</string>
+    <string name="empty_children_title">No children linked yet</string>
+    <string name="empty_children_subtitle">No student profile is linked to your parent account right now.</string>
+    <string name="empty_attendance_title">No attendance records</string>
+    <string name="empty_attendance_subtitle">No attendance entries are available for this month yet.</string>
+    <string name="empty_fees_title">No fee records yet</string>
+    <string name="empty_fees_subtitle">No pending dues or payment receipts are available right now.</string>
+    <string name="empty_results_title">No exam results yet</string>
+    <string name="empty_results_subtitle">Published exam report cards will appear here.</string>
+    <string name="empty_notices_title">No notices yet</string>
+    <string name="empty_notices_subtitle">New announcements from school will appear here.</string>
+    <string name="empty_diary_title">No diary tasks yet</string>
+    <string name="empty_diary_subtitle">Homework assigned by teachers will appear here.</string>
+    <string name="error_loading_title">Could not load data</string>
+    <string name="error_loading_subtitle">Something went wrong while fetching updates. Please try again.</string>
+    <string name="pull_to_refresh_hint">Pull down to refresh</string>
+
+    <!-- Profile Enhancements -->
+    <string name="notifications_label">Notification Alerts</string>
+    <string name="notifications_coming_soon">Coming soon</string>
+    <string name="about_section_title">About App</string>
+    <string name="app_version_format">Version %1$s (Build %2$d)</string>
+    <string name="school_data_disclaimer">School-related information is provided solely by the respective school.</string>
+    <string name="developer_section_title">Developer Options (Debug)</string>
+    <string name="developer_data_state_label">Data State Simulator</string>
+    <string name="dev_mode_normal">Normal</string>
+    <string name="dev_mode_loading">Loading</string>
+    <string name="dev_mode_empty">Empty</string>
+    <string name="dev_mode_error">Error</string>
 
     <!-- Offline blocking dialog -->
     <string name="offline_dialog_title">इंटरनेट जोड़ें • Connect to Internet</string>

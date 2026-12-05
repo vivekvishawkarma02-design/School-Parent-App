@@ -5,6 +5,7 @@ import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildProfile
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DemoDataMode
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeeReceipt
@@ -18,6 +19,15 @@ import com.example.parent.model.UpcomingEvent
  * Contains no real school names — strictly generic demo labels.
  */
 class FakeParentDataSource : ParentDataSource {
+
+    @Volatile
+    var debugDataMode: DemoDataMode = DemoDataMode.NORMAL
+
+    private fun checkSimulatedError() {
+        if (debugDataMode == DemoDataMode.ERROR) {
+            throw IllegalStateException("Simulated demo data error")
+        }
+    }
 
     private val demoChildren = listOf(
         ChildProfile(
@@ -45,6 +55,8 @@ class FakeParentDataSource : ParentDataSource {
     )
 
     override suspend fun children(): List<ChildSummary> {
+        checkSimulatedError()
+        if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
         return demoChildren.map { child ->
             val currentMonth = "2026-12"
             ChildSummary(
@@ -75,11 +87,28 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     override suspend fun attendance(childId: String, month: String): AttendanceSummary {
+        checkSimulatedError()
         val isSecondChild = childId == "child_2"
         val (labelHi, labelEn, totalDays, offset) = when (month) {
             "2026-10" -> Quad("अक्टूबर 2026", "October 2026", 31, 3)
             "2026-11" -> Quad("नवंबर 2026", "November 2026", 30, 6)
             else -> Quad("दिसंबर 2026", "December 2026", 31, 1)
+        }
+        if (debugDataMode == DemoDataMode.EMPTY) {
+            return AttendanceSummary(
+                childId = childId,
+                monthKey = month,
+                monthLabelHi = labelHi,
+                monthLabelEn = labelEn,
+                todayStatus = AttendanceStatus.HOLIDAY,
+                presentCount = 0,
+                absentCount = 0,
+                leaveCount = 0,
+                holidayCount = 0,
+                percentage = 0,
+                firstDayOffset = offset,
+                days = emptyList(),
+            )
         }
 
         val days = (1..totalDays).map { day ->
@@ -120,6 +149,16 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     override suspend fun fees(childId: String): FeesSummary {
+        checkSimulatedError()
+        if (debugDataMode == DemoDataMode.EMPTY) {
+            return FeesSummary(
+                childId = childId,
+                pendingAmountInr = 0,
+                paidTotalInr = 0,
+                dueDateLabel = "—",
+                receipts = emptyList(),
+            )
+        }
         return if (childId == "child_1") {
             FeesSummary(
                 childId = childId,
@@ -202,6 +241,8 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     override suspend fun results(childId: String): List<ExamResult> {
+        checkSimulatedError()
+        if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
         return if (childId == "child_1") {
             listOf(
                 ExamResult(
@@ -261,6 +302,8 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     override suspend fun notices(childId: String): List<NoticeItem> {
+        checkSimulatedError()
+        if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
         val classLabel = if (childId == "child_2") "3-B" else "6-A"
         return listOf(
             NoticeItem(
@@ -300,6 +343,8 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     override suspend fun diary(childId: String): List<DiaryEntry> {
+        checkSimulatedError()
+        if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
         return if (childId == "child_1") {
             listOf(
                 DiaryEntry(

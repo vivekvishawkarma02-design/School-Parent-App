@@ -2,6 +2,7 @@ package com.example.parent.ui.navigation
 
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -59,11 +60,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.DemoDataMode
+import com.example.parent.model.ThemeMode
 import com.example.parent.ui.screens.AttendanceScreen
 import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.FeesScreen
@@ -83,6 +87,7 @@ import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ParentUiState
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LocalGlassColors
+import com.example.parent.ui.theme.LocalReduceMotion
 
 private sealed interface SubScreen {
     data object None : SubScreen
@@ -99,6 +104,7 @@ fun SchoolParentApp(
     val context = LocalContext.current
     val activity = context as? Activity
     val isHindi = uiState.language == AppLanguage.HINDI
+    val reduceMotion = LocalReduceMotion.current
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
 
     val showBannerOnCurrentDestination =
@@ -117,7 +123,13 @@ fun SchoolParentApp(
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = uiState.currentScreen,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    fadeIn() togetherWith fadeOut()
+                }
+            },
             label = "app_screen_transition",
         ) { screen ->
             when (screen) {
@@ -152,9 +164,12 @@ fun SchoolParentApp(
                     onClosePlaceholder = { subScreen = SubScreen.Profile },
                     onSelectChild = viewModel::selectChild,
                     onShiftMonth = viewModel::shiftAttendanceMonth,
+                    onRefresh = viewModel::refreshData,
+                    onRetry = viewModel::retryLoad,
                     onTaskCompleted = { viewModel.notifyTaskCompletedForInterstitial(activity) },
                     onLanguageChange = viewModel::setLanguage,
                     onThemeChange = viewModel::setThemeMode,
+                    onDemoDataModeChange = viewModel::setDemoDataMode,
                     onSignOut = {
                         subScreen = SubScreen.None
                         viewModel.signOut()
@@ -187,9 +202,12 @@ private fun MainPortalShell(
     onClosePlaceholder: () -> Unit,
     onSelectChild: (Int) -> Unit,
     onShiftMonth: (Int) -> Unit,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
     onTaskCompleted: () -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
-    onThemeChange: (com.example.parent.model.ThemeMode) -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    onDemoDataModeChange: (DemoDataMode) -> Unit,
     onSignOut: () -> Unit,
 ) {
     val glass = LocalGlassColors.current
@@ -219,6 +237,7 @@ private fun MainPortalShell(
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { onSelectTab(item.tab) },
+                                alwaysShowLabel = true,
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
@@ -228,7 +247,8 @@ private fun MainPortalShell(
                                 label = {
                                     Text(
                                         text = label,
-                                        maxLines = 1,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 },
@@ -276,6 +296,7 @@ private fun MainPortalShell(
                                             NavigationBarItem(
                                                 selected = selected,
                                                 onClick = { onSelectTab(item.tab) },
+                                                alwaysShowLabel = true,
                                                 icon = {
                                                     Icon(
                                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
@@ -286,7 +307,8 @@ private fun MainPortalShell(
                                                     Text(
                                                         text = label,
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        maxLines = 1,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                 },
@@ -336,6 +358,9 @@ private fun MainPortalShell(
                                 onOpenTerms = {
                                     onOpenPlaceholder(InfoPlaceholderType.TERMS_OF_SERVICE)
                                 },
+                                isDebugBuild = uiState.isDebugBuild,
+                                demoDataMode = uiState.demoDataMode,
+                                onDemoDataModeChange = onDemoDataModeChange,
                                 modifier = contentModifier,
                             )
 
@@ -356,6 +381,10 @@ private fun MainPortalShell(
                                         onOpenFees = { onSelectTab(MainTab.FEES) },
                                         onOpenNotices = { onSelectTab(MainTab.NOTICES) },
                                         onOpenResults = { onSelectTab(MainTab.RESULTS) },
+                                        childrenState = uiState.childrenState,
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = onRefresh,
+                                        onRetry = onRetry,
                                         modifier = contentModifier,
                                     )
 
@@ -370,6 +399,10 @@ private fun MainPortalShell(
                                             isHindi = isHindi,
                                             onPrevMonth = { onShiftMonth(-1) },
                                             onNextMonth = { onShiftMonth(1) },
+                                            attendanceState = uiState.attendanceState,
+                                            isRefreshing = uiState.isRefreshing,
+                                            onRefresh = onRefresh,
+                                            onRetry = onRetry,
                                             modifier = contentModifier,
                                         )
                                     }
@@ -378,6 +411,10 @@ private fun MainPortalShell(
                                         feesSummary = uiState.fees,
                                         isHindi = isHindi,
                                         onReceiptViewCompleted = onTaskCompleted,
+                                        feesState = uiState.feesState,
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = onRefresh,
+                                        onRetry = onRetry,
                                         modifier = contentModifier,
                                     )
 
@@ -385,6 +422,10 @@ private fun MainPortalShell(
                                         results = uiState.results,
                                         isHindi = isHindi,
                                         onResultDetailClosed = onTaskCompleted,
+                                        resultsState = uiState.resultsState,
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = onRefresh,
+                                        onRetry = onRetry,
                                         modifier = contentModifier,
                                     )
 
@@ -398,6 +439,11 @@ private fun MainPortalShell(
                                         onOpenDiaryDetail = { entry ->
                                             onOpenDetail(DetailPayload.Diary(entry))
                                         },
+                                        noticesState = uiState.noticesState,
+                                        diaryState = uiState.diaryState,
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = onRefresh,
+                                        onRetry = onRetry,
                                         modifier = contentModifier,
                                     )
                                 }

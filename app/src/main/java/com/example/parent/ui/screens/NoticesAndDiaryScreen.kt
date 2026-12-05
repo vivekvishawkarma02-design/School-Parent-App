@@ -1,22 +1,34 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,15 +38,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassEmptyStateCard
+import com.example.parent.ui.theme.GlassErrorStateCard
+import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.StaggeredGlassEntrance
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NoticesAndDiaryScreen(
     notices: List<NoticeItem>,
@@ -43,187 +65,293 @@ fun NoticesAndDiaryScreen(
     onOpenNoticeDetail: (NoticeItem) -> Unit,
     onOpenDiaryDetail: (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
+    noticesState: ScreenDataState<List<NoticeItem>> =
+        if (notices.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(notices),
+    diaryState: ScreenDataState<List<DiaryEntry>> =
+        if (diaryEntries.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(diaryEntries),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
+    val reduceMotion = LocalReduceMotion.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("notices_pull_refresh"),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.notices_diary_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                DemoBadge()
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SegmentToggleChip(
-                    label = stringResource(R.string.tab_notices),
-                    selected = selectedSegment == 0,
-                    testTag = "tab_notices_button",
-                    onClick = { selectedSegment = 0 },
-                    modifier = Modifier.weight(1f),
-                )
-                SegmentToggleChip(
-                    label = stringResource(R.string.tab_diary),
-                    selected = selectedSegment == 1,
-                    testTag = "tab_diary_button",
-                    onClick = { selectedSegment = 1 },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        if (selectedSegment == 0) {
-            items(notices, key = { it.id }) { notice ->
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("notice_card_${notice.id}"),
-                    elevated = notice.isImportant,
-                    cornerRadius = 22.dp,
-                    onClick = { onOpenNoticeDetail(notice) },
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (notice.isImportant) {
-                                MaterialTheme.colorScheme.errorContainer
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer
-                            },
-                        ) {
-                            Text(
-                                text = if (notice.isImportant) {
-                                    stringResource(R.string.priority_important)
-                                } else {
-                                    if (isHindi) notice.categoryHi else notice.categoryEn
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (notice.isImportant) {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                        }
-                        Text(
-                            text = notice.dateLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (isHindi) notice.titleHi else notice.titleEn,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.notices_diary_title),
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                            .semantics { heading() },
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (isHindi) notice.bodyHi else notice.bodyEn,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DemoBadge()
-                        Text(
-                            text = stringResource(R.string.tap_to_view),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    DemoBadge()
                 }
             }
-        } else {
-            items(diaryEntries, key = { it.id }) { entry ->
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("diary_card_${entry.id}"),
-                    cornerRadius = 22.dp,
-                    onClick = { onOpenDiaryDetail(entry) },
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Text(
-                                text = if (isHindi) entry.subjectHi else entry.subjectEn,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    SegmentToggleChip(
+                        label = stringResource(R.string.tab_notices),
+                        selected = selectedSegment == 0,
+                        testTag = "tab_notices_button",
+                        onClick = { selectedSegment = 0 },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SegmentToggleChip(
+                        label = stringResource(R.string.tab_diary),
+                        selected = selectedSegment == 1,
+                        testTag = "tab_diary_button",
+                        onClick = { selectedSegment = 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            item {
+                if (selectedSegment == 0) {
+                    AnimatedContent(
+                        targetState = noticesState,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(snap()) togetherWith fadeOut(snap())
+                            } else {
+                                fadeIn() togetherWith fadeOut()
+                            }
+                        },
+                        label = "notices_state_transition",
+                    ) { state ->
+                        when (state) {
+                            ScreenDataState.Loading -> GlassLoadingStateList(
+                                testTag = "notices_loading_skeleton",
+                                cardCount = 3,
                             )
+
+                            ScreenDataState.Empty -> GlassEmptyStateCard(
+                                icon = Icons.Rounded.Campaign,
+                                title = stringResource(R.string.empty_notices_title),
+                                subtitle = stringResource(R.string.empty_notices_subtitle),
+                                testTag = "notices_empty_state",
+                            )
+
+                            ScreenDataState.Error -> GlassErrorStateCard(
+                                onRetry = onRetry,
+                                cardTestTag = "notices_error_state",
+                                retryTestTag = "notices_retry_button",
+                            )
+
+                            is ScreenDataState.Content -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    state.data.forEachIndexed { index, notice ->
+                                        StaggeredGlassEntrance(index = index) {
+                                            LiquidGlassCard(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("notice_card_${notice.id}"),
+                                                elevated = notice.isImportant,
+                                                cornerRadius = 22.dp,
+                                                onClick = { onOpenNoticeDetail(notice) },
+                                            ) {
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = if (notice.isImportant) {
+                                                            MaterialTheme.colorScheme.errorContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primaryContainer
+                                                        },
+                                                    ) {
+                                                        Text(
+                                                            text = if (notice.isImportant) {
+                                                                stringResource(R.string.priority_important)
+                                                            } else {
+                                                                if (isHindi) notice.categoryHi else notice.categoryEn
+                                                            },
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = if (notice.isImportant) {
+                                                                MaterialTheme.colorScheme.onErrorContainer
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                                            },
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 8.dp,
+                                                                vertical = 4.dp,
+                                                            ),
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = notice.dateLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = if (isHindi) notice.titleHi else notice.titleEn,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                    text = if (isHindi) notice.bodyHi else notice.bodyEn,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    DemoBadge()
+                                                    Text(
+                                                        text = stringResource(R.string.tap_to_view),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        Text(
-                            text = stringResource(R.string.diary_due_date_format, entry.dueDate),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (isHindi) entry.titleHi else entry.titleEn,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (isHindi) entry.descriptionHi else entry.descriptionEn,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DemoBadge()
-                        Text(
-                            text = stringResource(R.string.tap_to_view),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                } else {
+                    AnimatedContent(
+                        targetState = diaryState,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(snap()) togetherWith fadeOut(snap())
+                            } else {
+                                fadeIn() togetherWith fadeOut()
+                            }
+                        },
+                        label = "diary_state_transition",
+                    ) { state ->
+                        when (state) {
+                            ScreenDataState.Loading -> GlassLoadingStateList(
+                                testTag = "notices_loading_skeleton",
+                                cardCount = 3,
+                            )
+
+                            ScreenDataState.Empty -> GlassEmptyStateCard(
+                                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                title = stringResource(R.string.empty_diary_title),
+                                subtitle = stringResource(R.string.empty_diary_subtitle),
+                                testTag = "diary_empty_state",
+                            )
+
+                            ScreenDataState.Error -> GlassErrorStateCard(
+                                onRetry = onRetry,
+                                cardTestTag = "notices_error_state",
+                                retryTestTag = "notices_retry_button",
+                            )
+
+                            is ScreenDataState.Content -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    state.data.forEachIndexed { index, entry ->
+                                        StaggeredGlassEntrance(index = index) {
+                                            LiquidGlassCard(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("diary_card_${entry.id}"),
+                                                cornerRadius = 22.dp,
+                                                onClick = { onOpenDiaryDetail(entry) },
+                                            ) {
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                    ) {
+                                                        Text(
+                                                            text = if (isHindi) entry.subjectHi else entry.subjectEn,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 8.dp,
+                                                                vertical = 4.dp,
+                                                            ),
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.diary_due_date_format,
+                                                            entry.dueDate,
+                                                        ),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.tertiary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = if (isHindi) entry.titleHi else entry.titleEn,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                    text = if (isHindi) entry.descriptionHi else entry.descriptionEn,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    DemoBadge()
+                                                    Text(
+                                                        text = stringResource(R.string.tap_to_view),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -242,11 +370,12 @@ private fun SegmentToggleChip(
     FilledTonalButton(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (selected) {
                 MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
             },
             contentColor = if (selected) {
                 MaterialTheme.colorScheme.onPrimary
@@ -255,13 +384,14 @@ private fun SegmentToggleChip(
             },
         ),
         modifier = modifier
-            .height(48.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .testTag(testTag),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
