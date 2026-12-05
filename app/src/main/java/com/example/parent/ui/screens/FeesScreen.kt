@@ -48,10 +48,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
@@ -76,6 +78,9 @@ fun FeesScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
 ) {
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
     val reduceMotion = LocalReduceMotion.current
@@ -108,7 +113,9 @@ fun FeesScreen(
                             .padding(end = 8.dp)
                             .semantics { heading() },
                     )
-                    DemoBadge()
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
                 }
             }
 
@@ -150,6 +157,10 @@ fun FeesScreen(
             }
 
             item {
+                if (requiresAppUpdate) {
+                    GlassAppUpdateRequiredCard()
+                    return@item
+                }
                 AnimatedContent(
                     targetState = feesState,
                     transitionSpec = {
@@ -178,6 +189,7 @@ fun FeesScreen(
                             onRetry = onRetry,
                             cardTestTag = "fees_error_state",
                             retryTestTag = "fees_retry_button",
+                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                         )
 
                         is ScreenDataState.Content -> {
@@ -216,6 +228,57 @@ fun FeesScreen(
                                                 presentColor = semantics.present,
                                                 modifier = Modifier.weight(1f),
                                             )
+                                        }
+                                    }
+                                }
+
+                                if (data.dueItems.isNotEmpty()) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_due_items_card"),
+                                        cornerRadius = 22.dp,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.fees_due_items_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        data.dueItems.forEachIndexed { idx, due ->
+                                            if (idx > 0) {
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = due.label,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                    )
+                                                    if (due.dueDateLabel != "—") {
+                                                        Text(
+                                                            text = stringResource(R.string.due_by_format, due.dueDateLabel),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = "₹${due.amountInr}",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.tertiary,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -277,7 +340,9 @@ fun FeesScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
-                                                DemoBadge()
+                                                if (isDemoSession) {
+                                                    DemoBadge()
+                                                }
                                                 OutlinedButton(
                                                     onClick = { activeReceipt = receipt },
                                                     shape = RoundedCornerShape(14.dp),
@@ -330,7 +395,9 @@ fun FeesScreen(
                             .weight(1f)
                             .padding(end = 8.dp),
                     )
-                    DemoBadge()
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider()

@@ -49,11 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
@@ -80,6 +82,9 @@ fun AttendanceScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -111,11 +116,17 @@ fun AttendanceScreen(
                             .padding(end = 8.dp)
                             .semantics { heading() },
                     )
-                    DemoBadge()
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
                 }
             }
 
             item {
+                if (requiresAppUpdate) {
+                    GlassAppUpdateRequiredCard()
+                    return@item
+                }
                 AnimatedContent(
                     targetState = attendanceState,
                     transitionSpec = {
@@ -144,6 +155,7 @@ fun AttendanceScreen(
                             onRetry = onRetry,
                             cardTestTag = "attendance_error_state",
                             retryTestTag = "attendance_retry_button",
+                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                         )
 
                         is ScreenDataState.Content -> {
@@ -360,6 +372,11 @@ private fun CalendarDayCell(
             semantics.holiday,
             stringResource(R.string.attendance_code_holiday),
             stringResource(R.string.status_holiday),
+        )
+        AttendanceStatus.NO_DATA -> Triple(
+            semantics.holiday,
+            stringResource(R.string.attendance_code_no_data),
+            stringResource(R.string.status_no_data),
         )
     }
 

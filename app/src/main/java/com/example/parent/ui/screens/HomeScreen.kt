@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -30,17 +31,25 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,13 +59,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceStatus
+import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
@@ -82,6 +95,10 @@ fun HomeScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    isUsingFirestore: Boolean = false,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -115,23 +132,31 @@ fun HomeScreen(
                                 .padding(end = 8.dp)
                                 .semantics { heading() },
                         )
-                        DemoBadge()
+                        if (isDemoSession) {
+                            DemoBadge()
+                        }
                     }
-                    Text(
-                        text = stringResource(R.string.demo_mode_banner),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (isDemoSession) {
+                        Text(
+                            text = stringResource(R.string.demo_mode_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
             item {
+                if (requiresAppUpdate) {
+                    GlassAppUpdateRequiredCard()
+                    return@item
+                }
+
                 AnimatedContent(
                     targetState = childrenState,
                     transitionSpec = {
                         if (reduceMotion) {
-                            fadeIn(androidx.compose.animation.core.snap()) togetherWith
-                                fadeOut(androidx.compose.animation.core.snap())
+                            fadeIn(snap()) togetherWith fadeOut(snap())
                         } else {
                             fadeIn() togetherWith fadeOut()
                         }
@@ -144,17 +169,24 @@ fun HomeScreen(
                             cardCount = 4,
                         )
 
-                        ScreenDataState.Empty -> GlassEmptyStateCard(
-                            icon = Icons.Rounded.FamilyRestroom,
-                            title = stringResource(R.string.empty_children_title),
-                            subtitle = stringResource(R.string.empty_children_subtitle),
-                            testTag = "home_empty_state",
-                        )
+                        ScreenDataState.Empty -> {
+                            if (isUsingFirestore && !isDemoSession) {
+                                LinkChildEmptyCard()
+                            } else {
+                                GlassEmptyStateCard(
+                                    icon = Icons.Rounded.FamilyRestroom,
+                                    title = stringResource(R.string.empty_children_title),
+                                    subtitle = stringResource(R.string.empty_children_subtitle),
+                                    testTag = "home_empty_state",
+                                )
+                            }
+                        }
 
                         ScreenDataState.Error -> GlassErrorStateCard(
                             onRetry = onRetry,
                             cardTestTag = "home_error_state",
                             retryTestTag = "home_retry_button",
+                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                         )
 
                         is ScreenDataState.Content -> {
@@ -219,6 +251,12 @@ fun HomeScreen(
                                 }
 
                                 if (activeSummary != null) {
+                                    if (activeSummary.child.status == ChildEnrollmentStatus.LEFT) {
+                                        ChildLeftStatusBanner(
+                                            leftDateLabel = activeSummary.child.leftDateLabel,
+                                        )
+                                    }
+
                                     val attendance = activeSummary.attendanceSummary
                                     val (todayText, attendanceAccent) = when (attendance.todayStatus) {
                                         AttendanceStatus.PRESENT ->
@@ -229,6 +267,8 @@ fun HomeScreen(
                                             stringResource(R.string.status_leave) to semantics.leave
                                         AttendanceStatus.HOLIDAY ->
                                             stringResource(R.string.status_holiday) to semantics.holiday
+                                        AttendanceStatus.NO_DATA ->
+                                            stringResource(R.string.status_no_data) to semantics.holiday
                                     }
                                     StaggeredGlassEntrance(index = 0) {
                                         SummaryGlassCard(
@@ -240,6 +280,7 @@ fun HomeScreen(
                                             ),
                                             icon = Icons.Rounded.CheckCircle,
                                             accentColor = attendanceAccent,
+                                            showDemoBadge = activeSummary.child.isDemo,
                                             testTag = "home_card_attendance",
                                             onClick = onOpenAttendance,
                                         )
@@ -267,6 +308,7 @@ fun HomeScreen(
                                             } else {
                                                 semantics.present
                                             },
+                                            showDemoBadge = activeSummary.child.isDemo,
                                             testTag = "home_card_fees",
                                             onClick = onOpenFees,
                                         )
@@ -284,27 +326,144 @@ fun HomeScreen(
                                             subtitle = latestNotice?.dateLabel ?: stringResource(R.string.tap_to_view),
                                             icon = Icons.Rounded.Campaign,
                                             accentColor = MaterialTheme.colorScheme.primary,
+                                            showDemoBadge = activeSummary.child.isDemo,
                                             testTag = "home_card_notice",
                                             onClick = onOpenNotices,
                                         )
                                     }
 
                                     val event = activeSummary.upcomingEvent
-                                    StaggeredGlassEntrance(index = 3) {
-                                        SummaryGlassCard(
-                                            title = stringResource(R.string.card_upcoming_event),
-                                            headline = if (isHindi) event.titleHi else event.titleEn,
-                                            subtitle = "${event.dateLabel} • ${if (isHindi) event.subtitleHi else event.subtitleEn}",
-                                            icon = Icons.Rounded.Event,
-                                            accentColor = MaterialTheme.colorScheme.secondary,
-                                            testTag = "home_card_event",
-                                            onClick = onOpenResults,
-                                        )
+                                    if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
+                                        StaggeredGlassEntrance(index = 3) {
+                                            SummaryGlassCard(
+                                                title = stringResource(R.string.card_upcoming_event),
+                                                headline = if (isHindi) event.titleHi else event.titleEn,
+                                                subtitle = listOfNotNull(
+                                                    event.dateLabel.takeIf { it.isNotBlank() },
+                                                    (if (isHindi) event.subtitleHi else event.subtitleEn)
+                                                        .takeIf { it.isNotBlank() },
+                                                ).joinToString(" • "),
+                                                icon = Icons.Rounded.Event,
+                                                accentColor = MaterialTheme.colorScheme.secondary,
+                                                showDemoBadge = activeSummary.child.isDemo,
+                                                testTag = "home_card_event",
+                                                onClick = onOpenResults,
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkChildEmptyCard() {
+    var codeInput by rememberSaveable { mutableStateOf("") }
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("link_child_empty_screen"),
+        elevated = true,
+        cornerRadius = 26.dp,
+        contentPadding = PaddingValues(22.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(58.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Link,
+                        contentDescription = stringResource(R.string.link_child_title),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.link_child_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.link_child_instruction),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            OutlinedTextField(
+                value = codeInput,
+                onValueChange = { codeInput = it },
+                label = { Text(stringResource(R.string.link_child_code_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("link_child_code_input"),
+            )
+            Button(
+                onClick = {},
+                enabled = false,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("link_child_submit_disabled_button"),
+            ) {
+                Text(text = stringResource(R.string.link_child_button_coming_soon))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChildLeftStatusBanner(
+    leftDateLabel: String,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("child_left_banner"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.WarningAmber,
+                contentDescription = stringResource(R.string.child_left_banner_title),
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.child_left_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                if (leftDateLabel.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.child_left_date_format, leftDateLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
                 }
             }
         }
@@ -348,11 +507,13 @@ private fun SingleChildInfoCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
-                    text = summary.child.displaySchool(isHindi),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                if (summary.child.displaySchool(isHindi).isNotBlank()) {
+                    Text(
+                        text = summary.child.displaySchool(isHindi),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     text = stringResource(
                         R.string.class_section_format,
@@ -363,7 +524,9 @@ private fun SingleChildInfoCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            DemoBadge()
+            if (summary.child.isDemo) {
+                DemoBadge()
+            }
         }
     }
 }
@@ -388,12 +551,14 @@ private fun SchoolMetaBannerCard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = summary.child.displaySchool(isHindi),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                if (summary.child.displaySchool(isHindi).isNotBlank()) {
+                    Text(
+                        text = summary.child.displaySchool(isHindi),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 Text(
                     text = stringResource(
                         R.string.class_section_format,
@@ -404,8 +569,10 @@ private fun SchoolMetaBannerCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            DemoBadge()
+            if (summary.child.isDemo) {
+                Spacer(modifier = Modifier.width(8.dp))
+                DemoBadge()
+            }
         }
     }
 }
@@ -418,6 +585,7 @@ private fun SummaryGlassCard(
     subtitle: String,
     icon: ImageVector,
     accentColor: Color,
+    showDemoBadge: Boolean,
     testTag: String,
     onClick: () -> Unit,
 ) {
@@ -463,7 +631,9 @@ private fun SummaryGlassCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(end = 8.dp),
                     )
-                    DemoBadge()
+                    if (showDemoBadge) {
+                        DemoBadge()
+                    }
                 }
                 Text(
                     text = headline,

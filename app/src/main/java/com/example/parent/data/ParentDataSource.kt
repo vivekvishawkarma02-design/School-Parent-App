@@ -6,12 +6,33 @@ import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeesSummary
 import com.example.parent.model.NoticeItem
+import kotlinx.coroutines.flow.Flow
+
+enum class DataErrorKind {
+    PERMISSION_DENIED,
+    GENERIC,
+}
+
+sealed interface ParentChildrenLoadState {
+    data object Loading : ParentChildrenLoadState
+    data class Success(
+        val children: List<ChildSummary>,
+        val requiresAppUpdate: Boolean = false,
+    ) : ParentChildrenLoadState
+    data class Error(val kind: DataErrorKind) : ParentChildrenLoadState
+}
 
 /**
  * Abstraction for parent-facing school data.
- * Implementations can switch between local demo data and live Firestore without altering UI.
+ * Implementations switch between local demo data and live read-only Firestore without altering UI.
  */
 interface ParentDataSource {
+    val isFirestoreBacked: Boolean
+
+    fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState>
+    fun setDataScreenActive(active: Boolean)
+    fun retry(guardianUid: String)
+
     suspend fun children(): List<ChildSummary>
     suspend fun attendance(childId: String, month: String): AttendanceSummary
     suspend fun fees(childId: String): FeesSummary

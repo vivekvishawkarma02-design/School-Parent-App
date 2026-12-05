@@ -51,6 +51,16 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppForegroundChanged(true)
+    }
+
+    override fun onStop() {
+        viewModel.onAppForegroundChanged(false)
+        super.onStop()
+    }
 }
 
 @Composable

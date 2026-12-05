@@ -370,8 +370,13 @@ fun GlassErrorStateCard(
     cardTestTag: String,
     retryTestTag: String,
     modifier: Modifier = Modifier,
-    title: String = stringResource(R.string.error_loading_title),
-    subtitle: String = stringResource(R.string.error_loading_subtitle),
+    isPermissionDenied: Boolean = false,
+    title: String = stringResource(
+        if (isPermissionDenied) R.string.permission_denied_title else R.string.error_loading_title,
+    ),
+    subtitle: String = stringResource(
+        if (isPermissionDenied) R.string.permission_denied_body else R.string.error_loading_subtitle,
+    ),
 ) {
     LiquidGlassCard(
         modifier = modifier
@@ -429,6 +434,54 @@ fun GlassErrorStateCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = stringResource(R.string.retry_button))
             }
+        }
+    }
+}
+
+@Composable
+fun GlassAppUpdateRequiredCard(
+    modifier: Modifier = Modifier,
+) {
+    LiquidGlassCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("app_update_required_card"),
+        elevated = true,
+        cornerRadius = 26.dp,
+        contentPadding = PaddingValues(24.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(58.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.ErrorOutline,
+                        contentDescription = stringResource(R.string.app_update_required_title),
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.app_update_required_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.app_update_required_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

@@ -194,4 +194,21 @@
     <!-- Ads -->
     <string name="ad_banner_label">Sponsored</string>
     <string name="ad_interstitial_notice">Test ad displayed</string>
+
+    <!-- Parent Data Contract v1 (P3) -->
+    <string name="attendance_code_no_data">-</string>
+    <string name="status_no_data">No data</string>
+    <string name="app_update_required_title">Please Update App • ऐप अपडेट करें</string>
+    <string name="app_update_required_body">A newer data version was detected. Please update the app to view this child\'s records safely.\n\nयह डेटा नए संस्करण का है। कृपया ऐप अपडेट करें।</string>
+    <string name="permission_denied_title">Account Not Linked • अकाउंट जुड़ा नहीं है</string>
+    <string name="permission_denied_body">Your account is not linked to this child. Please contact the school office.\n\nआपका अकाउंट इस बच्चे से जुड़ा नहीं है।</string>
+    <string name="child_left_banner_title">This child is no longer enrolled at this school</string>
+    <string name="child_left_date_format">Left on: %1$s</string>
+    <string name="link_child_title">Link Child</string>
+    <string name="link_child_instruction">अपने बच्चे के स्कूल से जुड़ने का कोड/लिंक माँगें\nAsk your child\'s school for a linking code or link</string>
+    <string name="link_child_code_hint">Enter school linking code</string>
+    <string name="link_child_button_coming_soon">Coming soon</string>
+    <string name="fees_due_items_title">Pending Fee Breakdown</string>
+    <string name="fees_for_months_format">Period: %1$s</string>
+    <string name="child_admission_format">Adm. No.: %1$s</string>
 </resources>

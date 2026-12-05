@@ -12,6 +12,9 @@ android {
   namespace = "com.example.parent"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  val useFirestoreInDebug =
+    (project.findProperty("useFirestore")?.toString()?.toBooleanStrictOrNull() == true)
+
   defaultConfig {
     applicationId = "com.vivek.schoolparent"
     minSdk = 24
@@ -19,7 +22,6 @@ android {
     versionCode = 1
     versionName = "1.0"
 
-    buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
     buildConfigField(
       "String",
       "GOOGLE_WEB_CLIENT_ID",
@@ -54,11 +56,13 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", useFirestoreInDebug.toString())
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")

@@ -23,6 +23,18 @@ enum class AttendanceStatus {
     ABSENT,
     LEAVE,
     HOLIDAY,
+    NO_DATA,
+}
+
+enum class ChildEnrollmentStatus {
+    ACTIVE,
+    LEFT,
+}
+
+enum class NextEventKind {
+    EXAM,
+    PTM,
+    EVENT,
 }
 
 data class ChildProfile(
@@ -35,6 +47,15 @@ data class ChildProfile(
     val schoolLabelHi: String,
     val schoolLabelEn: String,
     val isDemo: Boolean = true,
+    val admissionNo: String = "",
+    val orgId: String = "",
+    val session: String = "",
+    val status: ChildEnrollmentStatus = ChildEnrollmentStatus.ACTIVE,
+    val leftDateMs: Long? = null,
+    val leftDateLabel: String = "",
+    val readOnlyUntilMs: Long? = null,
+    val updatedAtMs: Long = 0L,
+    val schemaVersion: Int = 1,
 ) {
     fun displayName(isHindi: Boolean): String = if (isHindi) nameHi else nameEn
     fun displaySchool(isHindi: Boolean): String = if (isHindi) schoolLabelHi else schoolLabelEn
@@ -58,9 +79,16 @@ data class AttendanceSummary(
     val percentage: Int,
     val firstDayOffset: Int,
     val days: List<AttendanceDay>,
+    val noDataCount: Int = 0,
 ) {
     fun displayMonth(isHindi: Boolean): String = if (isHindi) monthLabelHi else monthLabelEn
 }
+
+data class FeeDueItem(
+    val label: String,
+    val amountInr: Int,
+    val dueDateLabel: String = "—",
+)
 
 data class FeeReceipt(
     val receiptId: String,
@@ -71,6 +99,7 @@ data class FeeReceipt(
     val paymentModeHi: String,
     val paymentModeEn: String,
     val isPaid: Boolean,
+    val forMonths: String = "",
 )
 
 data class FeesSummary(
@@ -79,6 +108,7 @@ data class FeesSummary(
     val paidTotalInr: Int,
     val dueDateLabel: String,
     val receipts: List<FeeReceipt>,
+    val dueItems: List<FeeDueItem> = emptyList(),
 )
 
 data class SubjectMark(
@@ -86,6 +116,7 @@ data class SubjectMark(
     val subjectEn: String,
     val obtained: Int,
     val maxMarks: Int,
+    val grade: String = "",
 )
 
 data class ExamResult(
@@ -98,6 +129,8 @@ data class ExamResult(
     val remarksHi: String,
     val remarksEn: String,
     val subjects: List<SubjectMark>,
+    val totalObtained: Int = 0,
+    val totalMax: Int = 0,
 )
 
 data class NoticeItem(
@@ -110,6 +143,7 @@ data class NoticeItem(
     val isImportant: Boolean,
     val categoryHi: String,
     val categoryEn: String,
+    val kind: String = "",
 )
 
 data class DiaryEntry(
@@ -130,10 +164,11 @@ data class UpcomingEvent(
     val dateLabel: String,
     val subtitleHi: String,
     val subtitleEn: String,
+    val kind: NextEventKind = NextEventKind.EVENT,
 )
 
 /**
- * Per-child summary model used by Home dashboard and child-switcher.
+ * Per-child summary model used by Home dashboard, child-switcher, and single-doc Firestore cache.
  */
 data class ChildSummary(
     val child: ChildProfile,
@@ -142,4 +177,6 @@ data class ChildSummary(
     val latestNotices: List<NoticeItem>,
     val results: List<ExamResult>,
     val upcomingEvent: UpcomingEvent,
+    val monthlyAttendance: Map<String, AttendanceSummary> = emptyMap(),
+    val diaryEntries: List<DiaryEntry> = emptyList(),
 )

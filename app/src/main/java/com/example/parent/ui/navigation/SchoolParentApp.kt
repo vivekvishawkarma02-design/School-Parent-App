@@ -336,6 +336,7 @@ private fun MainPortalShell(
                                 payload = subScreen.payload,
                                 isHindi = isHindi,
                                 onBack = onCloseDetail,
+                                isDemoSession = uiState.isDemoSession,
                                 modifier = contentModifier,
                             )
 
@@ -361,6 +362,7 @@ private fun MainPortalShell(
                                 isDebugBuild = uiState.isDebugBuild,
                                 demoDataMode = uiState.demoDataMode,
                                 onDemoDataModeChange = onDemoDataModeChange,
+                                isDemoSession = uiState.isDemoSession,
                                 modifier = contentModifier,
                             )
 
@@ -385,17 +387,22 @@ private fun MainPortalShell(
                                         isRefreshing = uiState.isRefreshing,
                                         onRefresh = onRefresh,
                                         onRetry = onRetry,
+                                        isDemoSession = uiState.isDemoSession,
+                                        isUsingFirestore = uiState.isUsingFirestore,
+                                        requiresAppUpdate = uiState.requiresAppUpdate,
+                                        dataErrorKind = uiState.dataErrorKind,
                                         modifier = contentModifier,
                                     )
 
                                     MainTab.ATTENDANCE -> {
-                                        val monthIdx = ParentUiState.AVAILABLE_MONTHS.indexOf(
+                                        val months = uiState.availableAttendanceMonths
+                                        val monthIdx = months.indexOf(
                                             uiState.selectedAttendanceMonth,
                                         )
                                         AttendanceScreen(
                                             summary = uiState.attendanceByMonth,
                                             canGoPrev = monthIdx > 0,
-                                            canGoNext = monthIdx in 0 until ParentUiState.AVAILABLE_MONTHS.lastIndex,
+                                            canGoNext = monthIdx in 0 until months.lastIndex,
                                             isHindi = isHindi,
                                             onPrevMonth = { onShiftMonth(-1) },
                                             onNextMonth = { onShiftMonth(1) },
@@ -403,6 +410,9 @@ private fun MainPortalShell(
                                             isRefreshing = uiState.isRefreshing,
                                             onRefresh = onRefresh,
                                             onRetry = onRetry,
+                                            isDemoSession = uiState.isDemoSession,
+                                            requiresAppUpdate = uiState.requiresAppUpdate,
+                                            dataErrorKind = uiState.dataErrorKind,
                                             modifier = contentModifier,
                                         )
                                     }
@@ -415,6 +425,9 @@ private fun MainPortalShell(
                                         isRefreshing = uiState.isRefreshing,
                                         onRefresh = onRefresh,
                                         onRetry = onRetry,
+                                        isDemoSession = uiState.isDemoSession,
+                                        requiresAppUpdate = uiState.requiresAppUpdate,
+                                        dataErrorKind = uiState.dataErrorKind,
                                         modifier = contentModifier,
                                     )
 
@@ -426,6 +439,9 @@ private fun MainPortalShell(
                                         isRefreshing = uiState.isRefreshing,
                                         onRefresh = onRefresh,
                                         onRetry = onRetry,
+                                        isDemoSession = uiState.isDemoSession,
+                                        requiresAppUpdate = uiState.requiresAppUpdate,
+                                        dataErrorKind = uiState.dataErrorKind,
                                         modifier = contentModifier,
                                     )
 
@@ -444,6 +460,9 @@ private fun MainPortalShell(
                                         isRefreshing = uiState.isRefreshing,
                                         onRefresh = onRefresh,
                                         onRetry = onRetry,
+                                        isDemoSession = uiState.isDemoSession,
+                                        requiresAppUpdate = uiState.requiresAppUpdate,
+                                        dataErrorKind = uiState.dataErrorKind,
                                         modifier = contentModifier,
                                     )
                                 }

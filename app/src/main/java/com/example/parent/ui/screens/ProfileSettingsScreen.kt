@@ -47,10 +47,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Surface
 import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.auth.AuthUser
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
@@ -76,6 +78,7 @@ fun ProfileSettingsScreen(
     isDebugBuild: Boolean = false,
     demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
     onDemoDataModeChange: (DemoDataMode) -> Unit = {},
+    isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
 
@@ -114,7 +117,9 @@ fun ProfileSettingsScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                DemoBadge()
+                if (isDemoSession) {
+                    DemoBadge()
+                }
             }
         }
 
@@ -186,11 +191,13 @@ fun ProfileSettingsScreen(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = summary.child.displaySchool(isHindi),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        if (summary.child.displaySchool(isHindi).isNotBlank()) {
+                            Text(
+                                text = summary.child.displaySchool(isHindi),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         Text(
                             text = stringResource(
                                 R.string.class_section_format,
@@ -200,8 +207,25 @@ fun ProfileSettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (summary.child.status == ChildEnrollmentStatus.LEFT) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_left_banner_title),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
                     }
-                    DemoBadge()
+                    if (summary.child.isDemo && isDemoSession) {
+                        DemoBadge()
+                    }
                 }
             }
         }

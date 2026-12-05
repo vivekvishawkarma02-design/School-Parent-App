@@ -12,8 +12,11 @@ import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthManager
 import com.example.parent.auth.AuthUser
 import com.example.parent.auth.SignInResult
+import com.example.parent.data.DataErrorKind
 import com.example.parent.data.DataSourceProvider
 import com.example.parent.data.FakeParentDataSource
+import com.example.parent.data.FirestoreParentDataSource
+import com.example.parent.data.ParentChildrenLoadState
 import com.example.parent.data.ParentDataSource
 import com.example.parent.data.ParentPreferences
 import com.example.parent.data.PreferencesRepository
@@ -28,6 +31,7 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.model.ThemeMode
 import com.example.parent.network.AndroidConnectivityMonitor
 import com.example.parent.network.ConnectivityMonitor
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +83,7 @@ data class ParentUiState(
     val currentUser: AuthUser? = null,
     val children: List<ChildSummary> = emptyList(),
     val selectedChildIndex: Int = 0,
+    val availableAttendanceMonths: List<String> = AVAILABLE_MONTHS,
     val selectedAttendanceMonth: String = AVAILABLE_MONTHS.last(),
     val attendanceByMonth: AttendanceSummary? = null,
     val fees: FeesSummary? = null,
@@ -91,6 +96,9 @@ data class ParentUiState(
     val resultsState: ScreenDataState<List<ExamResult>> = ScreenDataState.Loading,
     val noticesState: ScreenDataState<List<NoticeItem>> = ScreenDataState.Loading,
     val diaryState: ScreenDataState<List<DiaryEntry>> = ScreenDataState.Loading,
+    val dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    val requiresAppUpdate: Boolean = false,
+    val isUsingFirestore: Boolean = false,
     val isRefreshing: Boolean = false,
     val isDebugBuild: Boolean = false,
     val demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
@@ -99,6 +107,9 @@ data class ParentUiState(
 ) {
     val selectedChild: ChildSummary?
         get() = children.getOrNull(selectedChildIndex)
+
+    val isDemoSession: Boolean
+        get() = !isUsingFirestore || currentUser?.isDemoMode == true
 
     companion object {
         val AVAILABLE_MONTHS = listOf("2026-10", "2026-11", "2026-12")
@@ -136,6 +147,7 @@ class ParentAppViewModel(
         ParentUiState(
             isOnline = connectivityMonitor.isOnline.value,
             isFirebaseConfigured = authGateway.isFirebaseConfigured(),
+            isUsingFirestore = dataSource.isFirestoreBacked,
             isDebugBuild = isDebugBuild,
         ),
     )
@@ -143,7 +155,9 @@ class ParentAppViewModel(
 
     private val signInMutex = Mutex()
     private var isBannerRouteVisible = false
+    private var isAppInForeground = true
     private var persistedChildId: String? = null
+    private var observationJob: Job? = null
 
     init {
         connectivityMonitor.start()
@@ -206,7 +220,7 @@ class ParentAppViewModel(
                         signInMessage = null,
                     )
                 }
-                loadChildrenData()
+                startObservingChildren(existingUser.uid)
             } else {
                 _uiState.update {
                     it.copy(
@@ -220,6 +234,12 @@ class ParentAppViewModel(
                 }
             }
         }
+    }
+
+    fun onAppForegroundChanged(inForeground: Boolean) {
+        isAppInForeground = inForeground
+        val isDataScreenVisible = _uiState.value.currentScreen == AppScreen.MAIN
+        dataSource.setDataScreenActive(inForeground && isDataScreenVisible)
     }
 
     fun refreshConnectivity(): Boolean {
@@ -253,7 +273,7 @@ class ParentAppViewModel(
                                 signInMessage = null,
                             )
                         }
-                        loadChildrenData()
+                        startObservingChildren(result.user.uid)
                     }
                     SignInResult.NotConfigured -> {
                         _uiState.update {
@@ -328,12 +348,13 @@ class ParentAppViewModel(
                 signInMessage = null,
             )
         }
-        viewModelScope.launch {
-            loadChildrenData()
-        }
+        startObservingChildren(demoUser.uid)
     }
 
     fun signOut() {
+        observationJob?.cancel()
+        observationJob = null
+        dataSource.setDataScreenActive(false)
         viewModelScope.launch {
             authGateway.signOut()
             (dataSource as? FakeParentDataSource)?.debugDataMode = DemoDataMode.NORMAL
@@ -345,6 +366,8 @@ class ParentAppViewModel(
                     isSigningIn = false,
                     children = emptyList(),
                     selectedChildIndex = 0,
+                    availableAttendanceMonths = ParentUiState.AVAILABLE_MONTHS,
+                    selectedAttendanceMonth = ParentUiState.AVAILABLE_MONTHS.last(),
                     attendanceByMonth = null,
                     fees = null,
                     results = emptyList(),
@@ -356,6 +379,8 @@ class ParentAppViewModel(
                     resultsState = ScreenDataState.Loading,
                     noticesState = ScreenDataState.Loading,
                     diaryState = ScreenDataState.Loading,
+                    dataErrorKind = DataErrorKind.GENERIC,
+                    requiresAppUpdate = false,
                     isRefreshing = false,
                     demoDataMode = DemoDataMode.NORMAL,
                     signInMessage = if (!it.isFirebaseConfigured) {
@@ -375,29 +400,57 @@ class ParentAppViewModel(
     fun selectChild(index: Int) {
         val currentChildren = _uiState.value.children
         if (index !in currentChildren.indices) return
-        val childId = currentChildren[index].child.id
+        val childSummary = currentChildren[index]
+        val childId = childSummary.child.id
         persistedChildId = childId
-        _uiState.update { it.copy(selectedChildIndex = index) }
+        val months = computeMonthsForChild(childSummary)
+        val activeMonth = if (_uiState.value.selectedAttendanceMonth in months) {
+            _uiState.value.selectedAttendanceMonth
+        } else {
+            months.lastOrNull() ?: ParentUiState.AVAILABLE_MONTHS.last()
+        }
+        applyChildSelection(
+            children = currentChildren,
+            selectedIndex = index,
+            availableMonths = months,
+            monthKey = activeMonth,
+        )
         viewModelScope.launch {
             preferences?.setSelectedChildId(childId)
-            loadSelectedChildDetails(childId, _uiState.value.selectedAttendanceMonth)
+            if (childSummary.monthlyAttendance.isEmpty()) {
+                loadAttendanceFromSource(childId, activeMonth)
+            }
         }
     }
 
     fun shiftAttendanceMonth(delta: Int) {
-        val months = ParentUiState.AVAILABLE_MONTHS
+        val months = _uiState.value.availableAttendanceMonths
         val currentIdx = months.indexOf(_uiState.value.selectedAttendanceMonth)
-        val nextIdx = (currentIdx + delta).coerceIn(0, months.lastIndex)
-        if (nextIdx == currentIdx) return
+        val nextIdx = (currentIdx + delta).coerceIn(0, (months.size - 1).coerceAtLeast(0))
+        if (nextIdx == currentIdx || months.isEmpty()) return
         val nextMonth = months[nextIdx]
         _uiState.update { it.copy(selectedAttendanceMonth = nextMonth) }
         if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
             _uiState.update { it.copy(attendanceState = ScreenDataState.Loading) }
             return
         }
-        val childId = _uiState.value.selectedChild?.child?.id ?: return
-        viewModelScope.launch {
-            loadAttendanceForMonth(childId, nextMonth)
+        val selected = _uiState.value.selectedChild ?: return
+        val cachedMonth = selected.monthlyAttendance[nextMonth]
+        if (cachedMonth != null) {
+            _uiState.update {
+                it.copy(
+                    attendanceByMonth = cachedMonth,
+                    attendanceState = if (cachedMonth.days.isEmpty()) {
+                        ScreenDataState.Empty
+                    } else {
+                        ScreenDataState.Content(cachedMonth)
+                    },
+                )
+            }
+        } else {
+            viewModelScope.launch {
+                loadAttendanceFromSource(selected.child.id, nextMonth)
+            }
         }
     }
 
@@ -417,18 +470,15 @@ class ParentAppViewModel(
 
     fun setDemoDataMode(mode: DemoDataMode) {
         if (!isDebugBuild) return
-        (dataSource as? FakeParentDataSource)?.debugDataMode = mode
         _uiState.update { it.copy(demoDataMode = mode) }
+        (dataSource as? FakeParentDataSource)?.debugDataMode = mode
         if (mode == DemoDataMode.LOADING) {
             setAllSectionsLoading()
-            return
-        }
-        viewModelScope.launch {
-            loadChildrenData()
         }
     }
 
     fun refreshData() {
+        val uid = _uiState.value.currentUser?.uid ?: return
         if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
             setAllSectionsLoading()
             _uiState.update { it.copy(isRefreshing = false) }
@@ -436,20 +486,19 @@ class ParentAppViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
-            loadChildrenData()
+            dataSource.retry(uid)
             _uiState.update { it.copy(isRefreshing = false) }
         }
     }
 
     fun retryLoad() {
+        val uid = _uiState.value.currentUser?.uid ?: return
         if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
             setAllSectionsLoading()
             return
         }
-        viewModelScope.launch {
-            setAllSectionsLoading()
-            loadChildrenData()
-        }
+        setAllSectionsLoading()
+        dataSource.retry(uid)
     }
 
     fun notifyTaskCompletedForInterstitial(activity: Activity?) {
@@ -462,6 +511,192 @@ class ParentAppViewModel(
             isTaskInProgress = false,
         ) {
             interstitialHost?.showIfReady(activity)
+        }
+    }
+
+    private fun startObservingChildren(uid: String) {
+        observationJob?.cancel()
+        dataSource.setDataScreenActive(isAppInForeground)
+        observationJob = viewModelScope.launch {
+            val savedId = persistedChildId ?: preferences?.selectedChildIdFlow?.firstOrNull()
+            persistedChildId = savedId
+
+            dataSource.observeChildren(uid).collect { loadState ->
+                handleLoadState(loadState)
+            }
+        }
+    }
+
+    private fun handleLoadState(loadState: ParentChildrenLoadState) {
+        when (loadState) {
+            ParentChildrenLoadState.Loading -> {
+                _uiState.update {
+                    it.copy(
+                        requiresAppUpdate = false,
+                        dataErrorKind = DataErrorKind.GENERIC,
+                    )
+                }
+                setAllSectionsLoading()
+            }
+
+            is ParentChildrenLoadState.Error -> {
+                _uiState.update {
+                    it.copy(
+                        children = emptyList(),
+                        requiresAppUpdate = false,
+                        dataErrorKind = loadState.kind,
+                        childrenState = ScreenDataState.Error,
+                        attendanceByMonth = null,
+                        attendanceState = ScreenDataState.Error,
+                        fees = null,
+                        feesState = ScreenDataState.Error,
+                        results = emptyList(),
+                        resultsState = ScreenDataState.Error,
+                        notices = emptyList(),
+                        noticesState = ScreenDataState.Error,
+                        diaryEntries = emptyList(),
+                        diaryState = ScreenDataState.Error,
+                    )
+                }
+            }
+
+            is ParentChildrenLoadState.Success -> {
+                if (loadState.requiresAppUpdate) {
+                    _uiState.update {
+                        it.copy(
+                            children = emptyList(),
+                            requiresAppUpdate = true,
+                            dataErrorKind = DataErrorKind.GENERIC,
+                            attendanceByMonth = null,
+                            fees = null,
+                            results = emptyList(),
+                            notices = emptyList(),
+                            diaryEntries = emptyList(),
+                        )
+                    }
+                    return
+                }
+
+                val list = loadState.children
+                if (list.isEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            children = emptyList(),
+                            selectedChildIndex = 0,
+                            requiresAppUpdate = false,
+                            dataErrorKind = DataErrorKind.GENERIC,
+                            childrenState = ScreenDataState.Empty,
+                            attendanceByMonth = null,
+                            attendanceState = ScreenDataState.Empty,
+                            fees = null,
+                            feesState = ScreenDataState.Empty,
+                            results = emptyList(),
+                            resultsState = ScreenDataState.Empty,
+                            notices = emptyList(),
+                            noticesState = ScreenDataState.Empty,
+                            diaryEntries = emptyList(),
+                            diaryState = ScreenDataState.Empty,
+                        )
+                    }
+                    return
+                }
+
+                val matchedIdx = persistedChildId?.let { saved ->
+                    list.indexOfFirst { it.child.id == saved }.takeIf { it >= 0 }
+                }
+                val selectedIdx = matchedIdx
+                    ?: _uiState.value.selectedChildIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
+                val chosen = list[selectedIdx]
+                val months = computeMonthsForChild(chosen)
+                val targetMonth = if (_uiState.value.selectedAttendanceMonth in months) {
+                    _uiState.value.selectedAttendanceMonth
+                } else {
+                    months.lastOrNull() ?: ParentUiState.AVAILABLE_MONTHS.last()
+                }
+                applyChildSelection(
+                    children = list,
+                    selectedIndex = selectedIdx,
+                    availableMonths = months,
+                    monthKey = targetMonth,
+                )
+            }
+        }
+    }
+
+    private fun applyChildSelection(
+        children: List<ChildSummary>,
+        selectedIndex: Int,
+        availableMonths: List<String>,
+        monthKey: String,
+    ) {
+        val chosen = children[selectedIndex]
+        val attendance = chosen.monthlyAttendance[monthKey] ?: chosen.attendanceSummary
+        val fees = chosen.feesSummary
+        val results = chosen.results
+        val notices = chosen.latestNotices
+        val diary = chosen.diaryEntries
+
+        _uiState.update {
+            it.copy(
+                children = children,
+                selectedChildIndex = selectedIndex,
+                availableAttendanceMonths = availableMonths,
+                selectedAttendanceMonth = monthKey,
+                requiresAppUpdate = false,
+                dataErrorKind = DataErrorKind.GENERIC,
+                childrenState = ScreenDataState.Content(children),
+                attendanceByMonth = attendance,
+                attendanceState = if (attendance.days.isEmpty()) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(attendance)
+                },
+                fees = fees,
+                feesState = if (fees.receipts.isEmpty() && fees.pendingAmountInr == 0 && fees.paidTotalInr == 0 && fees.dueItems.isEmpty()) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(fees)
+                },
+                results = results,
+                resultsState = if (results.isEmpty()) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(results)
+                },
+                notices = notices,
+                noticesState = if (notices.isEmpty()) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(notices)
+                },
+                diaryEntries = diary,
+                diaryState = if (diary.isEmpty()) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(diary)
+                },
+            )
+        }
+    }
+
+    private fun computeMonthsForChild(summary: ChildSummary): List<String> {
+        val keys = summary.monthlyAttendance.keys.sorted()
+        return if (keys.isNotEmpty()) keys else ParentUiState.AVAILABLE_MONTHS
+    }
+
+    private suspend fun loadAttendanceFromSource(childId: String, month: String) {
+        val result = runCatching { dataSource.attendance(childId, month) }
+        val state = result.fold(
+            onSuccess = { summary ->
+                if (summary.days.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(summary)
+            },
+            onFailure = { ScreenDataState.Error },
+        )
+        _uiState.update {
+            it.copy(
+                attendanceByMonth = result.getOrNull(),
+                attendanceState = state,
+            )
         }
     }
 
@@ -478,151 +713,11 @@ class ParentAppViewModel(
         }
     }
 
-    private suspend fun loadChildrenData() {
-        if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
-            setAllSectionsLoading()
-            return
-        }
-        setAllSectionsLoading()
-
-        val savedId = persistedChildId ?: preferences?.selectedChildIdFlow?.firstOrNull()
-        persistedChildId = savedId
-
-        val listResult = runCatching { dataSource.children() }
-        val list = listResult.getOrElse {
-            _uiState.update {
-                it.copy(
-                    children = emptyList(),
-                    childrenState = ScreenDataState.Error,
-                    attendanceByMonth = null,
-                    attendanceState = ScreenDataState.Error,
-                    fees = null,
-                    feesState = ScreenDataState.Error,
-                    results = emptyList(),
-                    resultsState = ScreenDataState.Error,
-                    notices = emptyList(),
-                    noticesState = ScreenDataState.Error,
-                    diaryEntries = emptyList(),
-                    diaryState = ScreenDataState.Error,
-                )
-            }
-            return
-        }
-
-        if (list.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    children = emptyList(),
-                    selectedChildIndex = 0,
-                    childrenState = ScreenDataState.Empty,
-                    attendanceByMonth = null,
-                    attendanceState = ScreenDataState.Empty,
-                    fees = null,
-                    feesState = ScreenDataState.Empty,
-                    results = emptyList(),
-                    resultsState = ScreenDataState.Empty,
-                    notices = emptyList(),
-                    noticesState = ScreenDataState.Empty,
-                    diaryEntries = emptyList(),
-                    diaryState = ScreenDataState.Empty,
-                )
-            }
-            return
-        }
-
-        val matchedIdx = savedId?.let { id ->
-            list.indexOfFirst { it.child.id == id }.takeIf { it >= 0 }
-        }
-        val selectedIdx = matchedIdx
-            ?: _uiState.value.selectedChildIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
-        val childId = list[selectedIdx].child.id
-
-        _uiState.update {
-            it.copy(
-                children = list,
-                selectedChildIndex = selectedIdx,
-                childrenState = ScreenDataState.Content(list),
-            )
-        }
-        loadSelectedChildDetails(childId, _uiState.value.selectedAttendanceMonth)
-    }
-
-    private suspend fun loadSelectedChildDetails(childId: String, month: String) {
-        if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
-            setAllSectionsLoading()
-            return
-        }
-        loadAttendanceForMonth(childId, month)
-
-        val feesResult = runCatching { dataSource.fees(childId) }
-        val feesState = feesResult.fold(
-            onSuccess = { summary ->
-                if (summary.receipts.isEmpty() && summary.pendingAmountInr == 0 && summary.paidTotalInr == 0) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(summary)
-                }
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-
-        val resultsResult = runCatching { dataSource.results(childId) }
-        val resultsState = resultsResult.fold(
-            onSuccess = { items ->
-                if (items.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(items)
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-
-        val noticesResult = runCatching { dataSource.notices(childId) }
-        val noticesState = noticesResult.fold(
-            onSuccess = { items ->
-                if (items.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(items)
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-
-        val diaryResult = runCatching { dataSource.diary(childId) }
-        val diaryState = diaryResult.fold(
-            onSuccess = { items ->
-                if (items.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(items)
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-
-        _uiState.update {
-            it.copy(
-                fees = feesResult.getOrNull(),
-                feesState = feesState,
-                results = resultsResult.getOrDefault(emptyList()),
-                resultsState = resultsState,
-                notices = noticesResult.getOrDefault(emptyList()),
-                noticesState = noticesState,
-                diaryEntries = diaryResult.getOrDefault(emptyList()),
-                diaryState = diaryState,
-            )
-        }
-    }
-
-    private suspend fun loadAttendanceForMonth(childId: String, month: String) {
-        val result = runCatching { dataSource.attendance(childId, month) }
-        val state = result.fold(
-            onSuccess = { summary ->
-                if (summary.days.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(summary)
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-        _uiState.update {
-            it.copy(
-                attendanceByMonth = result.getOrNull(),
-                attendanceState = state,
-            )
-        }
-    }
-
     override fun onCleared() {
         super.onCleared()
+        observationJob?.cancel()
         connectivityMonitor.stop()
         adsController.stopBannerRefreshLoop()
+        (dataSource as? FirestoreParentDataSource)?.close()
     }
 }

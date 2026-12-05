@@ -46,9 +46,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import com.example.parent.model.ExamResult
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
@@ -69,6 +71,9 @@ fun ResultsScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
 ) {
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
     val reduceMotion = LocalReduceMotion.current
@@ -101,11 +106,17 @@ fun ResultsScreen(
                             .padding(end = 8.dp)
                             .semantics { heading() },
                     )
-                    DemoBadge()
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
                 }
             }
 
             item {
+                if (requiresAppUpdate) {
+                    GlassAppUpdateRequiredCard()
+                    return@item
+                }
                 AnimatedContent(
                     targetState = resultsState,
                     transitionSpec = {
@@ -134,6 +145,7 @@ fun ResultsScreen(
                             onRetry = onRetry,
                             cardTestTag = "results_error_state",
                             retryTestTag = "results_retry_button",
+                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                         )
 
                         is ScreenDataState.Content -> {
@@ -233,7 +245,9 @@ fun ResultsScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
-                                                DemoBadge()
+                                                if (isDemoSession) {
+                                                    DemoBadge()
+                                                }
                                                 OutlinedButton(
                                                     onClick = { selectedResult = exam },
                                                     shape = RoundedCornerShape(14.dp),
@@ -288,7 +302,9 @@ fun ResultsScreen(
                                 .weight(1f)
                                 .padding(end = 8.dp),
                         )
-                        DemoBadge()
+                        if (isDemoSession) {
+                            DemoBadge()
+                        }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(

@@ -1,0 +1,174 @@
+# Parent Data Contract v1 (School Parent App)
+
+यह दस्तावेज़ **School Parent** Android ऐप और **School Report Card** (मुख्य विद्यालय ऐप) के बीच **Read-Only Firestore डेटा अनुबंध (v1)** को परिभाषित करता है।
+This document defines the **Read-Only Firestore Data Contract (v1)** between the **School Parent** Android app and the main **School Report Card** app.
+
+---
+
+## 1. Firestore पथ और Query (Path & Query)
+
+- **Collection Path:** `organisations/{orgId}/childSummaries/{childKey}`
+- **Collection Group Name:** `childSummaries`
+- **Granularity:** प्रति छात्र एक सारांश दस्तावेज़ (One summary document per child).
+- **Parent App Query (एकमात्र query / sole query):**
+  ```kotlin
+  firestore.collectionGroup("childSummaries")
+      .whereArrayContains("guardianUids", currentUser.uid)
+  ```
+- **Additional Collections:** Parent ऐप कोई अतिरिक्त collection या sub-collection **नहीं** पढ़ता। Attendance, Fees, Results, Notices, Diary और Next Event सब इसी एक summary दस्तावेज़ से पढ़े जाते हैं।
+
+---
+
+## 2. दस्तावेज़ संरचना (Document Schema v1)
+
+सभी फ़ील्ड **optional** हैं — यदि कोई फ़ील्ड गायब, `null` या गलत प्रकार का हो, तो Parent ऐप सुरक्षित डिफ़ॉल्ट मान उपयोग करता है और कभी crash नहीं होता।
+
+| Field | Type | Description (Hindi / English) | Limits / Notes |
+|---|---|---|---|
+| `schemaVersion` | `Number` | अनुबंध संस्करण (अभी `1`) / Contract version (currently `1`) | यदि `> 1` हो तो ऐप "ऐप अपडेट करें" संदेश दिखाता है |
+| `orgId` | `String` | संगठन पहचानकर्ता / Organisation identifier | Optional string |
+| `childKey` | `String` | छात्र सारांश कुंजी / Child summary key | Optional string |
+| `session` | `String` | शैक्षणिक सत्र (जैसे `"2026-27"`) / Academic session | Optional string |
+| `schoolDisplayName` | `String` | विद्यालय का नाम (डेटा से) / School display name (from data) | कोड में कभी hardcode नहीं |
+| `guardianUids` | `Array<String>` | जुड़े अभिभावकों के Firebase UIDs / Linked guardian UIDs | Array-contains query के लिए |
+| `status` | `String` | `"ACTIVE"` या `"LEFT"` | `LEFT` होने पर banner और optional expiry |
+| `leftDateMs` | `Number?` | विद्यालय छोड़ने की तिथि (epoch ms) | Optional |
+| `readOnlyUntilMs` | `Number?` | इस समय के बाद छात्र सूची से छिप जाता है (epoch ms) | `LEFT` स्थिति के लिए |
+| `child` | `Map` | `{ name, className, section, rollNo, admissionNo }` (सभी `String`) | कोई फ़ोटो/आधार/दस्तावेज़ नंबर नहीं |
+| `attendance` | `Map` | `{ percent: Number, presentDays: Number, absentDays: Number, leaveDays: Number, months: Map<"YYYY-MM", String> }` | `months` की प्रत्येक string में प्रतिदिन 1 अक्षर: `P`, `A`, `L`, `H`, `"-"` |
+| `fees` | `Map` | `{ totalDue: Number, dueItems: List<{label, amount, dueDateMs?}>, receipts: List<{receiptNo, dateMs, amount, mode, forMonths}> }` | `receipts` अधिकतम **12** |
+| `results` | `List<Map>` | `[{ examName, dateMs, totalObtained, totalMax, percent, grade, subjects: List<{name, obtained, max, grade}> }]` | अधिकतम **6** परीक्षाएँ |
+| `notices` | `List<Map>` | `[{ id, title, body, dateMs, kind }]` | अधिकतम **20** सूचनाएँ |
+| `diary` | `List<Map>` | `[{ id, dateMs, subject, text }]` | अधिकतम **20** डायरी प्रविष्टियाँ |
+| `nextEvent` | `Map?` | `{ title: String, dateMs: Number, kind: "EXAM" \| "PTM" \| "EVENT" }` | Optional |
+| `updatedAtMs` | `Number` | अंतिम अद्यतन समय (epoch ms) | Optional |
+
+### Attendance `months` String नियम
+- Key प्रारूप: `"YYYY-MM"` (उदाहरण: `"2026-12"`)।
+- String का index `0` = महीने का दिन `1`, index `1` = दिन `2`, इत्यादि।
+- प्रत्येक अक्षर का अर्थ:
+  - `'P'` → उपस्थित (Present)
+  - `'A'` → अनुपस्थित (Absent)
+  - `'L'` → अवकाश (Leave)
+  - `'H'` → छुट्टी (Holiday)
+  - `'-'` → कोई डेटा नहीं (No data)
+
+### जो कभी शामिल नहीं होगा (Strictly Excluded Fields)
+- आधार नंबर, पैन, पासपोर्ट या अन्य सरकारी दस्तावेज़ नंबर
+- किसी अन्य व्यक्ति/कर्मचारी का फ़ोन नंबर
+- स्टाफ वेतन, लेखा या आंतरिक प्रशासनिक रिकॉर्ड
+- किसी अन्य छात्र का डेटा
+
+---
+
+## 3. उदाहरण JSON (Sample Document)
+
+```json
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "childKey": "stu_1042",
+  "session": "2026-27",
+  "schoolDisplayName": "Sample Public Academy",
+  "guardianUids": ["uid_parent_abc"],
+  "status": "ACTIVE",
+  "leftDateMs": null,
+  "readOnlyUntilMs": null,
+  "child": {
+    "name": "आरव शर्मा",
+    "className": "6",
+    "section": "A",
+    "rollNo": "14",
+    "admissionNo": "ADM-2021-104"
+  },
+  "attendance": {
+    "percent": 92,
+    "presentDays": 22,
+    "absentDays": 1,
+    "leaveDays": 1,
+    "months": {
+      "2026-12": "PPPPPHPPPPPPAHPPPPPLPPPPPHPPPP-"
+    }
+  },
+  "fees": {
+    "totalDue": 2850,
+    "dueItems": [
+      { "label": "Q4 Tuition Fee", "amount": 2850, "dueDateMs": 1797292800000 }
+    ],
+    "receipts": [
+      {
+        "receiptNo": "REC-2026-410",
+        "dateMs": 1791158400000,
+        "amount": 4800,
+        "mode": "Counter Cash",
+        "forMonths": "Oct–Dec 2026"
+      }
+    ]
+  },
+  "results": [
+    {
+      "examName": "Half-Yearly Exam 2026",
+      "dateMs": 1792454400000,
+      "totalObtained": 432,
+      "totalMax": 500,
+      "percent": 86.4,
+      "grade": "A",
+      "subjects": [
+        { "name": "Mathematics", "obtained": 92, "max": 100, "grade": "A+" }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_1",
+      "title": "PTM Notice",
+      "body": "Half-yearly review meeting on Saturday.",
+      "dateMs": 1796342400000,
+      "kind": "MEETING"
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_1",
+      "dateMs": 1796428800000,
+      "subject": "Mathematics",
+      "text": "Solve Exercise 7.2 Q1 to Q6."
+    }
+  ],
+  "nextEvent": {
+    "title": "Half-Yearly PTM",
+    "dateMs": 1797206400000,
+    "kind": "PTM"
+  },
+  "updatedAtMs": 1796472000000
+}
+```
+
+---
+
+## 4. कौन लिखेगा (Who Writes)
+
+- **Main School Report Card App / Admin Backend (बाद में):** केवल विद्यालय प्रशासन/अधिकृत सर्वर ही `organisations/{orgId}/childSummaries/{childKey}` दस्तावेज़ बनाएगा और अपडेट करेगा।
+- **School Parent App:** **पूर्णतः Read-Only** — यह ऐप Firestore में कोई `set()`, `update()`, `add()`, या `delete()` कॉल **कभी नहीं** करता।
+
+---
+
+## 5. ज़रूरी Firestore Rules और Index (मुख्य Repo में बनेंगे — इस प्रोजेक्ट में नहीं)
+
+> **महत्वपूर्ण:** `firestore.rules`, `firebase.json` और Firebase Deploy workflow केवल मुख्य School Report Card repository में रहेंगे।
+
+1. **Collection Group Index (मुख्य repo `firestore.indexes.json`):**
+   - Collection Group: `childSummaries`
+   - Field: `guardianUids` (`arrayConfig: CONTAINS`)
+   - Query Scope: `COLLECTION_GROUP`
+
+2. **Security Rules (मुख्य repo `firestore.rules`):**
+   - **Read:** केवल प्रमाणीकृत उपयोगकर्ता (`request.auth != null`) जिसका `request.auth.uid` दस्तावेज़ के `resource.data.guardianUids` में मौजूद हो:
+     ```
+     match /{path=**}/childSummaries/{childKey} {
+       allow read: if request.auth != null
+                   && request.auth.uid in resource.data.guardianUids;
+       allow write: if false;
+     }
+     ```
+   - **Write:** किसी भी parent क्लाइंट को write की अनुमति नहीं (`allow write: if false`)।

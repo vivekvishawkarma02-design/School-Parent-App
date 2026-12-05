@@ -44,6 +44,7 @@ fun NoticeDiaryDetailScreen(
     isHindi: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
 
@@ -78,7 +79,9 @@ fun NoticeDiaryDetailScreen(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            DemoBadge()
+            if (isDemoSession) {
+                DemoBadge()
+            }
         }
 
         LiquidGlassCard(

@@ -45,10 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
@@ -72,6 +74,9 @@ fun NoticesAndDiaryScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
     val reduceMotion = LocalReduceMotion.current
@@ -103,7 +108,9 @@ fun NoticesAndDiaryScreen(
                             .padding(end = 8.dp)
                             .semantics { heading() },
                     )
-                    DemoBadge()
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
                 }
             }
 
@@ -130,6 +137,10 @@ fun NoticesAndDiaryScreen(
             }
 
             item {
+                if (requiresAppUpdate) {
+                    GlassAppUpdateRequiredCard()
+                    return@item
+                }
                 if (selectedSegment == 0) {
                     AnimatedContent(
                         targetState = noticesState,
@@ -159,6 +170,7 @@ fun NoticesAndDiaryScreen(
                                 onRetry = onRetry,
                                 cardTestTag = "notices_error_state",
                                 retryTestTag = "notices_retry_button",
+                                isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                             )
 
                             is ScreenDataState.Content -> {
@@ -231,7 +243,9 @@ fun NoticesAndDiaryScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
-                                                    DemoBadge()
+                                                    if (isDemoSession) {
+                                                        DemoBadge()
+                                                    }
                                                     Text(
                                                         text = stringResource(R.string.tap_to_view),
                                                         style = MaterialTheme.typography.labelMedium,
@@ -275,6 +289,7 @@ fun NoticesAndDiaryScreen(
                                 onRetry = onRetry,
                                 cardTestTag = "notices_error_state",
                                 retryTestTag = "notices_retry_button",
+                                isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
                             )
 
                             is ScreenDataState.Content -> {
@@ -338,7 +353,9 @@ fun NoticesAndDiaryScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
-                                                    DemoBadge()
+                                                    if (isDemoSession) {
+                                                        DemoBadge()
+                                                    }
                                                     Text(
                                                         text = stringResource(R.string.tap_to_view),
                                                         style = MaterialTheme.typography.labelMedium,

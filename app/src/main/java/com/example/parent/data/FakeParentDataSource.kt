@@ -13,6 +13,9 @@ import com.example.parent.model.FeesSummary
 import com.example.parent.model.NoticeItem
 import com.example.parent.model.SubjectMark
 import com.example.parent.model.UpcomingEvent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Universal demo data source for offline-free preview and testing.
@@ -20,8 +23,37 @@ import com.example.parent.model.UpcomingEvent
  */
 class FakeParentDataSource : ParentDataSource {
 
-    @Volatile
+    override val isFirestoreBacked: Boolean = false
+
+    private val observedState = MutableStateFlow<ParentChildrenLoadState>(ParentChildrenLoadState.Loading)
+
     var debugDataMode: DemoDataMode = DemoDataMode.NORMAL
+        set(value) {
+            field = value
+            refreshObservedState()
+        }
+
+    override fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState> {
+        refreshObservedState()
+        return observedState.asStateFlow()
+    }
+
+    override fun setDataScreenActive(active: Boolean) {
+        // Local demo source does not attach network listeners.
+    }
+
+    override fun retry(guardianUid: String) {
+        refreshObservedState()
+    }
+
+    private fun refreshObservedState() {
+        observedState.value = when (debugDataMode) {
+            DemoDataMode.LOADING -> ParentChildrenLoadState.Loading
+            DemoDataMode.EMPTY -> ParentChildrenLoadState.Success(children = emptyList())
+            DemoDataMode.ERROR -> ParentChildrenLoadState.Error(DataErrorKind.GENERIC)
+            DemoDataMode.NORMAL -> ParentChildrenLoadState.Success(children = buildDemoChildren())
+        }
+    }
 
     private fun checkSimulatedError() {
         if (debugDataMode == DemoDataMode.ERROR) {
@@ -57,14 +89,20 @@ class FakeParentDataSource : ParentDataSource {
     override suspend fun children(): List<ChildSummary> {
         checkSimulatedError()
         if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
+        return buildDemoChildren()
+    }
+
+    private fun buildDemoChildren(): List<ChildSummary> {
         return demoChildren.map { child ->
-            val currentMonth = "2026-12"
+            val dec = buildAttendanceSync(child.id, "2026-12")
+            val nov = buildAttendanceSync(child.id, "2026-11")
+            val oct = buildAttendanceSync(child.id, "2026-10")
             ChildSummary(
                 child = child,
-                attendanceSummary = attendance(child.id, currentMonth),
-                feesSummary = fees(child.id),
-                latestNotices = notices(child.id),
-                results = results(child.id),
+                attendanceSummary = dec,
+                feesSummary = buildFeesSync(child.id),
+                latestNotices = buildNoticesSync(child.id),
+                results = buildResultsSync(child.id),
                 upcomingEvent = if (child.id == "child_1") {
                     UpcomingEvent(
                         titleHi = "अर्धवार्षिक अभिभावक-शिक्षक बैठक (PTM)",
@@ -82,14 +120,15 @@ class FakeParentDataSource : ParentDataSource {
                         subtitleEn = "09:00 AM • Chapters 4 to 7",
                     )
                 },
+                monthlyAttendance = mapOf("2026-10" to oct, "2026-11" to nov, "2026-12" to dec),
+                diaryEntries = buildDiarySync(child.id),
             )
         }
     }
 
     override suspend fun attendance(childId: String, month: String): AttendanceSummary {
         checkSimulatedError()
-        val isSecondChild = childId == "child_2"
-        val (labelHi, labelEn, totalDays, offset) = when (month) {
+        val (labelHi, labelEn, _, offset) = when (month) {
             "2026-10" -> Quad("अक्टूबर 2026", "October 2026", 31, 3)
             "2026-11" -> Quad("नवंबर 2026", "November 2026", 30, 6)
             else -> Quad("दिसंबर 2026", "December 2026", 31, 1)
@@ -109,6 +148,16 @@ class FakeParentDataSource : ParentDataSource {
                 firstDayOffset = offset,
                 days = emptyList(),
             )
+        }
+        return buildAttendanceSync(childId, month)
+    }
+
+    private fun buildAttendanceSync(childId: String, month: String): AttendanceSummary {
+        val isSecondChild = childId == "child_2"
+        val (labelHi, labelEn, totalDays, offset) = when (month) {
+            "2026-10" -> Quad("अक्टूबर 2026", "October 2026", 31, 3)
+            "2026-11" -> Quad("नवंबर 2026", "November 2026", 30, 6)
+            else -> Quad("दिसंबर 2026", "December 2026", 31, 1)
         }
 
         val days = (1..totalDays).map { day ->
@@ -159,6 +208,10 @@ class FakeParentDataSource : ParentDataSource {
                 receipts = emptyList(),
             )
         }
+        return buildFeesSync(childId)
+    }
+
+    private fun buildFeesSync(childId: String): FeesSummary {
         return if (childId == "child_1") {
             FeesSummary(
                 childId = childId,
@@ -243,6 +296,10 @@ class FakeParentDataSource : ParentDataSource {
     override suspend fun results(childId: String): List<ExamResult> {
         checkSimulatedError()
         if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
+        return buildResultsSync(childId)
+    }
+
+    private fun buildResultsSync(childId: String): List<ExamResult> {
         return if (childId == "child_1") {
             listOf(
                 ExamResult(
@@ -304,6 +361,10 @@ class FakeParentDataSource : ParentDataSource {
     override suspend fun notices(childId: String): List<NoticeItem> {
         checkSimulatedError()
         if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
+        return buildNoticesSync(childId)
+    }
+
+    private fun buildNoticesSync(childId: String): List<NoticeItem> {
         val classLabel = if (childId == "child_2") "3-B" else "6-A"
         return listOf(
             NoticeItem(
@@ -345,6 +406,10 @@ class FakeParentDataSource : ParentDataSource {
     override suspend fun diary(childId: String): List<DiaryEntry> {
         checkSimulatedError()
         if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
+        return buildDiarySync(childId)
+    }
+
+    private fun buildDiarySync(childId: String): List<DiaryEntry> {
         return if (childId == "child_1") {
             listOf(
                 DiaryEntry(

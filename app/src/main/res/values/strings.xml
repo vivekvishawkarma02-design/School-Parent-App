@@ -194,4 +194,21 @@
     <!-- Ads -->
     <string name="ad_banner_label">विज्ञापन</string>
     <string name="ad_interstitial_notice">टेस्ट विज्ञापन दिखाया गया</string>
+
+    <!-- Parent Data Contract v1 (P3) -->
+    <string name="attendance_code_no_data">-</string>
+    <string name="status_no_data">डेटा नहीं</string>
+    <string name="app_update_required_title">ऐप अपडेट करें • Please Update App</string>
+    <string name="app_update_required_body">यह डेटा नए संस्करण का है। इसे सुरक्षित रूप से देखने के लिए कृपया ऐप को नवीनतम संस्करण पर अपडेट करें।\n\nA newer data format was detected. Please update the app to continue.</string>
+    <string name="permission_denied_title">अकाउंट जुड़ा नहीं है • Account Not Linked</string>
+    <string name="permission_denied_body">आपका अकाउंट इस बच्चे से जुड़ा नहीं है। कृपया स्कूल से संपर्क करें।\n\nYour account is not linked to this child.</string>
+    <string name="child_left_banner_title">यह बच्चा अब इस स्कूल में नहीं है</string>
+    <string name="child_left_date_format">छोड़ने की तिथि: %1$s</string>
+    <string name="link_child_title">बच्चा जोड़ें</string>
+    <string name="link_child_instruction">अपने बच्चे के स्कूल से जुड़ने का कोड/लिंक माँगें</string>
+    <string name="link_child_code_hint">जुड़ने का कोड लिखें</string>
+    <string name="link_child_button_coming_soon">जल्द उपलब्ध</string>
+    <string name="fees_due_items_title">बकाया शुल्क मदें</string>
+    <string name="fees_for_months_format">अवधि: %1$s</string>
+    <string name="child_admission_format">प्रवेश नं.: %1$s</string>
 </resources>
