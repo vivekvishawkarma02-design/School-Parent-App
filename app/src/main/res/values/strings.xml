@@ -234,4 +234,36 @@
     <string name="glance_dues_label">बकाया</string>
     <string name="glance_next_event_label">अगला</string>
     <string name="glance_no_event">कोई आगामी कार्यक्रम नहीं</string>
+
+    <!-- App Lock & Privacy (P6) -->
+    <string name="privacy_security_section">गोपनीयता और सुरक्षा</string>
+    <string name="app_lock_switch_title">ऐप लॉक (App lock)</string>
+    <string name="app_lock_switch_subtitle">फ़िंगरप्रिंट, फ़ेस या फ़ोन PIN से बच्चे की जानकारी सुरक्षित रखें</string>
+    <string name="app_lock_grace_label">ऑटो-लॉक समय</string>
+    <string name="app_lock_grace_immediate">तुरंत</string>
+    <string name="app_lock_grace_30s">30 सेकंड</string>
+    <string name="app_lock_grace_2m">2 मिनट</string>
+    <string name="app_lock_grace_5m">5 मिनट</string>
+    <string name="app_lock_no_credential_message">ऐप लॉक चालू करने के लिए पहले फ़ोन सेटिंग्स में स्क्रीन लॉक (PIN, पैटर्न या फ़िंगरप्रिंट) सेट करें।</string>
+    <string name="app_lock_enable_cancelled">ऐप लॉक चालू करने के लिए सत्यापन आवश्यक है।</string>
+    <string name="app_lock_prompt_title">School Parent अनलॉक करें</string>
+    <string name="app_lock_prompt_subtitle">जारी रखने के लिए फ़ोन स्क्रीन लॉक या बायोमेट्रिक सत्यापित करें</string>
+    <string name="app_lock_enable_prompt_title">ऐप लॉक चालू करें</string>
+    <string name="app_lock_enable_prompt_subtitle">इस फ़ोन पर ऐप लॉक की पुष्टि के लिए सत्यापित करें</string>
+    <string name="app_lock_screen_title">ऐप लॉक है</string>
+    <string name="app_lock_screen_subtitle">बच्चों की जानकारी देखने के लिए अपने फ़ोन के बायोमेट्रिक या स्क्रीन लॉक से अनलॉक करें।</string>
+    <string name="app_lock_unlock_button">अनलॉक करें</string>
+    <string name="app_lock_device_credential_button">फ़ोन PIN / पैटर्न से अनलॉक करें</string>
+    <string name="app_lock_sign_out_button">साइन आउट करें</string>
+    <string name="app_lock_cancelled_hint">सत्यापन रद्द हो गया। अनलॉक करने के लिए फिर प्रयास करें।</string>
+    <string name="app_lock_lockout_hint">बहुत अधिक प्रयास। थोड़ी देर बाद पुनः प्रयास करें या फ़ोन PIN उपयोग करें।</string>
+    <string name="app_lock_hardware_hint">बायोमेट्रिक सेंसर अभी उपलब्ध नहीं है। आप फ़ोन PIN या पैटर्न से अनलॉक कर सकते हैं।</string>
+    <string name="cd_app_lock_shield">ऐप लॉक सुरक्षा चिह्न</string>
+    <string name="crash_reports_switch_title">क्रैश रिपोर्ट भेजें</string>
+    <string name="crash_reports_switch_subtitle">ऐप की स्थिरता सुधारने के लिए बिना किसी व्यक्तिगत नाम, ईमेल या छात्र डेटा के तकनीकी त्रुटि रिपोर्ट साझा करें</string>
+    <string name="crash_reports_disabled_toast">क्रैश रिपोर्टिंग बंद कर दी गई है</string>
+    <string name="dev_test_crash_button">टेस्ट क्रैश (Debug)</string>
+    <string name="dev_test_crash_confirm_title">टेस्ट क्रैश चलाएँ?</string>
+    <string name="dev_test_crash_confirm_message">यह केवल डिबग परीक्षण के लिए ऐप को तुरंत क्रैश कर देगा।</string>
+    <string name="dev_test_crash_confirm_cta">क्रैश करें</string>
 </resources>

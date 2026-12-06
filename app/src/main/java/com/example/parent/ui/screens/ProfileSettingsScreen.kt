@@ -24,10 +24,13 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -35,25 +38,31 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Surface
 import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.auth.AuthUser
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DemoDataMode
@@ -88,10 +97,19 @@ fun ProfileSettingsScreen(
     onOpenAdPrivacyOptions: () -> Unit = {},
     debugConsentGeography: DebugConsentGeography = DebugConsentGeography.DISABLED,
     onDebugConsentGeographyChange: (DebugConsentGeography) -> Unit = {},
+    appLockEnabled: Boolean = false,
+    appLockGraceDelay: AppLockGraceDelay = AppLockGraceDelay.SECONDS_30,
+    appLockEnrollmentHelpVisible: Boolean = false,
+    onAppLockToggle: (Boolean) -> Unit = {},
+    onAppLockGraceDelayChange: (AppLockGraceDelay) -> Unit = {},
+    crashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
+    onCrashReportsToggle: (Boolean) -> Unit = {},
+    onDebugTestCrash: () -> Unit = {},
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
     val bottomClearance = LocalFloatingBottomBarClearance.current
+    var showDebugCrashConfirm by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -362,6 +380,195 @@ fun ProfileSettingsScreen(
             }
         }
 
+        item {
+            Text(
+                text = stringResource(R.string.privacy_security_section),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .testTag("privacy_security_heading"),
+            )
+        }
+
+        item {
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("privacy_security_card"),
+                cornerRadius = 24.dp,
+            ) {
+                val appLockCd = stringResource(R.string.app_lock_switch_title)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_lock_switch_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.app_lock_switch_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = appLockEnabled,
+                        onCheckedChange = onAppLockToggle,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { contentDescription = appLockCd }
+                            .testTag("app_lock_switch"),
+                    )
+                }
+
+                if (appLockEnrollmentHelpVisible) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("app_lock_no_credential_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.app_lock_no_credential_message),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                if (appLockEnabled) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_lock_grace_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = appLockGraceDelay == AppLockGraceDelay.IMMEDIATE,
+                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.IMMEDIATE) },
+                            label = { Text(stringResource(R.string.app_lock_grace_immediate)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("app_lock_grace_immediate"),
+                        )
+                        FilterChip(
+                            selected = appLockGraceDelay == AppLockGraceDelay.SECONDS_30,
+                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.SECONDS_30) },
+                            label = { Text(stringResource(R.string.app_lock_grace_30s)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("app_lock_grace_30s"),
+                        )
+                        FilterChip(
+                            selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_2,
+                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_2) },
+                            label = { Text(stringResource(R.string.app_lock_grace_2m)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("app_lock_grace_2m"),
+                        )
+                        FilterChip(
+                            selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_5,
+                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_5) },
+                            label = { Text(stringResource(R.string.app_lock_grace_5m)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("app_lock_grace_5m"),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val crashReportsCd = stringResource(R.string.crash_reports_switch_title)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PrivacyTip,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.crash_reports_switch_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.crash_reports_switch_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = crashReportsEnabled,
+                        onCheckedChange = onCrashReportsToggle,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { contentDescription = crashReportsCd }
+                            .testTag("crash_reports_switch"),
+                    )
+                }
+            }
+        }
+
         if (isDebugBuild) {
             item {
                 Text(
@@ -472,6 +679,28 @@ fun ProfileSettingsScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("dev_consent_non_eea_chip"),
                         )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { showDebugCrashConfirm = true },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("debug_test_crash_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.dev_test_crash_button))
                     }
                 }
             }
@@ -674,5 +903,38 @@ fun ProfileSettingsScreen(
                 )
             }
         }
+    }
+
+    if (showDebugCrashConfirm && isDebugBuild) {
+        AlertDialog(
+            onDismissRequest = { showDebugCrashConfirm = false },
+            title = {
+                Text(text = stringResource(R.string.dev_test_crash_confirm_title))
+            },
+            text = {
+                Text(text = stringResource(R.string.dev_test_crash_confirm_message))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDebugCrashConfirm = false
+                        onDebugTestCrash()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                    modifier = Modifier.testTag("debug_test_crash_confirm_button"),
+                ) {
+                    Text(stringResource(R.string.dev_test_crash_confirm_cta))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDebugCrashConfirm = false },
+                ) {
+                    Text(stringResource(R.string.cancel_label))
+                }
+            },
+        )
     }
 }

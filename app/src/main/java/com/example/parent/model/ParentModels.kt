@@ -11,6 +11,20 @@ enum class ThemeMode {
     DARK,
 }
 
+enum class AppLockGraceDelay(val durationMs: Long, val key: String) {
+    IMMEDIATE(0L, "IMMEDIATE"),
+    SECONDS_30(30_000L, "SECONDS_30"),
+    MINUTES_2(2 * 60_000L, "MINUTES_2"),
+    MINUTES_5(5 * 60_000L, "MINUTES_5"),
+    ;
+
+    companion object {
+        fun fromKey(raw: String?): AppLockGraceDelay {
+            return entries.firstOrNull { it.key == raw } ?: SECONDS_30
+        }
+    }
+}
+
 enum class DemoDataMode {
     NORMAL,
     LOADING,

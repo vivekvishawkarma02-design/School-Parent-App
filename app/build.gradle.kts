@@ -6,6 +6,7 @@ plugins {
 
 if (file("google-services.json").exists()) {
   apply(plugin = "com.google.gms.google-services")
+  apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {
@@ -88,7 +89,9 @@ android {
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
+      buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "true")
       manifestPlaceholders["ADMOB_APP_ID"] = releaseAdMobAppId
+      manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "true"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
@@ -96,6 +99,8 @@ android {
     debug {
       isMinifyEnabled = false
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", useFirestoreInDebug.toString())
+      buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "false")
+      manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "false"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -184,6 +189,8 @@ dependencies {
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.config)
+  implementation(libs.firebase.crashlytics)
+  implementation(libs.androidx.biometric)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

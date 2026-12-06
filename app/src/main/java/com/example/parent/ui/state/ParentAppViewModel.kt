@@ -5,7 +5,9 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.parent.BuildConfig
 import com.example.parent.R
@@ -28,7 +30,11 @@ import com.example.parent.data.ParentChildrenLoadState
 import com.example.parent.data.ParentDataSource
 import com.example.parent.data.ParentPreferences
 import com.example.parent.data.PreferencesRepository
+import com.example.parent.diagnostics.CrashCustomKey
+import com.example.parent.diagnostics.CrashReporter
+import com.example.parent.diagnostics.FirebaseCrashReporter
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DemoDataMode
@@ -39,6 +45,12 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.model.ThemeMode
 import com.example.parent.network.AndroidConnectivityMonitor
 import com.example.parent.network.ConnectivityMonitor
+import com.example.parent.security.AndroidBiometricAuthenticator
+import com.example.parent.security.AppLockStateMachine
+import com.example.parent.security.AppLockUiState
+import com.example.parent.security.BiometricAuthResult
+import com.example.parent.security.BiometricAvailability
+import com.example.parent.security.BiometricAuthenticator
 import com.example.parent.ui.feedback.FeedbackController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -118,6 +130,9 @@ data class ParentUiState(
     val isPrivacyOptionsRequired: Boolean = false,
     val debugConsentGeography: DebugConsentGeography = DebugConsentGeography.DISABLED,
     val bannerRefreshTick: Int = 0,
+    val appLock: AppLockUiState = AppLockUiState(),
+    val appLockEnrollmentHelpVisible: Boolean = false,
+    val crashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
 ) {
     val selectedChild: ChildSummary?
         get() = children.getOrNull(selectedChildIndex)
@@ -142,9 +157,16 @@ class ParentAppViewModel(
     private val isDebugBuild: Boolean,
     private val remoteAdsConfigGateway: RemoteAdsConfigGateway? = null,
     private val adConsentGateway: AdConsentGateway? = null,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val biometricAuthenticator: BiometricAuthenticator? = null,
+    private val appLockStateMachine: AppLockStateMachine = AppLockStateMachine(),
+    private val crashReporter: CrashReporter? = null,
 ) : AndroidViewModel(application) {
 
-    constructor(application: Application) : this(
+    constructor(
+        application: Application,
+        savedStateHandle: SavedStateHandle,
+    ) : this(
         application = application,
         dataSource = DataSourceProvider.create(),
         authGateway = AuthManager(application),
@@ -159,14 +181,29 @@ class ParentAppViewModel(
         isDebugBuild = BuildConfig.DEBUG,
         remoteAdsConfigGateway = FirebaseRemoteAdsConfigGateway(application),
         adConsentGateway = UmpAdConsentManager(application, BuildConfig.DEBUG),
+        savedStateHandle = savedStateHandle,
+        biometricAuthenticator = AndroidBiometricAuthenticator(application),
+        appLockStateMachine = AppLockStateMachine(),
+        crashReporter = FirebaseCrashReporter(BuildConfig.DEBUG),
     )
+
+    constructor(application: Application) : this(
+        application = application,
+        savedStateHandle = SavedStateHandle(),
+    )
+
+    private val restoredTabFromSavedState: MainTab? = savedStateHandle
+        .get<String>(KEY_LAST_TAB)
+        ?.let { name -> MainTab.entries.firstOrNull { it.name == name } }
 
     private val _uiState = MutableStateFlow(
         ParentUiState(
+            currentTab = restoredTabFromSavedState ?: MainTab.HOME,
             isOnline = connectivityMonitor.isOnline.value,
             isFirebaseConfigured = authGateway.isFirebaseConfigured(),
             isUsingFirestore = dataSource.isFirestoreBacked,
             isDebugBuild = isDebugBuild,
+            crashReportsEnabled = if (isDebugBuild) false else BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
         ),
     )
     val uiState: StateFlow<ParentUiState> = _uiState.asStateFlow()
@@ -176,11 +213,21 @@ class ParentAppViewModel(
     private val signInMutex = Mutex()
     private var isBannerRouteVisible = false
     private var isAppInForeground = true
-    private var persistedChildId: String? = null
+    private var persistedChildId: String? = savedStateHandle.get<String>(KEY_SELECTED_CHILD_ID)
     private var observationJob: Job? = null
 
     init {
         connectivityMonitor.start()
+
+        crashReporter?.setCustomKey(
+            CrashCustomKey.APP_VERSION,
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        )
+        crashReporter?.setCustomKey(
+            CrashCustomKey.DATA_SOURCE_TYPE,
+            if (dataSource.isFirestoreBacked) "FIRESTORE" else "FAKE",
+        )
+        crashReporter?.setCustomKey(CrashCustomKey.SCREEN, AppScreen.SPLASH.name)
 
         val initialConsent = adConsentGateway?.consentState?.value?.canRequestAds
             ?: adsController.consentCanRequestAds.value
@@ -209,6 +256,9 @@ class ParentAppViewModel(
         viewModelScope.launch {
             remoteAdsConfigGateway?.let { gateway ->
                 val remoteConfig = runCatching { gateway.fetchAndActivate() }
+                    .onFailure { err ->
+                        crashReporter?.recordNonFatal(err, "remote_ads_config")
+                    }
                     .getOrDefault(com.example.parent.ads.AdsConfig())
                 adsController.applyRemoteConfig(remoteConfig)
                 if (adsController.interstitialEnabled.value) {
@@ -223,22 +273,66 @@ class ParentAppViewModel(
             }
         }
 
+        viewModelScope.launch {
+            appLockStateMachine.state.collect { lockState ->
+                _uiState.update { it.copy(appLock = lockState) }
+                crashReporter?.setCustomKey(
+                    CrashCustomKey.LOCK_ENABLED,
+                    lockState.isEnabled.toString(),
+                )
+            }
+        }
+
         preferences?.let { prefs ->
             viewModelScope.launch {
                 prefs.languageFlow.collect { lang ->
                     _uiState.update { it.copy(language = lang) }
+                    crashReporter?.setCustomKey(CrashCustomKey.LANGUAGE, lang.code)
                 }
             }
 
             viewModelScope.launch {
                 prefs.themeModeFlow.collect { theme ->
                     _uiState.update { it.copy(themeMode = theme) }
+                    crashReporter?.setCustomKey(CrashCustomKey.THEME, theme.name)
                 }
             }
 
             viewModelScope.launch {
                 prefs.selectedChildIdFlow.collect { savedId ->
-                    persistedChildId = savedId
+                    if (!savedId.isNullOrBlank()) {
+                        persistedChildId = savedId
+                        savedStateHandle[KEY_SELECTED_CHILD_ID] = savedId
+                    }
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.crashReportsEnabledFlow.collect { enabled ->
+                    crashReporter?.setCollectionEnabled(enabled)
+                    _uiState.update { it.copy(crashReportsEnabled = enabled) }
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.appLockEnabledFlow.collect { enabled ->
+                    val authenticated = _uiState.value.currentUser != null
+                    appLockStateMachine.syncPreferences(
+                        enabled = enabled,
+                        graceDelay = appLockStateMachine.state.value.graceDelay,
+                        isAuthenticatedSession = authenticated,
+                    )
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.appLockGraceDelayFlow.collect { graceDelay ->
+                    val authenticated = _uiState.value.currentUser != null
+                    appLockStateMachine.syncPreferences(
+                        enabled = appLockStateMachine.state.value.isEnabled,
+                        graceDelay = graceDelay,
+                        isAuthenticatedSession = authenticated,
+                    )
                 }
             }
         }
@@ -263,7 +357,7 @@ class ParentAppViewModel(
 
         adsController.startBannerRefreshLoop(
             scope = viewModelScope,
-            isBannerVisible = { isBannerRouteVisible },
+            isBannerVisible = { isBannerRouteVisible && !_uiState.value.appLock.isLocked },
             isOnline = { _uiState.value.isOnline },
         )
 
@@ -271,20 +365,53 @@ class ParentAppViewModel(
             if (splashDelayMs > 0L) {
                 delay(splashDelayMs)
             }
+            val initialLockEnabled = preferences?.appLockEnabledFlow?.firstOrNull() ?: false
+            val initialGraceDelay = preferences?.appLockGraceDelayFlow?.firstOrNull()
+                ?: AppLockGraceDelay.SECONDS_30
+            val savedTabFromPrefs = preferences?.lastTabKeyFlow?.firstOrNull()
+                ?.let { name -> MainTab.entries.firstOrNull { it.name == name } }
+            val savedChildFromPrefs = preferences?.selectedChildIdFlow?.firstOrNull()
+            if (persistedChildId == null && !savedChildFromPrefs.isNullOrBlank()) {
+                persistedChildId = savedChildFromPrefs
+                savedStateHandle[KEY_SELECTED_CHILD_ID] = savedChildFromPrefs
+            }
+            val targetTab = restoredTabFromSavedState ?: savedTabFromPrefs ?: MainTab.HOME
+            savedStateHandle[KEY_LAST_TAB] = targetTab.name
+
             val existingUser = authGateway.currentSignedInUser()
+            val hasSession = existingUser != null
+            appLockStateMachine.syncPreferences(
+                enabled = initialLockEnabled,
+                graceDelay = initialGraceDelay,
+                isAuthenticatedSession = hasSession,
+            )
+            appLockStateMachine.onSessionReady(
+                isAuthenticatedSession = hasSession,
+                justCompletedInteractiveSignIn = false,
+            )
+            val lockAfterReady = appLockStateMachine.state.value
+
             if (existingUser != null) {
                 _uiState.update {
                     it.copy(
                         currentUser = existingUser,
                         currentScreen = AppScreen.MAIN,
+                        currentTab = targetTab,
                         signInMessage = null,
+                        appLock = lockAfterReady,
                     )
                 }
-                startObservingChildren(existingUser.uid)
+                if (!lockAfterReady.isLocked) {
+                    startObservingChildren(existingUser.uid)
+                } else {
+                    dataSource.setDataScreenActive(false)
+                }
             } else {
                 _uiState.update {
                     it.copy(
                         currentScreen = AppScreen.SIGN_IN,
+                        currentTab = targetTab,
+                        appLock = lockAfterReady,
                         signInMessage = if (!it.isFirebaseConfigured) {
                             SignInMessageType.NOT_CONFIGURED
                         } else {
@@ -298,7 +425,16 @@ class ParentAppViewModel(
 
     fun onAppForegroundChanged(inForeground: Boolean) {
         isAppInForeground = inForeground
-        val isDataScreenVisible = _uiState.value.currentScreen == AppScreen.MAIN
+        val state = _uiState.value
+        val hasSession = state.currentScreen == AppScreen.MAIN && state.currentUser != null
+        if (inForeground) {
+            appLockStateMachine.onForegrounded(hasSession)
+        } else {
+            appLockStateMachine.onBackgrounded(hasSession)
+        }
+        val lockState = appLockStateMachine.state.value
+        _uiState.update { it.copy(appLock = lockState) }
+        val isDataScreenVisible = state.currentScreen == AppScreen.MAIN && !lockState.isLocked
         dataSource.setDataScreenActive(inForeground && isDataScreenVisible)
     }
 
@@ -324,13 +460,20 @@ class ParentAppViewModel(
                 _uiState.update { it.copy(isSigningIn = true, signInMessage = null) }
                 when (val result = authGateway.signInWithGoogle(activityContext)) {
                     is SignInResult.Success -> {
+                        appLockStateMachine.onSessionReady(
+                            isAuthenticatedSession = true,
+                            justCompletedInteractiveSignIn = true,
+                        )
+                        val tabToOpen = _uiState.value.currentTab
+                        savedStateHandle[KEY_LAST_TAB] = tabToOpen.name
                         _uiState.update {
                             it.copy(
                                 isSigningIn = false,
                                 currentUser = result.user,
                                 currentScreen = AppScreen.MAIN,
-                                currentTab = MainTab.HOME,
+                                currentTab = tabToOpen,
                                 signInMessage = null,
+                                appLock = appLockStateMachine.state.value,
                             )
                         }
                         startObservingChildren(result.user.uid)
@@ -404,12 +547,17 @@ class ParentAppViewModel(
             email = "demo.parent@example.com",
             isDemoMode = true,
         )
+        appLockStateMachine.onSessionReady(
+            isAuthenticatedSession = true,
+            justCompletedInteractiveSignIn = true,
+        )
         _uiState.update {
             it.copy(
                 currentUser = demoUser,
                 currentScreen = AppScreen.MAIN,
                 currentTab = MainTab.HOME,
                 signInMessage = null,
+                appLock = appLockStateMachine.state.value,
             )
         }
         startObservingChildren(demoUser.uid)
@@ -419,6 +567,9 @@ class ParentAppViewModel(
         observationJob?.cancel()
         observationJob = null
         dataSource.setDataScreenActive(false)
+        appLockStateMachine.onSignedOut()
+        savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+        savedStateHandle.remove<String>(KEY_LAST_TAB)
         viewModelScope.launch {
             authGateway.signOut()
             (dataSource as? FakeParentDataSource)?.debugDataMode = DemoDataMode.NORMAL
@@ -447,6 +598,8 @@ class ParentAppViewModel(
                     requiresAppUpdate = false,
                     isRefreshing = false,
                     demoDataMode = DemoDataMode.NORMAL,
+                    appLock = appLockStateMachine.state.value,
+                    appLockEnrollmentHelpVisible = false,
                     signInMessage = if (!it.isFirebaseConfigured) {
                         SignInMessageType.NOT_CONFIGURED
                     } else {
@@ -458,7 +611,12 @@ class ParentAppViewModel(
     }
 
     fun selectTab(tab: MainTab) {
+        savedStateHandle[KEY_LAST_TAB] = tab.name
         _uiState.update { it.copy(currentTab = tab) }
+        updateCrashScreenName(tab.name)
+        viewModelScope.launch {
+            preferences?.setLastTabKey(tab.name)
+        }
     }
 
     fun selectChild(index: Int) {
@@ -467,6 +625,7 @@ class ParentAppViewModel(
         val childSummary = currentChildren[index]
         val childId = childSummary.child.id
         persistedChildId = childId
+        savedStateHandle[KEY_SELECTED_CHILD_ID] = childId
         val months = computeMonthsForChild(childSummary)
         val activeMonth = if (_uiState.value.selectedAttendanceMonth in months) {
             _uiState.value.selectedAttendanceMonth
@@ -594,9 +753,166 @@ class ParentAppViewModel(
         adConsentGateway?.setDebugGeography(mode, activity)
     }
 
+    fun requestToggleAppLock(activity: FragmentActivity?, enable: Boolean) {
+        if (!enable) {
+            appLockStateMachine.onLockDisabled()
+            _uiState.update {
+                it.copy(
+                    appLock = appLockStateMachine.state.value,
+                    appLockEnrollmentHelpVisible = false,
+                )
+            }
+            crashReporter?.setCustomKey(CrashCustomKey.LOCK_ENABLED, "false")
+            viewModelScope.launch {
+                preferences?.setAppLockEnabled(false)
+            }
+            return
+        }
+
+        val authenticator = biometricAuthenticator
+        val availability = authenticator?.checkAvailability() ?: BiometricAvailability.UNAVAILABLE
+        if (authenticator == null || availability != BiometricAvailability.AVAILABLE || activity == null) {
+            appLockStateMachine.onLockDisabled()
+            _uiState.update {
+                it.copy(
+                    appLock = appLockStateMachine.state.value,
+                    appLockEnrollmentHelpVisible = true,
+                )
+            }
+            feedbackController.showInfo(localizedString(R.string.app_lock_no_credential_message))
+            viewModelScope.launch {
+                preferences?.setAppLockEnabled(false)
+            }
+            return
+        }
+
+        _uiState.update { it.copy(appLockEnrollmentHelpVisible = false) }
+        appLockStateMachine.markPromptStarted()
+        _uiState.update { it.copy(appLock = appLockStateMachine.state.value) }
+
+        authenticator.authenticate(
+            activity = activity,
+            title = localizedString(R.string.app_lock_enable_prompt_title),
+            subtitle = localizedString(R.string.app_lock_enable_prompt_subtitle),
+            allowDeviceCredentialOnly = false,
+        ) { result ->
+            appLockStateMachine.onAuthenticationResult(result, wasEnableFlow = true)
+            val updatedLock = appLockStateMachine.state.value
+            when (result) {
+                BiometricAuthResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            appLock = updatedLock,
+                            appLockEnrollmentHelpVisible = false,
+                        )
+                    }
+                    crashReporter?.setCustomKey(CrashCustomKey.LOCK_ENABLED, "true")
+                    viewModelScope.launch {
+                        preferences?.setAppLockEnabled(true)
+                    }
+                }
+                BiometricAuthResult.NoCredentialEnrolled -> {
+                    _uiState.update {
+                        it.copy(
+                            appLock = updatedLock,
+                            appLockEnrollmentHelpVisible = true,
+                        )
+                    }
+                    feedbackController.showInfo(localizedString(R.string.app_lock_no_credential_message))
+                    viewModelScope.launch {
+                        preferences?.setAppLockEnabled(false)
+                    }
+                }
+                BiometricAuthResult.Cancelled,
+                is BiometricAuthResult.Lockout,
+                is BiometricAuthResult.HardwareError,
+                -> {
+                    _uiState.update { it.copy(appLock = updatedLock) }
+                    feedbackController.showInfo(localizedString(R.string.app_lock_enable_cancelled))
+                    viewModelScope.launch {
+                        preferences?.setAppLockEnabled(false)
+                    }
+                }
+            }
+        }
+    }
+
+    fun setAppLockGraceDelay(delay: AppLockGraceDelay) {
+        appLockStateMachine.syncPreferences(
+            enabled = _uiState.value.appLock.isEnabled,
+            graceDelay = delay,
+            isAuthenticatedSession = _uiState.value.currentUser != null,
+        )
+        _uiState.update { it.copy(appLock = appLockStateMachine.state.value) }
+        viewModelScope.launch {
+            preferences?.setAppLockGraceDelay(delay)
+        }
+    }
+
+    fun autoPromptAppLockIfNeeded(activity: FragmentActivity?) {
+        if (activity == null) return
+        if (appLockStateMachine.consumeAutoPromptIfNeeded()) {
+            unlockApp(activity = activity, allowDeviceCredentialOnly = false)
+        }
+    }
+
+    fun unlockApp(activity: FragmentActivity?, allowDeviceCredentialOnly: Boolean = false) {
+        if (activity == null) return
+        val lock = _uiState.value.appLock
+        if (!lock.isLocked || lock.isPrompting) return
+        val authenticator = biometricAuthenticator ?: return
+
+        appLockStateMachine.markPromptStarted()
+        _uiState.update { it.copy(appLock = appLockStateMachine.state.value) }
+
+        authenticator.authenticate(
+            activity = activity,
+            title = localizedString(R.string.app_lock_prompt_title),
+            subtitle = localizedString(R.string.app_lock_prompt_subtitle),
+            allowDeviceCredentialOnly = allowDeviceCredentialOnly,
+        ) { result ->
+            appLockStateMachine.onAuthenticationResult(result, wasEnableFlow = false)
+            val nextLock = appLockStateMachine.state.value
+            _uiState.update { it.copy(appLock = nextLock) }
+            if (result == BiometricAuthResult.Success) {
+                val uid = _uiState.value.currentUser?.uid
+                if (uid != null && observationJob == null) {
+                    startObservingChildren(uid)
+                }
+                dataSource.setDataScreenActive(
+                    isAppInForeground && _uiState.value.currentScreen == AppScreen.MAIN,
+                )
+            }
+        }
+    }
+
+    fun setCrashReportsEnabled(enabled: Boolean) {
+        crashReporter?.setCollectionEnabled(enabled)
+        _uiState.update { it.copy(crashReportsEnabled = enabled) }
+        viewModelScope.launch {
+            preferences?.setCrashReportsEnabled(enabled)
+        }
+        if (!enabled) {
+            feedbackController.showInfo(localizedString(R.string.crash_reports_disabled_toast))
+        }
+    }
+
+    fun triggerDebugTestCrash() {
+        if (!isDebugBuild) return
+        if (crashReporter != null) {
+            crashReporter.triggerDebugTestCrash(isDebugBuild)
+        } else {
+            throw RuntimeException("Debug test crash triggered from Developer Options")
+        }
+    }
+
+    fun updateCrashScreenName(screenName: String) {
+        crashReporter?.setCustomKey(CrashCustomKey.SCREEN, screenName)
+    }
+
     fun notifyTaskCompletedForInterstitial(activity: Activity?) {
         val state = _uiState.value
-        val isSignIn = state.currentScreen != AppScreen.MAIN || state.isSigningIn
+        val isSignIn = state.currentScreen != AppScreen.MAIN || state.isSigningIn || state.appLock.isLocked
         val isOffline = !state.isOnline
         adsController.onTaskCompleted(
             isSignInFlow = isSignIn,
@@ -782,6 +1098,9 @@ class ParentAppViewModel(
 
     private suspend fun loadAttendanceFromSource(childId: String, month: String) {
         val result = runCatching { dataSource.attendance(childId, month) }
+        result.exceptionOrNull()?.let { err ->
+            crashReporter?.recordNonFatal(err, "attendance_load")
+        }
         val state = result.fold(
             onSuccess = { summary ->
                 if (summary.days.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(summary)
@@ -825,5 +1144,10 @@ class ParentAppViewModel(
         connectivityMonitor.stop()
         adsController.stopBannerRefreshLoop()
         (dataSource as? FirestoreParentDataSource)?.close()
+    }
+
+    companion object {
+        private const val KEY_LAST_TAB = "parent_last_tab"
+        private const val KEY_SELECTED_CHILD_ID = "parent_selected_child_id"
     }
 }

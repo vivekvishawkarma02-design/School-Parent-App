@@ -22,9 +22,15 @@
 - [x] Parent app content rating set via `RequestConfiguration.MAX_AD_CONTENT_RATING_PG` with zero child-directed tagging
 - [x] Debug-only UMP test geography toggle (`EEA (Test)` / `Non-EEA (Test)`); zero hardcoded test device IDs
 
-## D. Pre-Publish Manual Steps for Developer / प्रकाशन से पहले मैन्युअल काम
+## D. App Lock & Privacy-Safe Crashlytics / ऐप लॉक और क्रैशलिटीक्स
+- [x] Optional device biometric/screen-lock `App Lock` via AndroidX `BiometricPrompt` (default OFF, zero custom PIN stored, `FLAG_SECURE` active only while locked, zero child data composed while locked)
+- [x] Firebase Crashlytics SDK + Gradle plugin active in release builds (`CRASHLYTICS_ENABLED_BY_DEFAULT = false` in debug, `true` in release), automatically uploading R8 `mapping.txt` when `app/google-services.json` is present
+- [x] Strict Crashlytics PII scrubber & custom-key whitelist (`appVersion`, `screen`, `dataSourceType`, `language`, `theme`, `lockEnabled`) + instant opt-out toggle in Profile settings
+
+## E. Pre-Publish Manual Steps for Developer / प्रकाशन से पहले मैन्युअल काम
 - [ ] Run `Create Play Upload Keystore` workflow & save `UPLOAD_KEYSTORE_BASE64` secret
 - [ ] Add SHA-1 & SHA-256 (Upload + Play App Signing) in Firebase Console (`com.vivek.schoolparent`)
+- [ ] Enable **Crashlytics** in Firebase Console for `com.vivek.schoolparent` and ensure `GOOGLE_SERVICES_JSON` GitHub secret is up-to-date so `release-aab.yml` uploads R8 mapping files automatically
 - [ ] Add production GitHub Secrets (`GOOGLE_SERVICES_JSON`, `GOOGLE_WEB_CLIENT_ID`, `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `STORE_PASSWORD`, `KEY_PASSWORD`)
 - [ ] Create Remote Config parameters in Firebase Console (`ads_enabled`, `banner_enabled`, `interstitial_enabled`, `banner_refresh_seconds`, `interstitial_min_gap_seconds`)
 - [ ] Create & publish GDPR/EEA UMP message in AdMob Console

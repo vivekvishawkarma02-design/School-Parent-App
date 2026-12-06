@@ -30,8 +30,9 @@
   - Collected: Yes (only after UMP consent where required) | Shared: Yes (with Google AdMob for ads/measurement) | Purpose: **Advertising or marketing, Analytics, Fraud prevention & compliance**
 - **Approximate location** (IP-derived region by AdMob / UMP)
   - Collected / Processed by AdMob/UMP SDK for regional ad consent (EEA vs non-EEA) and ad delivery.
-- **Diagnostics & App Interactions** (Ad load/impression telemetry by Mobile Ads SDK)
-  - Collected: Yes | Purpose: **Analytics, Advertising or marketing, Fraud prevention**
+- **Diagnostics & App Interactions** (Ad load/impression telemetry by Mobile Ads SDK + crash stack traces & diagnostics via Firebase Crashlytics in release builds)
+  - Collected: Yes *(Crashlytics is OFF by default in debug builds; ON by default in release builds and users can opt out anytime via Profile → Share crash reports)* | Shared: No (processed by Firebase Crashlytics for stability only) | Purpose: **App functionality, Analytics (Crash Diagnostics)**
+  - **Strict PII Exclusion:** Parent email, display name, phone number, child names, school names, and Firestore document contents are never sent to Crashlytics custom keys or logs; strings are scrubbed before recording non-fatal errors.
 
 ### C. Financial Info / भुगतान जानकारी
 - **Online Payments:** **No** — यह ऐप ऑनलाइन फ़ीस भुगतान नहीं लेता (स्कूल के काउंटर पर भुगतान की सूचना केवल टेक्स्ट के रूप में दिखती है)।
@@ -42,5 +43,7 @@
 ## 3. Compliance Notes / अनुपालन बिंदु
 
 - जब `ads_enabled = false` हो या UMP `canRequestAds() == false` हो, ऐप कोई भी AdMob नेटवर्क अनुरोध नहीं भेजता।
+- जब अभिभावक **Profile → Share crash reports / क्रैश रिपोर्ट भेजें** बंद करते हैं, तो `setCrashlyticsCollectionEnabled(false)` तुरंत लागू होता है।
+- वैकल्पिक **App Lock** पूरी तरह डिवाइस-आधारित (`BiometricPrompt` / स्क्रीन लॉक) है; कोई अलग PIN ऐप में सेव या सर्वर पर नहीं भेजा जाता।
 - ऐप किसी तीसरे पक्ष को व्यक्तिगत डेटा नहीं बेचता (Data is not sold).
-- **अंतिम पुष्टि:** Play Console में शामिल सभी SDKs (Firebase Auth, Cloud Firestore, Firebase Remote Config, Google Mobile Ads, Google UMP) के ताज़ा SDK Data Safety disclosures के साथ मिलान करके **Play Console / वकील से पुष्टि करें**।
+- **अंतिम पुष्टि:** Play Console में शामिल सभी SDKs (Firebase Auth, Cloud Firestore, Firebase Remote Config, Firebase Crashlytics, Google Mobile Ads, Google UMP) के ताज़ा SDK Data Safety disclosures के साथ मिलान करके **Play Console / वकील से पुष्टि करें**।

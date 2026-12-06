@@ -65,14 +65,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.feedback.AppFeedbackHost
+import com.example.parent.ui.screens.AppLockScreen
 import com.example.parent.ui.screens.AttendanceScreen
 import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.FeesScreen
@@ -114,13 +117,16 @@ fun SchoolParentApp(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val fragmentActivity = context as? FragmentActivity
     val isHindi = uiState.language == AppLanguage.HINDI
     val reduceMotion = LocalReduceMotion.current
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
 
     val showBannerOnCurrentDestination =
-        uiState.currentScreen == AppScreen.MAIN && subScreen is SubScreen.None
+        uiState.currentScreen == AppScreen.MAIN &&
+            !uiState.appLock.isLocked &&
+            subScreen is SubScreen.None
 
     val signOutTitle = stringResource(R.string.feedback_sign_out_title)
     val signOutMessage = stringResource(R.string.feedback_sign_out_message)
@@ -129,6 +135,18 @@ fun SchoolParentApp(
 
     LaunchedEffect(showBannerOnCurrentDestination) {
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
+    }
+
+    LaunchedEffect(uiState.currentScreen, uiState.appLock.isLocked, uiState.currentTab, subScreen) {
+        val screenLabel = when {
+            uiState.currentScreen != AppScreen.MAIN -> uiState.currentScreen.name
+            uiState.appLock.isLocked -> "APP_LOCK"
+            subScreen is SubScreen.Profile -> "PROFILE"
+            subScreen is SubScreen.Detail -> "DETAIL"
+            subScreen is SubScreen.InfoPlaceholder -> "LEGAL_OR_DELETE"
+            else -> uiState.currentTab.name
+        }
+        viewModel.updateCrashScreenName(screenLabel)
     }
 
     LaunchedEffect(uiState.currentScreen) {
@@ -168,52 +186,98 @@ fun SchoolParentApp(
                     )
                 }
 
-                AppScreen.MAIN -> MainPortalShell(
-                    uiState = uiState,
-                    isHindi = isHindi,
-                    subScreen = subScreen,
-                    showBanner = showBannerOnCurrentDestination,
-                    bannerAdUnitId = viewModel.adsController.bannerAdUnitId,
-                    isBottomBarInteractionBlocked = isBlockingOverlayActive,
-                    onSelectTab = { tab ->
-                        subScreen = SubScreen.None
-                        viewModel.selectTab(tab)
-                    },
-                    onOpenProfile = { subScreen = SubScreen.Profile },
-                    onOpenDetail = { payload -> subScreen = SubScreen.Detail(payload) },
-                    onCloseDetail = {
-                        subScreen = SubScreen.None
-                        viewModel.notifyTaskCompletedForInterstitial(activity)
-                    },
-                    onCloseProfile = { subScreen = SubScreen.None },
-                    onOpenPlaceholder = { type -> subScreen = SubScreen.InfoPlaceholder(type) },
-                    onClosePlaceholder = { subScreen = SubScreen.Profile },
-                    onSelectChild = viewModel::selectChild,
-                    onShiftMonth = viewModel::shiftAttendanceMonth,
-                    onRefresh = viewModel::refreshData,
-                    onRetry = viewModel::retryLoad,
-                    onTaskCompleted = { viewModel.notifyTaskCompletedForInterstitial(activity) },
-                    onLanguageChange = viewModel::setLanguage,
-                    onThemeChange = viewModel::setThemeMode,
-                    onDemoDataModeChange = viewModel::setDemoDataMode,
-                    onOpenAdPrivacyOptions = { viewModel.showAdPrivacyOptions(activity) },
-                    onDebugConsentGeographyChange = { mode ->
-                        viewModel.setDebugConsentGeography(mode, activity)
-                    },
-                    onSignOut = {
-                        viewModel.feedbackController.showConfirm(
-                            title = signOutTitle,
-                            message = signOutMessage,
-                            confirmLabel = signOutConfirm,
-                            cancelLabel = signOutCancel,
-                            isDestructive = true,
-                            onConfirm = {
+                AppScreen.MAIN -> {
+                    if (uiState.appLock.isLocked) {
+                        CompositionLocalProvider(
+                            LocalFloatingBottomBarClearance provides 0.dp,
+                        ) {
+                            AppLockScreen(
+                                lockState = uiState.appLock,
+                                onUnlockClick = {
+                                    viewModel.unlockApp(
+                                        activity = fragmentActivity,
+                                        allowDeviceCredentialOnly = false,
+                                    )
+                                },
+                                onDeviceCredentialClick = {
+                                    viewModel.unlockApp(
+                                        activity = fragmentActivity,
+                                        allowDeviceCredentialOnly = true,
+                                    )
+                                },
+                                onSignOutClick = {
+                                    viewModel.feedbackController.showConfirm(
+                                        title = signOutTitle,
+                                        message = signOutMessage,
+                                        confirmLabel = signOutConfirm,
+                                        cancelLabel = signOutCancel,
+                                        isDestructive = true,
+                                        onConfirm = {
+                                            subScreen = SubScreen.None
+                                            viewModel.signOut()
+                                        },
+                                    )
+                                },
+                                onAutoPrompt = {
+                                    viewModel.autoPromptAppLockIfNeeded(fragmentActivity)
+                                },
+                            )
+                        }
+                    } else {
+                        MainPortalShell(
+                            uiState = uiState,
+                            isHindi = isHindi,
+                            subScreen = subScreen,
+                            showBanner = showBannerOnCurrentDestination,
+                            bannerAdUnitId = viewModel.adsController.bannerAdUnitId,
+                            isBottomBarInteractionBlocked = isBlockingOverlayActive,
+                            onSelectTab = { tab ->
                                 subScreen = SubScreen.None
-                                viewModel.signOut()
+                                viewModel.selectTab(tab)
+                            },
+                            onOpenProfile = { subScreen = SubScreen.Profile },
+                            onOpenDetail = { payload -> subScreen = SubScreen.Detail(payload) },
+                            onCloseDetail = {
+                                subScreen = SubScreen.None
+                                viewModel.notifyTaskCompletedForInterstitial(activity)
+                            },
+                            onCloseProfile = { subScreen = SubScreen.None },
+                            onOpenPlaceholder = { type -> subScreen = SubScreen.InfoPlaceholder(type) },
+                            onClosePlaceholder = { subScreen = SubScreen.Profile },
+                            onSelectChild = viewModel::selectChild,
+                            onShiftMonth = viewModel::shiftAttendanceMonth,
+                            onRefresh = viewModel::refreshData,
+                            onRetry = viewModel::retryLoad,
+                            onTaskCompleted = { viewModel.notifyTaskCompletedForInterstitial(activity) },
+                            onLanguageChange = viewModel::setLanguage,
+                            onThemeChange = viewModel::setThemeMode,
+                            onDemoDataModeChange = viewModel::setDemoDataMode,
+                            onOpenAdPrivacyOptions = { viewModel.showAdPrivacyOptions(activity) },
+                            onDebugConsentGeographyChange = { mode ->
+                                viewModel.setDebugConsentGeography(mode, activity)
+                            },
+                            onAppLockToggle = { enabled ->
+                                viewModel.requestToggleAppLock(fragmentActivity, enabled)
+                            },
+                            onAppLockGraceDelayChange = viewModel::setAppLockGraceDelay,
+                            onCrashReportsToggle = viewModel::setCrashReportsEnabled,
+                            onDebugTestCrash = viewModel::triggerDebugTestCrash,
+                            onSignOut = {
+                                viewModel.feedbackController.showConfirm(
+                                    title = signOutTitle,
+                                    message = signOutMessage,
+                                    confirmLabel = signOutConfirm,
+                                    cancelLabel = signOutCancel,
+                                    isDestructive = true,
+                                    onConfirm = {
+                                        subScreen = SubScreen.None
+                                        viewModel.signOut()
+                                    },
+                                )
                             },
                         )
-                    },
-                )
+                    }
+                }
             }
         }
 
@@ -254,6 +318,10 @@ private fun MainPortalShell(
     onDemoDataModeChange: (DemoDataMode) -> Unit,
     onOpenAdPrivacyOptions: () -> Unit,
     onDebugConsentGeographyChange: (DebugConsentGeography) -> Unit,
+    onAppLockToggle: (Boolean) -> Unit,
+    onAppLockGraceDelayChange: (AppLockGraceDelay) -> Unit,
+    onCrashReportsToggle: (Boolean) -> Unit,
+    onDebugTestCrash: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val glass = LocalGlassColors.current
@@ -424,6 +492,14 @@ private fun MainPortalShell(
                                         onOpenAdPrivacyOptions = onOpenAdPrivacyOptions,
                                         debugConsentGeography = uiState.debugConsentGeography,
                                         onDebugConsentGeographyChange = onDebugConsentGeographyChange,
+                                        appLockEnabled = uiState.appLock.isEnabled,
+                                        appLockGraceDelay = uiState.appLock.graceDelay,
+                                        appLockEnrollmentHelpVisible = uiState.appLockEnrollmentHelpVisible,
+                                        onAppLockToggle = onAppLockToggle,
+                                        onAppLockGraceDelayChange = onAppLockGraceDelayChange,
+                                        crashReportsEnabled = uiState.crashReportsEnabled,
+                                        onCrashReportsToggle = onCrashReportsToggle,
+                                        onDebugTestCrash = onDebugTestCrash,
                                         isDemoSession = uiState.isDemoSession,
                                         modifier = contentModifier,
                                     )

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,15 +17,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.navigation.SchoolParentApp
+import com.example.parent.ui.state.AppScreen
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.theme.SchoolParentTheme
 import java.util.Locale
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val viewModel: ParentAppViewModel by viewModels()
 
@@ -56,6 +58,18 @@ class MainActivity : ComponentActivity() {
                     },
                 )
                 onDispose {}
+            }
+
+            val shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isLocked
+            DisposableEffect(shouldSecureWindow) {
+                if (shouldSecureWindow) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                onDispose {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             }
 
             LocalizedContextProvider(language = uiState.language) {

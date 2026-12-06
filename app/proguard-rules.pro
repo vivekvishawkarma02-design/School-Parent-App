@@ -1,7 +1,7 @@
 # School Parent R8 / ProGuard Rules (Targeted, no broad keeps)
 # Consumer ProGuard rules from Firebase, Credential Manager, AdMob, UMP, DataStore,
 # Compose, and Coroutines AARs are automatically merged by AGP.
-# Below are targeted rules for Play Console crash deobfuscation and runtime reflection hooks.
+# Below are targeted rules for Play Console & Firebase Crashlytics deobfuscation and runtime reflection hooks.
 
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

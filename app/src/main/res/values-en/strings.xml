@@ -234,4 +234,36 @@
     <string name="glance_dues_label">Dues</string>
     <string name="glance_next_event_label">Next</string>
     <string name="glance_no_event">No upcoming event</string>
+
+    <!-- App Lock & Privacy (P6) -->
+    <string name="privacy_security_section">Privacy &amp; Security</string>
+    <string name="app_lock_switch_title">App lock</string>
+    <string name="app_lock_switch_subtitle">Protect children\'s school info with fingerprint, face, or device screen lock</string>
+    <string name="app_lock_grace_label">Auto-lock delay</string>
+    <string name="app_lock_grace_immediate">Immediately</string>
+    <string name="app_lock_grace_30s">30 s</string>
+    <string name="app_lock_grace_2m">2 min</string>
+    <string name="app_lock_grace_5m">5 min</string>
+    <string name="app_lock_no_credential_message">Set up a device screen lock (PIN, pattern, or fingerprint) in phone Settings before turning App lock on.</string>
+    <string name="app_lock_enable_cancelled">Verification is required to turn App lock on.</string>
+    <string name="app_lock_prompt_title">Unlock School Parent</string>
+    <string name="app_lock_prompt_subtitle">Verify using your device screen lock or biometric</string>
+    <string name="app_lock_enable_prompt_title">Enable App lock</string>
+    <string name="app_lock_enable_prompt_subtitle">Authenticate once to turn on App lock on this phone</string>
+    <string name="app_lock_screen_title">App is locked</string>
+    <string name="app_lock_screen_subtitle">Unlock with your device biometric or screen lock to view your children\'s updates.</string>
+    <string name="app_lock_unlock_button">Unlock</string>
+    <string name="app_lock_device_credential_button">Unlock with phone PIN / pattern</string>
+    <string name="app_lock_sign_out_button">Sign out</string>
+    <string name="app_lock_cancelled_hint">Verification cancelled. Tap Unlock to try again.</string>
+    <string name="app_lock_lockout_hint">Too many attempts. Wait a moment before retrying or use your phone PIN.</string>
+    <string name="app_lock_hardware_hint">Biometric sensor is unavailable right now. You can unlock using your phone PIN or pattern.</string>
+    <string name="cd_app_lock_shield">App lock protection icon</string>
+    <string name="crash_reports_switch_title">Share crash reports</string>
+    <string name="crash_reports_switch_subtitle">Send anonymous stability diagnostics without names, emails, or student records</string>
+    <string name="crash_reports_disabled_toast">Crash reporting turned off</string>
+    <string name="dev_test_crash_button">Test crash (Debug)</string>
+    <string name="dev_test_crash_confirm_title">Trigger test crash?</string>
+    <string name="dev_test_crash_confirm_message">This will immediately crash the debug app to test crash handling.</string>
+    <string name="dev_test_crash_confirm_cta">Crash now</string>
 </resources>
