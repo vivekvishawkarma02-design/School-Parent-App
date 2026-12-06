@@ -245,6 +245,7 @@ fun AttendanceScreen(
                                                 text = data.displayMonth(isHindi),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier
                                                     .weight(1f)

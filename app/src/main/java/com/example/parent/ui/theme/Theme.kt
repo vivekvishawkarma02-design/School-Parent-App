@@ -4,6 +4,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -53,14 +54,14 @@ val LocalSemanticColors = staticCompositionLocalOf {
 val LocalGlassColors = staticCompositionLocalOf {
     GlassColors(
         isDark = false,
-        cardFill = Color.White.copy(alpha = 0.72f),
-        cardElevatedFill = Color.White.copy(alpha = 0.88f),
-        borderTop = Color.White.copy(alpha = 0.94f),
+        cardFill = Color.White.copy(alpha = 0.84f),
+        cardElevatedFill = Color.White.copy(alpha = 0.92f),
+        borderTop = Color(0xFF94A3B8).copy(alpha = 0.32f),
         borderBottom = Color(0xFF64748B).copy(alpha = 0.22f),
-        orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.28f),
-        orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.24f),
-        orbTertiary = Color(0xFFFBBF24).copy(alpha = 0.18f),
-        navBarFill = Color.White.copy(alpha = 0.84f),
+        orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
+        orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
+        orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
+        navBarFill = Color.White.copy(alpha = 0.88f),
         shimmerBase = Color(0xFFE2E8F0).copy(alpha = 0.75f),
         shimmerHighlight = Color.White.copy(alpha = 0.92f),
     )
@@ -79,13 +80,21 @@ private val LightColorScheme = lightColorScheme(
     onTertiary = OnAmberTertiaryLight,
     tertiaryContainer = AmberContainerLight,
     onTertiaryContainer = OnAmberContainerLight,
+    error = ErrorLight,
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
     onSurface = OnSurfaceLight,
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
     outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -101,13 +110,21 @@ private val DarkColorScheme = darkColorScheme(
     onTertiary = OnAmberTertiaryDark,
     tertiaryContainer = AmberContainerDark,
     onTertiaryContainer = OnAmberContainerDark,
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
     background = BackgroundDark,
     onBackground = OnBackgroundDark,
     surface = SurfaceDark,
     onSurface = OnSurfaceDark,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
     outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
 )
 
 private val GlassShapes = Shapes(
@@ -173,28 +190,28 @@ fun SchoolParentTheme(
     val glassColors = if (darkTheme) {
         GlassColors(
             isDark = true,
-            cardFill = Color(0xFF152038).copy(alpha = 0.72f),
-            cardElevatedFill = Color(0xFF1B2846).copy(alpha = 0.84f),
-            borderTop = Color.White.copy(alpha = 0.28f),
-            borderBottom = Color.White.copy(alpha = 0.08f),
-            orbPrimary = Color(0xFF2563EB).copy(alpha = 0.34f),
-            orbSecondary = Color(0xFF0D9488).copy(alpha = 0.28f),
-            orbTertiary = Color(0xFF7C3AED).copy(alpha = 0.24f),
-            navBarFill = Color(0xFF0E172B).copy(alpha = 0.88f),
-            shimmerBase = Color(0xFF1E293B).copy(alpha = 0.75f),
-            shimmerHighlight = Color(0xFF334155).copy(alpha = 0.85f),
+            cardFill = Color(0xFF16223B).copy(alpha = 0.86f),
+            cardElevatedFill = Color(0xFF1B2947).copy(alpha = 0.90f),
+            borderTop = Color.White.copy(alpha = 0.16f),
+            borderBottom = Color.White.copy(alpha = 0.10f),
+            orbPrimary = Color(0xFF2563EB).copy(alpha = 0.22f),
+            orbSecondary = Color(0xFF0D9488).copy(alpha = 0.18f),
+            orbTertiary = Color(0xFF7C3AED).copy(alpha = 0.16f),
+            navBarFill = Color(0xFF0E172B).copy(alpha = 0.92f),
+            shimmerBase = Color(0xFF1E293B).copy(alpha = 0.78f),
+            shimmerHighlight = Color(0xFF334155).copy(alpha = 0.86f),
         )
     } else {
         GlassColors(
             isDark = false,
-            cardFill = Color.White.copy(alpha = 0.72f),
-            cardElevatedFill = Color.White.copy(alpha = 0.88f),
+            cardFill = Color.White.copy(alpha = 0.84f),
+            cardElevatedFill = Color.White.copy(alpha = 0.92f),
             borderTop = Color.White.copy(alpha = 0.94f),
             borderBottom = Color(0xFF64748B).copy(alpha = 0.22f),
-            orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.28f),
-            orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.24f),
-            orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.20f),
-            navBarFill = Color.White.copy(alpha = 0.86f),
+            orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
+            orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
+            orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
+            navBarFill = Color.White.copy(alpha = 0.90f),
             shimmerBase = Color(0xFFDCE6F4).copy(alpha = 0.80f),
             shimmerHighlight = Color.White.copy(alpha = 0.95f),
         )
@@ -210,7 +227,11 @@ fun SchoolParentTheme(
             colorScheme = colorScheme,
             typography = schoolParentTypography(isHindi = isHindi),
             shapes = GlassShapes,
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides colorScheme.onBackground,
+                content = content,
+            )
+        }
     }
 }

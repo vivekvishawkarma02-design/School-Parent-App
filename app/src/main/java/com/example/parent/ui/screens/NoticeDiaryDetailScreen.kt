@@ -95,6 +95,7 @@ fun NoticeDiaryDetailScreen(
                         text = if (isHindi) item.titleHi else item.titleEn,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -131,6 +132,7 @@ fun NoticeDiaryDetailScreen(
                         text = if (isHindi) item.titleHi else item.titleEn,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(

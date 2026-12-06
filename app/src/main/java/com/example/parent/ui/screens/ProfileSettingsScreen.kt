@@ -144,6 +144,7 @@ fun ProfileSettingsScreen(
                                 text = user.displayName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.testTag("profile_user_name"),
                             )
                             Text(
@@ -166,6 +167,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.profile_children_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
         }
@@ -189,6 +191,7 @@ fun ProfileSettingsScreen(
                             text = summary.child.displayName(isHindi),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         if (summary.child.displaySchool(isHindi).isNotBlank()) {
                             Text(
@@ -234,6 +237,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.profile_preferences_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
         }
@@ -247,6 +251,7 @@ fun ProfileSettingsScreen(
                     text = stringResource(R.string.language_label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -279,6 +284,7 @@ fun ProfileSettingsScreen(
                     text = stringResource(R.string.theme_label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -337,6 +343,7 @@ fun ProfileSettingsScreen(
                                 text = stringResource(R.string.notifications_label),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = stringResource(R.string.notifications_coming_soon),
@@ -361,6 +368,7 @@ fun ProfileSettingsScreen(
                     text = stringResource(R.string.developer_section_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.semantics { heading() },
                 )
             }
@@ -385,6 +393,7 @@ fun ProfileSettingsScreen(
                             text = stringResource(R.string.developer_data_state_label),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -432,6 +441,7 @@ fun ProfileSettingsScreen(
                         text = stringResource(R.string.dev_consent_geography_label),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     FlowRow(
@@ -472,6 +482,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.about_section_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
         }
@@ -500,6 +511,7 @@ fun ProfileSettingsScreen(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = stringResource(
@@ -525,6 +537,7 @@ fun ProfileSettingsScreen(
                 text = stringResource(R.string.legal_section_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
         }

@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.example.parent.ads.AdsController
-import com.example.parent.ads.LiquidGlassAdBannerSlot
+import com.example.parent.ads.BannerAdLoadState
+import com.example.parent.ads.LocalBannerAdTestState
 import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthUser
 import com.example.parent.auth.SignInResult
@@ -311,8 +312,10 @@ class GlassFallbackAndClearanceTest {
         composeRule.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
             SchoolParentTheme(darkTheme = false, isHindi = false, reduceMotion = true) {
-                Box(modifier = Modifier.width(380.dp).fillMaxHeight()) {
-                    SchoolParentApp(uiState = state, viewModel = vm)
+                CompositionLocalProvider(LocalBannerAdTestState provides BannerAdLoadState.LOADED) {
+                    Box(modifier = Modifier.width(380.dp).fillMaxHeight()) {
+                        SchoolParentApp(uiState = state, viewModel = vm)
+                    }
                 }
             }
         }

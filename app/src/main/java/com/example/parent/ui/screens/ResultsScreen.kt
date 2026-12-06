@@ -181,6 +181,7 @@ fun ResultsScreen(
                                                         text = if (isHindi) exam.examNameHi else exam.examNameEn,
                                                         style = MaterialTheme.typography.titleMedium,
                                                         fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                     Text(
                                                         text = exam.termLabel,
@@ -230,6 +231,7 @@ fun ResultsScreen(
                                                     Text(
                                                         text = if (isHindi) subject.subjectHi else subject.subjectEn,
                                                         style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .padding(end = 8.dp),
@@ -242,6 +244,7 @@ fun ResultsScreen(
                                                         ),
                                                         style = MaterialTheme.typography.bodyMedium,
                                                         fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                 }
                                             }
@@ -306,6 +309,7 @@ fun ResultsScreen(
                             text = stringResource(R.string.results_detail_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 8.dp),
@@ -334,6 +338,7 @@ fun ResultsScreen(
                             Text(
                                 text = if (isHindi) subject.subjectHi else subject.subjectEn,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(end = 8.dp),
@@ -346,6 +351,7 @@ fun ResultsScreen(
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -361,6 +367,7 @@ fun ResultsScreen(
                     Text(
                         text = if (isHindi) examToShow.remarksHi else examToShow.remarksEn,
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(

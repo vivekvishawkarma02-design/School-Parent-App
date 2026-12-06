@@ -219,6 +219,7 @@ private fun DeletionRequestPlaceholderForm(
             text = stringResource(R.string.delete_reason_label),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -238,6 +239,7 @@ private fun DeletionRequestPlaceholderForm(
                 Text(
                     text = stringResource(reasonRes),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
             }

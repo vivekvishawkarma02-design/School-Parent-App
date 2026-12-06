@@ -263,7 +263,7 @@ fun AppTopHeader(
                 MaterialTheme.colorScheme.surfaceContainerHigh
             }
             val buttonBorder = if (supportsGlass) {
-                glass.borderTop
+                if (glass.isDark) glass.borderTop else glass.borderBottom
             } else {
                 MaterialTheme.colorScheme.outlineVariant
             }

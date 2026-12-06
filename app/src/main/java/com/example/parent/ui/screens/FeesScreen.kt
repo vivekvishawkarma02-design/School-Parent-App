@@ -152,6 +152,7 @@ fun FeesScreen(
                                 text = stringResource(R.string.fees_pay_at_school_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = stringResource(R.string.fees_pay_at_school_desc),
@@ -250,6 +251,7 @@ fun FeesScreen(
                                             text = stringResource(R.string.fees_due_items_title),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         data.dueItems.forEachIndexed { idx, due ->
@@ -270,6 +272,7 @@ fun FeesScreen(
                                                         text = due.label,
                                                         style = MaterialTheme.typography.bodyMedium,
                                                         fontWeight = FontWeight.Medium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                     if (due.dueDateLabel != "—") {
                                                         Text(
@@ -294,6 +297,7 @@ fun FeesScreen(
                                     text = stringResource(R.string.fees_history_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.semantics { heading() },
                                 )
 
@@ -324,6 +328,7 @@ fun FeesScreen(
                                                         text = if (isHindi) receipt.titleHi else receipt.titleEn,
                                                         style = MaterialTheme.typography.titleSmall,
                                                         fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                     Text(
                                                         text = stringResource(
@@ -399,6 +404,7 @@ fun FeesScreen(
                         text = stringResource(R.string.fees_receipt_detail_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 8.dp),

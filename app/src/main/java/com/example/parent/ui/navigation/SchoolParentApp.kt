@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -50,7 +51,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -271,6 +277,12 @@ private fun MainPortalShell(
             val showFloatingBottomBar = !useNavigationRail && subScreen is SubScreen.None && !isImeVisible
             val bottomBarClearance = if (showFloatingBottomBar) FLOATING_BOTTOM_BAR_CLEARANCE else 0.dp
             val isAdBannerVisible = uiState.bannerAdsEnabled && showBanner && uiState.isOnline && bannerAdUnitId.isNotBlank()
+            var loadedAdSlotHeight by remember { mutableStateOf(0.dp) }
+            LaunchedEffect(isAdBannerVisible) {
+                if (!isAdBannerVisible) {
+                    loadedAdSlotHeight = 0.dp
+                }
+            }
             val paneSafeInsets = rememberSafeDrawingWindowInsets(excludeStart = showRail)
             val railWindowInsets = rememberSafeDrawingWindowInsets().only(
                 WindowInsetsSides.Vertical + WindowInsetsSides.Start,
@@ -321,6 +333,7 @@ private fun MainPortalShell(
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         Scaffold(
                             containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onBackground,
                             contentWindowInsets = paneSafeInsets,
                             topBar = {
                                 if (subScreen is SubScreen.None) {
@@ -332,7 +345,7 @@ private fun MainPortalShell(
                                 }
                             },
                         ) { innerPadding ->
-                            val bannerReservedBottom = if (isAdBannerVisible) 62.dp else 0.dp
+                            val bannerReservedBottom = if (isAdBannerVisible) loadedAdSlotHeight else 0.dp
                             val bottomAndImeInsets = rememberNavigationAndCutoutBottomInsets(
                                 excludeStart = showRail,
                             )
@@ -347,7 +360,24 @@ private fun MainPortalShell(
                                         end = innerPadding.calculateEndPadding(layoutDirection),
                                         bottom = bannerReservedBottom,
                                     )
-                                    .windowInsetsPadding(bottomAndImeInsets),
+                                    .windowInsetsPadding(bottomAndImeInsets)
+                                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                    .drawWithContent {
+                                        drawContent()
+                                        val fadePx = 8.dp.toPx().coerceAtMost(size.height * 0.15f)
+                                        if (fadePx > 0f && size.height > fadePx) {
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    colorStops = arrayOf(
+                                                        0f to Color.Transparent,
+                                                        (fadePx / size.height) to Color.Black,
+                                                        1f to Color.Black,
+                                                    ),
+                                                ),
+                                                blendMode = BlendMode.DstIn,
+                                            )
+                                        }
+                                    },
                                 contentAlignment = Alignment.TopCenter,
                             ) {
                                 CompositionLocalProvider(
@@ -519,6 +549,7 @@ private fun MainPortalShell(
                                 refreshTick = uiState.bannerRefreshTick,
                                 adsEnabled = uiState.bannerAdsEnabled && showBanner,
                                 isOnline = uiState.isOnline,
+                                onSlotHeightChanged = { loadedAdSlotHeight = it },
                             )
                         }
 

@@ -187,7 +187,7 @@ fun NoticesAndDiaryScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .testTag("notice_card_${notice.id}"),
-                                                elevated = notice.isImportant,
+                                                elevated = false,
                                                 cornerRadius = 22.dp,
                                                 onClick = { onOpenNoticeDetail(notice) },
                                             ) {
@@ -234,6 +234,7 @@ fun NoticesAndDiaryScreen(
                                                     text = if (isHindi) notice.titleHi else notice.titleEn,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                 )
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
@@ -344,6 +345,7 @@ fun NoticesAndDiaryScreen(
                                                     text = if (isHindi) entry.titleHi else entry.titleEn,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                 )
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(

@@ -155,6 +155,29 @@ class LocalizationAndArchitectureTest {
         )
     }
 
+    @Test
+    fun `architecture rule screens contain no hardcoded Black White or hex colors and glass provides LocalContentColor`() {
+        val mainJavaDir = locateMainSourceDir()
+        val screensDir = File(mainJavaDir, "com/example/parent/ui/screens")
+        val screenFiles = screensDir.listFiles { f -> f.isFile && f.extension == "kt" }?.toList().orEmpty()
+        assertTrue("Expected screen Kotlin files in $screensDir", screenFiles.isNotEmpty())
+
+        val hardcodedColorRegex = Regex("""\bColor\.(Black|White)\b|\bColor\s*\(\s*0x[0-9A-Fa-f]+""")
+        screenFiles.forEach { file ->
+            val text = file.readText()
+            assertTrue(
+                "${file.name} must use MaterialTheme colorScheme roles instead of hard-coded Color.Black/Color.White/Color(0x...)",
+                !hardcodedColorRegex.containsMatchIn(text),
+            )
+        }
+
+        val liquidGlass = File(mainJavaDir, "com/example/parent/ui/theme/LiquidGlass.kt").readText()
+        assertTrue(
+            "LiquidGlass.kt must provide LocalContentColor inside LiquidGlassCard",
+            liquidGlass.contains("LocalContentColor provides"),
+        )
+    }
+
     private fun locateMainSourceDir(): File {
         val candidates = listOf(
             File("src/main/java"),

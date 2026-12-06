@@ -422,6 +422,7 @@ private fun LinkChildEmptyCard() {
                 text = stringResource(R.string.link_child_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
             Text(

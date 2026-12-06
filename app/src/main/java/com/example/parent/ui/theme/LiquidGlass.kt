@@ -40,11 +40,14 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,6 +70,41 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import kotlinx.coroutines.delay
+
+@Immutable
+data class GlassCardSurfaceColors(
+    val fillColor: Color,
+    val borderColor: Color,
+    val contentColor: Color,
+)
+
+@Composable
+fun resolveLiquidGlassCardSurfaceColors(elevated: Boolean): GlassCardSurfaceColors {
+    val glass = LocalGlassColors.current
+    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
+    val fallbackFill = if (elevated) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val fallbackBorder = MaterialTheme.colorScheme.outlineVariant
+
+    val fillColor = if (supportsGlass) {
+        if (elevated) glass.cardElevatedFill else glass.cardFill
+    } else {
+        fallbackFill
+    }
+    val borderColor = if (supportsGlass) {
+        if (glass.isDark) glass.borderTop else glass.borderBottom
+    } else {
+        fallbackBorder
+    }
+    return GlassCardSurfaceColors(
+        fillColor = fillColor,
+        borderColor = borderColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+}
 
 /**
  * Ambient liquid glass backdrop with soft multi-orb radial gradients on capable devices,
@@ -118,14 +155,18 @@ fun LiquidGlassBackground(
                 )
             }
         }
-        content()
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+        ) {
+            content()
+        }
     }
 }
 
 /**
- * Apple-inspired translucent frosted card with specular border gradient,
- * layered elevation shadow, and spring press-scale interaction (respects reduce motion
- * and GlassCapability solid opaque fallback).
+ * Clean frosted card with smooth uniform tint, crisp 1dp hairline border,
+ * explicit [LocalContentColor] for guaranteed text contrast, and spring press-scale interaction
+ * (respects reduce motion and GlassCapability solid opaque fallback).
  */
 @Composable
 fun LiquidGlassCard(
@@ -136,56 +177,17 @@ fun LiquidGlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val glass = LocalGlassColors.current
-    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
     val reduceMotion = LocalReduceMotion.current
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val cardColors = resolveLiquidGlassCardSurfaceColors(elevated = elevated)
 
     val scale by animateFloatAsState(
         targetValue = if (!reduceMotion && onClick != null && isPressed) 0.982f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "glass_card_press_scale",
     )
-
-    val fallbackFill = if (elevated) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-    val fallbackBorder = MaterialTheme.colorScheme.outlineVariant
-
-    val fillBrush = if (supportsGlass) {
-        Brush.verticalGradient(
-            colors = if (elevated) {
-                listOf(glass.cardElevatedFill, glass.cardFill)
-            } else {
-                listOf(glass.cardFill, glass.cardFill.copy(alpha = glass.cardFill.alpha * 0.90f))
-            },
-        )
-    } else {
-        Brush.verticalGradient(colors = listOf(fallbackFill, fallbackFill))
-    }
-
-    val borderBrush = if (supportsGlass) {
-        Brush.verticalGradient(
-            colors = listOf(glass.borderTop, glass.borderBottom),
-        )
-    } else {
-        Brush.verticalGradient(colors = listOf(fallbackBorder, fallbackBorder))
-    }
-
-    val shadowModifier = if (supportsGlass && elevated) {
-        Modifier.shadow(
-            elevation = if (glass.isDark) 10.dp else 8.dp,
-            shape = shape,
-            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-        )
-    } else {
-        Modifier
-    }
 
     val clickModifier = if (onClick != null) {
         Modifier
@@ -205,14 +207,17 @@ fun LiquidGlassCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .then(shadowModifier)
             .clip(shape)
-            .background(brush = fillBrush, shape = shape)
-            .border(width = 1.dp, brush = borderBrush, shape = shape)
+            .background(color = cardColors.fillColor, shape = shape)
+            .border(width = 1.dp, color = cardColors.borderColor, shape = shape)
             .then(clickModifier)
             .padding(contentPadding),
     ) {
-        Column(content = content)
+        CompositionLocalProvider(
+            LocalContentColor provides cardColors.contentColor,
+        ) {
+            Column(content = content)
+        }
     }
 }
 
