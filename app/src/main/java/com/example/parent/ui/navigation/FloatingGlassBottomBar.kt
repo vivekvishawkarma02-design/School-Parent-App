@@ -27,11 +27,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +68,7 @@ import com.example.parent.R
 import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.rememberNavigationAndCutoutBottomInsets
 
 val FLOATING_BOTTOM_BAR_CLEARANCE = 84.dp
 
@@ -163,7 +164,7 @@ fun FloatingGlassBottomBar(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
+                .windowInsetsPadding(rememberNavigationAndCutoutBottomInsets()),
         ) {
             val geometry = FloatingBottomBarMetrics.compute(
                 availableWidth = maxWidth,

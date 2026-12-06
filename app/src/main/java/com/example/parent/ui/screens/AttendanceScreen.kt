@@ -55,7 +55,7 @@ import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
-import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
@@ -64,6 +64,8 @@ import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -96,6 +98,8 @@ fun AttendanceScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("attendance_pull_refresh"),
     ) {
         LazyColumn(
@@ -111,24 +115,16 @@ fun AttendanceScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.attendance_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                            .semantics { heading() },
-                    )
-                    if (isDemoSession) {
-                        DemoBadge()
-                    }
-                }
+                AppTopHeader(
+                    title = stringResource(R.string.attendance_title),
+                    titleStyle = MaterialTheme.typography.headlineSmall,
+                    showDemoBadge = isDemoSession,
+                    applySystemTopInsets = true,
+                    headerTestTag = "attendance_section_header",
+                    horizontalPadding = 0.dp,
+                    topSpacingAfterInset = 0.dp,
+                    bottomSpacing = 0.dp,
+                )
             }
 
             item {

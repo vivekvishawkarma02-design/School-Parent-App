@@ -91,6 +91,70 @@ class LocalizationAndArchitectureTest {
         }
     }
 
+    @Test
+    fun `architecture rule screens do not hardcode status-bar top padding and reuse shared header or insets`() {
+        val mainJavaDir = locateMainSourceDir()
+        val screensDir = File(mainJavaDir, "com/example/parent/ui/screens")
+        assertTrue("Screens directory not found: $screensDir", screensDir.exists())
+
+        val magicStatusBarPadding = Regex(
+            """\.padding\([^)]*\btop\s*=\s*(2[4-9]|[3-9][0-9])\.dp""",
+        )
+        val screenFiles = screensDir.listFiles { f -> f.isFile && f.extension == "kt" }?.toList().orEmpty()
+        assertTrue("Expected screen Kotlin files in $screensDir", screenFiles.isNotEmpty())
+
+        screenFiles.forEach { file ->
+            val text = file.readText()
+            assertTrue(
+                "${file.name} must not hardcode large top padding (>= 24.dp) to fake status bar height; use WindowInsets",
+                !magicStatusBarPadding.containsMatchIn(text),
+            )
+            assertTrue(
+                "${file.name} must not import hardcoded StatusBarHeight helpers",
+                !text.contains("statusBarHeight", ignoreCase = true),
+            )
+        }
+
+        val headerRequiredScreens = listOf(
+            "HomeScreen.kt",
+            "AttendanceScreen.kt",
+            "FeesScreen.kt",
+            "ResultsScreen.kt",
+            "NoticesAndDiaryScreen.kt",
+            "ProfileSettingsScreen.kt",
+            "NoticeDiaryDetailScreen.kt",
+            "LegalAndDeletionScreens.kt",
+        )
+        headerRequiredScreens.forEach { name ->
+            val file = File(screensDir, name)
+            assertTrue("Missing screen file $name", file.exists())
+            assertTrue(
+                "$name must reuse shared AppTopHeader composable",
+                file.readText().contains("AppTopHeader("),
+            )
+        }
+
+        val splashAndSignIn = File(screensDir, "SplashAndSignInScreen.kt").readText()
+        assertTrue(
+            "SplashAndSignInScreen must use safeDrawing WindowInsets (including displayCutout)",
+            splashAndSignIn.contains("rememberSafeDrawingWindowInsets"),
+        )
+
+        val mainActivity = File(mainJavaDir, "com/example/parent/MainActivity.kt").readText()
+        assertTrue(
+            "MainActivity must configure SystemBarStyle.light and SystemBarStyle.dark dynamically",
+            mainActivity.contains("SystemBarStyle.light") &&
+                mainActivity.contains("SystemBarStyle.dark") &&
+                mainActivity.contains("DisposableEffect(darkTheme)"),
+        )
+
+        val offlineDialog = File(screensDir, "OfflineBlockingDialog.kt").readText()
+        assertTrue(
+            "OfflineBlockingDialog must keep decorFitsSystemWindows = true",
+            offlineDialog.contains("decorFitsSystemWindows = true"),
+        )
+    }
+
     private fun locateMainSourceDir(): File {
         val candidates = listOf(
             File("src/main/java"),

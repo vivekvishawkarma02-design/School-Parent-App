@@ -50,6 +50,7 @@ import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
@@ -58,6 +59,8 @@ import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,6 +91,8 @@ fun NoticesAndDiaryScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("notices_pull_refresh"),
     ) {
         LazyColumn(
@@ -103,24 +108,16 @@ fun NoticesAndDiaryScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.notices_diary_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                            .semantics { heading() },
-                    )
-                    if (isDemoSession) {
-                        DemoBadge()
-                    }
-                }
+                AppTopHeader(
+                    title = stringResource(R.string.notices_diary_title),
+                    titleStyle = MaterialTheme.typography.headlineSmall,
+                    showDemoBadge = isDemoSession,
+                    applySystemTopInsets = true,
+                    headerTestTag = "notices_section_header",
+                    horizontalPadding = 0.dp,
+                    topSpacingAfterInset = 0.dp,
+                    bottomSpacing = 0.dp,
+                )
             }
 
             item {

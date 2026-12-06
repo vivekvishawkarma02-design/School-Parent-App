@@ -9,15 +9,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +50,7 @@ import com.example.parent.ui.state.SignInMessageType
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
 @Composable
 fun SplashScreen() {
@@ -55,15 +58,15 @@ fun SplashScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .windowInsetsPadding(rememberSafeDrawingWindowInsets())
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
             LiquidGlassCard(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .testTag("splash_card"),
                 elevated = true,
                 cornerRadius = 32.dp,
                 contentPadding = PaddingValues(28.dp),
@@ -117,8 +120,7 @@ fun SignInScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .windowInsetsPadding(rememberSafeDrawingWindowInsets().union(WindowInsets.ime)),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -131,7 +133,9 @@ fun SignInScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("sign_in_hero_card"),
                     elevated = true,
                     cornerRadius = 28.dp,
                     contentPadding = PaddingValues(16.dp),

@@ -70,6 +70,7 @@ import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
@@ -79,6 +80,8 @@ import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -114,6 +117,8 @@ fun HomeScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("home_pull_refresh"),
     ) {
         LazyColumn(
@@ -129,44 +134,26 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
+                val childClassText = activeHeaderChild?.let {
+                    stringResource(
+                        R.string.home_child_class_format,
+                        it.child.displayName(isHindi),
+                        "${it.child.className}-${it.child.section}",
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_greeting),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.semantics { heading() },
-                            )
-                            if (activeHeaderChild != null) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.home_child_class_format,
-                                        activeHeaderChild.child.displayName(isHindi),
-                                        "${activeHeaderChild.child.className}-${activeHeaderChild.child.section}",
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.testTag("home_header_child_class"),
-                                )
-                            }
-                        }
-                        if (isDemoSession) {
-                            DemoBadge()
-                        }
-                    }
+                    AppTopHeader(
+                        title = stringResource(R.string.home_greeting),
+                        subtitle = childClassText,
+                        titleStyle = MaterialTheme.typography.headlineSmall,
+                        subtitleTestTag = "home_header_child_class",
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "home_section_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
+                    )
                     if (isDemoSession) {
                         Text(
                             text = stringResource(R.string.demo_mode_banner),

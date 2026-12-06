@@ -3,7 +3,6 @@ package com.example.parent.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,16 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -30,8 +24,11 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
-import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 sealed interface DetailPayload {
     data class Notice(val item: NoticeItem) : DetailPayload
@@ -47,42 +44,29 @@ fun NoticeDiaryDetailScreen(
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp + bottomClearance),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.testTag("detail_back_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.detail_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            if (isDemoSession) {
-                DemoBadge()
-            }
-        }
+        AppTopHeader(
+            title = stringResource(R.string.detail_title),
+            titleStyle = MaterialTheme.typography.titleLarge,
+            onBackClick = onBack,
+            backButtonTestTag = "detail_back_button",
+            showDemoBadge = isDemoSession,
+            applySystemTopInsets = true,
+            headerTestTag = "detail_header",
+            horizontalPadding = 0.dp,
+            topSpacingAfterInset = 0.dp,
+            bottomSpacing = 0.dp,
+        )
 
         LiquidGlassCard(
             modifier = Modifier

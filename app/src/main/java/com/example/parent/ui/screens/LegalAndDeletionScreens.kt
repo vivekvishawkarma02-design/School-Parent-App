@@ -41,8 +41,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
-import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 enum class InfoPlaceholderType {
     DELETE_ACCOUNT,
@@ -67,41 +69,24 @@ fun InfoPlaceholderScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("placeholder_back_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                    )
-                }
-                Text(
-                    text = stringResource(titleRes),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-            DemoBadge()
-        }
+        AppTopHeader(
+            title = stringResource(titleRes),
+            titleStyle = MaterialTheme.typography.titleLarge,
+            onBackClick = onBack,
+            backButtonTestTag = "placeholder_back_button",
+            showDemoBadge = true,
+            applySystemTopInsets = true,
+            headerTestTag = "placeholder_header",
+            horizontalPadding = 0.dp,
+            topSpacingAfterInset = 0.dp,
+            bottomSpacing = 0.dp,
+        )
 
         if (type == InfoPlaceholderType.DELETE_ACCOUNT) {
             DeletionRequestPlaceholderForm(onBack = onBack)

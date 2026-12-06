@@ -13,17 +13,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -35,10 +36,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -52,14 +50,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,9 +84,15 @@ import com.example.parent.ui.state.AppScreen
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ParentUiState
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassBackground
+import com.example.parent.ui.theme.LocalBottomInsetsConsumed
 import com.example.parent.ui.theme.LocalGlassColors
+import com.example.parent.ui.theme.LocalHorizontalInsetsConsumed
 import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.LocalTopInsetsConsumed
+import com.example.parent.ui.theme.rememberNavigationAndCutoutBottomInsets
+import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
 private sealed interface SubScreen {
     data object None : SubScreen
@@ -265,16 +267,24 @@ private fun MainPortalShell(
     LiquidGlassBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
+            val showRail = useNavigationRail && subScreen is SubScreen.None
             val showFloatingBottomBar = !useNavigationRail && subScreen is SubScreen.None && !isImeVisible
             val bottomBarClearance = if (showFloatingBottomBar) FLOATING_BOTTOM_BAR_CLEARANCE else 0.dp
             val isAdBannerVisible = uiState.bannerAdsEnabled && showBanner && uiState.isOnline && bannerAdUnitId.isNotBlank()
+            val paneSafeInsets = rememberSafeDrawingWindowInsets(excludeStart = showRail)
+            val railWindowInsets = rememberSafeDrawingWindowInsets().only(
+                WindowInsetsSides.Vertical + WindowInsetsSides.Start,
+            )
 
             CompositionLocalProvider(LocalFloatingBottomBarClearance provides bottomBarClearance) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    if (useNavigationRail && subScreen is SubScreen.None) {
+                    if (showRail) {
                         NavigationRail(
                             containerColor = glass.navBarFill,
-                            modifier = Modifier.fillMaxHeight(),
+                            windowInsets = railWindowInsets,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .testTag("main_navigation_rail"),
                         ) {
                             navItems.forEach { item ->
                                 val selected = uiState.currentTab == item.tab
@@ -311,17 +321,23 @@ private fun MainPortalShell(
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         Scaffold(
                             containerColor = Color.Transparent,
-                            contentWindowInsets = WindowInsets.safeDrawing,
+                            contentWindowInsets = paneSafeInsets,
                             topBar = {
                                 if (subScreen is SubScreen.None) {
                                     MainTopBar(
                                         activeChildName = uiState.selectedChild?.child?.displayName(isHindi),
                                         onOpenProfile = onOpenProfile,
+                                        excludeStartInset = showRail,
                                     )
                                 }
                             },
                         ) { innerPadding ->
                             val bannerReservedBottom = if (isAdBannerVisible) 62.dp else 0.dp
+                            val bottomAndImeInsets = rememberNavigationAndCutoutBottomInsets(
+                                excludeStart = showRail,
+                            )
+                                .union(WindowInsets.ime)
+                                .only(WindowInsetsSides.Bottom)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -331,12 +347,17 @@ private fun MainPortalShell(
                                         end = innerPadding.calculateEndPadding(layoutDirection),
                                         bottom = bannerReservedBottom,
                                     )
-                                    .navigationBarsPadding(),
+                                    .windowInsetsPadding(bottomAndImeInsets),
                                 contentAlignment = Alignment.TopCenter,
                             ) {
-                                val contentModifier = Modifier
-                                    .widthIn(max = 680.dp)
-                                    .fillMaxSize()
+                                CompositionLocalProvider(
+                                    LocalTopInsetsConsumed provides true,
+                                    LocalHorizontalInsetsConsumed provides true,
+                                    LocalBottomInsetsConsumed provides true,
+                                ) {
+                                    val contentModifier = Modifier
+                                        .widthIn(max = 680.dp)
+                                        .fillMaxSize()
 
                                 when (subScreen) {
                                     is SubScreen.Detail -> NoticeDiaryDetailScreen(
@@ -479,15 +500,19 @@ private fun MainPortalShell(
                                         }
                                     }
                                 }
+                                }
                             }
                         }
 
                         // Ad banner sits cleanly above the floating pill via LocalFloatingBottomBarClearance
+                        val overlayBottomInsets = rememberNavigationAndCutoutBottomInsets(
+                            excludeStart = showRail,
+                        )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .navigationBarsPadding(),
+                                .windowInsetsPadding(overlayBottomInsets),
                         ) {
                             LiquidGlassAdBannerSlot(
                                 adUnitId = bannerAdUnitId,
@@ -533,49 +558,23 @@ private fun MainPortalShell(
 private fun MainTopBar(
     activeChildName: String?,
     onOpenProfile: () -> Unit,
+    excludeStartInset: Boolean = false,
 ) {
-    val glass = LocalGlassColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!activeChildName.isNullOrBlank()) {
-                Text(
-                    text = activeChildName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        IconButton(
-            onClick = onOpenProfile,
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(glass.cardElevatedFill)
-                .testTag("profile_settings_button"),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Settings,
-                contentDescription = stringResource(R.string.cd_open_profile),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
+    AppTopHeader(
+        title = stringResource(R.string.app_name),
+        subtitle = activeChildName,
+        isHeading = false,
+        onSettingsClick = onOpenProfile,
+        settingsButtonTestTag = "profile_settings_button",
+        titleTestTag = "main_top_bar_title",
+        subtitleTestTag = "main_top_bar_child_name",
+        applySystemTopInsets = true,
+        excludeStartInset = excludeStartInset,
+        headerTestTag = "main_top_bar",
+        horizontalPadding = 16.dp,
+        topSpacingAfterInset = 8.dp,
+        bottomSpacing = 8.dp,
+    )
 }
 
 private data class NavItemSpec(

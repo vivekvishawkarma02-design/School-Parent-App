@@ -45,11 +45,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.ExamResult
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
@@ -59,6 +61,8 @@ import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -86,6 +90,8 @@ fun ResultsScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("results_pull_refresh"),
     ) {
         LazyColumn(
@@ -101,24 +107,16 @@ fun ResultsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.results_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                            .semantics { heading() },
-                    )
-                    if (isDemoSession) {
-                        DemoBadge()
-                    }
-                }
+                AppTopHeader(
+                    title = stringResource(R.string.results_title),
+                    titleStyle = MaterialTheme.typography.headlineSmall,
+                    showDemoBadge = isDemoSession,
+                    applySystemTopInsets = true,
+                    headerTestTag = "results_section_header",
+                    horizontalPadding = 0.dp,
+                    topSpacingAfterInset = 0.dp,
+                    bottomSpacing = 0.dp,
+                )
             }
 
             item {
@@ -285,6 +283,7 @@ fun ResultsScreen(
                 selectedResult = null
                 onResultDetailClosed()
             },
+            properties = DialogProperties(decorFitsSystemWindows = true),
         ) {
             LiquidGlassCard(
                 modifier = Modifier

@@ -23,9 +23,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -66,6 +66,8 @@ import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
+import com.example.parent.ui.theme.rememberStatusAndCutoutTopInsets
 
 /**
  * Renders the top non-blocking feedback banner, centered loading card, and centered confirm dialog.
@@ -93,7 +95,7 @@ fun AppFeedbackHost(
             exit = if (reduceMotion) ExitTransition.None else fadeOut() + slideOutVertically { -it },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
+                .windowInsetsPadding(rememberStatusAndCutoutTopInsets())
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
@@ -180,6 +182,7 @@ fun AppFeedbackHost(
                         indication = null,
                         onClick = controller::dismissConfirm,
                     )
+                    .windowInsetsPadding(rememberSafeDrawingWindowInsets())
                     .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -263,6 +266,7 @@ fun AppFeedbackHost(
                             }
                         }
                     }
+                    .windowInsetsPadding(rememberSafeDrawingWindowInsets())
                     .padding(24.dp)
                     .testTag("feedback_loading_overlay"),
                 contentAlignment = Alignment.Center,

@@ -59,8 +59,11 @@ import com.example.parent.model.ChildSummary
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
+import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,6 +96,8 @@ fun ProfileSettingsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("profile_settings_list"),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -103,39 +108,18 @@ fun ProfileSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("profile_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.profile_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                if (isDemoSession) {
-                    DemoBadge()
-                }
-            }
+            AppTopHeader(
+                title = stringResource(R.string.profile_title),
+                titleStyle = MaterialTheme.typography.titleLarge,
+                onBackClick = onBack,
+                backButtonTestTag = "profile_back_button",
+                showDemoBadge = isDemoSession,
+                applySystemTopInsets = true,
+                headerTestTag = "profile_header",
+                horizontalPadding = 0.dp,
+                topSpacingAfterInset = 0.dp,
+                bottomSpacing = 0.dp,
+            )
         }
 
         if (user != null) {
