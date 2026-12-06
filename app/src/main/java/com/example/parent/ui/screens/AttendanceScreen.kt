@@ -53,6 +53,7 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -88,6 +89,7 @@ fun AttendanceScreen(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -97,8 +99,15 @@ fun AttendanceScreen(
             .testTag("attendance_pull_refresh"),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("attendance_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp + bottomClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

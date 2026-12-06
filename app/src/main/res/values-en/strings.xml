@@ -218,4 +218,20 @@
     <string name="fees_due_items_title">Pending Fee Breakdown</string>
     <string name="fees_for_months_format">Period: %1$s</string>
     <string name="child_admission_format">Adm. No.: %1$s</string>
+
+    <!-- Feedback System & Floating Bar Polish -->
+    <string name="feedback_refreshed">Updated</string>
+    <string name="feedback_loading_default">Loading…</string>
+    <string name="feedback_taking_longer">Taking longer than usual…</string>
+    <string name="feedback_generic_error">Something went wrong. Please try again.</string>
+    <string name="feedback_sign_out_title">Sign out?</string>
+    <string name="feedback_sign_out_message">Do you want to sign out of your parent account?</string>
+    <string name="cancel_label">Cancel</string>
+    <string name="tab_position_state">%1$d of %2$d</string>
+    <string name="home_today_glance_title">Today at a Glance</string>
+    <string name="home_child_class_format">%1$s • Class %2$s</string>
+    <string name="glance_attendance_label">Attendance</string>
+    <string name="glance_dues_label">Dues</string>
+    <string name="glance_next_event_label">Next</string>
+    <string name="glance_no_event">No upcoming event</string>
 </resources>

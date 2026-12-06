@@ -137,10 +137,14 @@ fun SchoolParentTheme(
     isHindi: Boolean = true,
     dynamicColor: Boolean = false,
     reduceMotion: Boolean? = null,
+    glassCapability: GlassCapability? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val resolvedReduceMotion = reduceMotion ?: rememberSystemReduceMotion()
+    val resolvedGlassCapability = glassCapability ?: remember(context) {
+        GlassCapabilityResolver.detect(context)
+    }
 
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -200,6 +204,7 @@ fun SchoolParentTheme(
         LocalGlassColors provides glassColors,
         LocalSemanticColors provides semanticColors,
         LocalReduceMotion provides resolvedReduceMotion,
+        LocalGlassCapability provides resolvedGlassCapability,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

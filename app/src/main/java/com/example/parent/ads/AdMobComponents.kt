@@ -26,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.parent.R
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
+import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -109,7 +111,7 @@ class AdMobInterstitialHost(
 }
 
 /**
- * Dedicated bottom banner slot so ads never overlap interactive buttons or text.
+ * Dedicated bottom banner slot so ads never overlap interactive buttons, text, or the floating pill bar.
  * Refuses to allocate or load an AdView until consent & remote switches allow ads.
  */
 @Composable
@@ -125,57 +127,75 @@ fun LiquidGlassAdBannerSlot(
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val glass = LocalGlassColors.current
+    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
+    val barClearance = LocalFloatingBottomBarClearance.current
     val shape = RoundedCornerShape(16.dp)
+    val bannerFill = if (supportsGlass) {
+        glass.cardFill
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val bannerBorder = if (supportsGlass) {
+        glass.borderTop
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(shape)
-            .background(glass.cardFill)
-            .border(1.dp, glass.borderTop, shape)
-            .height(54.dp)
-            .testTag("ad_banner_container"),
-        contentAlignment = Alignment.Center,
+            .padding(bottom = barClearance),
     ) {
-        if (isPreview) {
-            Text(
-                text = stringResource(R.string.ad_banner_label),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            val adView = remember(adUnitId) {
-                configureGlobalAdRequestConfiguration()
-                AdView(context).apply {
-                    setAdSize(AdSize.BANNER)
-                    this.adUnitId = adUnitId
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                    )
-                }
-            }
-
-            LaunchedEffect(refreshTick, isOnline, adsEnabled) {
-                if (isOnline && adsEnabled) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .clip(shape)
+                .background(bannerFill)
+                .border(1.dp, bannerBorder, shape)
+                .height(54.dp)
+                .testTag("ad_banner_container"),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isPreview) {
+                Text(
+                    text = stringResource(R.string.ad_banner_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val adView = remember(adUnitId) {
                     configureGlobalAdRequestConfiguration()
-                    runCatching {
-                        adView.loadAd(AdRequest.Builder().build())
+                    AdView(context).apply {
+                        setAdSize(AdSize.BANNER)
+                        this.adUnitId = adUnitId
+                        layoutParams = FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                        )
                     }
                 }
-            }
 
-            DisposableEffect(adView) {
-                onDispose {
-                    runCatching { adView.destroy() }
+                LaunchedEffect(refreshTick, isOnline, adsEnabled) {
+                    if (isOnline && adsEnabled) {
+                        configureGlobalAdRequestConfiguration()
+                        runCatching {
+                            adView.loadAd(AdRequest.Builder().build())
+                        }
+                    }
                 }
-            }
 
-            AndroidView(
-                factory = { adView },
-                modifier = Modifier.fillMaxWidth(),
-            )
+                DisposableEffect(adView) {
+                    onDispose {
+                        runCatching { adView.destroy() }
+                    }
+                }
+
+                AndroidView(
+                    factory = { adView },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

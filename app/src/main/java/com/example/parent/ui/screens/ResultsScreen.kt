@@ -48,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.ExamResult
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -78,6 +79,7 @@ fun ResultsScreen(
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -87,8 +89,15 @@ fun ResultsScreen(
             .testTag("results_pull_refresh"),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("results_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp + bottomClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

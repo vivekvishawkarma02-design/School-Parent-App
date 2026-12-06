@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Event
@@ -67,6 +68,7 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -102,6 +104,10 @@ fun HomeScreen(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
+    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val activeHeaderChild = (childrenState as? ScreenDataState.Content)?.data?.getOrNull(
+        selectedChildIndex.coerceIn(0, (children.size - 1).coerceAtLeast(0)),
+    ) ?: children.getOrNull(selectedChildIndex)
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -111,8 +117,15 @@ fun HomeScreen(
             .testTag("home_pull_refresh"),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("home_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp + bottomClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
@@ -122,16 +135,34 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(R.string.home_greeting),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 8.dp)
-                                .semantics { heading() },
-                        )
+                                .padding(end = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_greeting),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            if (activeHeaderChild != null) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.home_child_class_format,
+                                        activeHeaderChild.child.displayName(isHindi),
+                                        "${activeHeaderChild.child.className}-${activeHeaderChild.child.section}",
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("home_header_child_class"),
+                                )
+                            }
+                        }
                         if (isDemoSession) {
                             DemoBadge()
                         }
@@ -257,6 +288,14 @@ fun HomeScreen(
                                         )
                                     }
 
+                                    StaggeredGlassEntrance(index = 0) {
+                                        TodayAtAGlanceCard(
+                                            summary = activeSummary,
+                                            isHindi = isHindi,
+                                            presentColor = semantics.present,
+                                        )
+                                    }
+
                                     val attendance = activeSummary.attendanceSummary
                                     val (todayText, attendanceAccent) = when (attendance.todayStatus) {
                                         AttendanceStatus.PRESENT ->
@@ -270,7 +309,7 @@ fun HomeScreen(
                                         AttendanceStatus.NO_DATA ->
                                             stringResource(R.string.status_no_data) to semantics.holiday
                                     }
-                                    StaggeredGlassEntrance(index = 0) {
+                                    StaggeredGlassEntrance(index = 1) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_today_attendance),
                                             headline = todayText,
@@ -297,7 +336,7 @@ fun HomeScreen(
                                     } else {
                                         stringResource(R.string.tap_to_view)
                                     }
-                                    StaggeredGlassEntrance(index = 1) {
+                                    StaggeredGlassEntrance(index = 2) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_pending_fees),
                                             headline = feeHeadline,
@@ -315,7 +354,7 @@ fun HomeScreen(
                                     }
 
                                     val latestNotice = activeSummary.latestNotices.firstOrNull()
-                                    StaggeredGlassEntrance(index = 2) {
+                                    StaggeredGlassEntrance(index = 3) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_latest_notice),
                                             headline = if (latestNotice != null) {
@@ -334,7 +373,7 @@ fun HomeScreen(
 
                                     val event = activeSummary.upcomingEvent
                                     if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
-                                        StaggeredGlassEntrance(index = 3) {
+                                        StaggeredGlassEntrance(index = 4) {
                                             SummaryGlassCard(
                                                 title = stringResource(R.string.card_upcoming_event),
                                                 headline = if (isHindi) event.titleHi else event.titleEn,
@@ -647,6 +686,119 @@ private fun SummaryGlassCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TodayAtAGlanceCard(
+    summary: ChildSummary,
+    isHindi: Boolean,
+    presentColor: Color,
+) {
+    val event = summary.upcomingEvent
+    val eventText = if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
+        event.dateLabel.ifBlank { if (isHindi) event.titleHi else event.titleEn }
+    } else {
+        stringResource(R.string.glance_no_event)
+    }
+    val duesText = if (summary.feesSummary.pendingAmountInr > 0) {
+        "₹${summary.feesSummary.pendingAmountInr}"
+    } else {
+        "₹0"
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_today_glance_card"),
+        elevated = true,
+        cornerRadius = 24.dp,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.home_today_glance_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GlanceMetricTile(
+                label = stringResource(R.string.glance_attendance_label),
+                value = "${summary.attendanceSummary.percentage}%",
+                valueColor = presentColor,
+                modifier = Modifier.weight(1f),
+            )
+            GlanceMetricTile(
+                label = stringResource(R.string.glance_dues_label),
+                value = duesText,
+                valueColor = if (summary.feesSummary.pendingAmountInr > 0) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    presentColor
+                },
+                modifier = Modifier.weight(1f),
+            )
+            GlanceMetricTile(
+                label = stringResource(R.string.glance_next_event_label),
+                value = eventText,
+                valueColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GlanceMetricTile(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

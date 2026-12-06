@@ -51,6 +51,7 @@ import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -85,6 +86,7 @@ fun FeesScreen(
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -94,8 +96,15 @@ fun FeesScreen(
             .testTag("fees_pull_refresh"),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("fees_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp + bottomClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

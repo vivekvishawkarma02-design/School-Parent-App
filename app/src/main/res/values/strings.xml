@@ -218,4 +218,20 @@
     <string name="fees_due_items_title">बकाया शुल्क मदें</string>
     <string name="fees_for_months_format">अवधि: %1$s</string>
     <string name="child_admission_format">प्रवेश नं.: %1$s</string>
+
+    <!-- Feedback System & Floating Bar Polish -->
+    <string name="feedback_refreshed">अपडेट हो गया</string>
+    <string name="feedback_loading_default">लोड हो रहा है…</string>
+    <string name="feedback_taking_longer">अपेक्षा से अधिक समय लग रहा है…</string>
+    <string name="feedback_generic_error">कुछ गलत हो गया। कृपया फिर कोशिश करें।</string>
+    <string name="feedback_sign_out_title">साइन आउट करें?</string>
+    <string name="feedback_sign_out_message">क्या आप अपने अभिभावक खाते से साइन आउट करना चाहते हैं?</string>
+    <string name="cancel_label">रद्द करें</string>
+    <string name="tab_position_state">%2$d में से %1$d</string>
+    <string name="home_today_glance_title">आज एक नज़र में</string>
+    <string name="home_child_class_format">%1$s • कक्षा %2$s</string>
+    <string name="glance_attendance_label">हाज़िरी</string>
+    <string name="glance_dues_label">बकाया</string>
+    <string name="glance_next_event_label">अगला</string>
+    <string name="glance_no_event">कोई आगामी कार्यक्रम नहीं</string>
 </resources>

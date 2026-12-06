@@ -58,6 +58,7 @@ import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
 
@@ -87,12 +88,18 @@ fun ProfileSettingsScreen(
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("profile_settings_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = 28.dp + bottomClearance,
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

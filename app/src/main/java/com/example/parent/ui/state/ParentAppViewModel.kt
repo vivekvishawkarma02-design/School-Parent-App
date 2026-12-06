@@ -3,9 +3,12 @@ package com.example.parent.ui.state
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.parent.BuildConfig
+import com.example.parent.R
 import com.example.parent.ads.AdConsentGateway
 import com.example.parent.ads.AdMobInterstitialHost
 import com.example.parent.ads.AdsController
@@ -36,6 +39,7 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.model.ThemeMode
 import com.example.parent.network.AndroidConnectivityMonitor
 import com.example.parent.network.ConnectivityMonitor
+import com.example.parent.ui.feedback.FeedbackController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +49,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import java.util.Locale
 
 enum class AppScreen {
     SPLASH,
@@ -165,6 +170,8 @@ class ParentAppViewModel(
         ),
     )
     val uiState: StateFlow<ParentUiState> = _uiState.asStateFlow()
+
+    val feedbackController: FeedbackController = FeedbackController(scope = viewModelScope)
 
     private val signInMutex = Mutex()
     private var isBannerRouteVisible = false
@@ -351,6 +358,7 @@ class ParentAppViewModel(
                                 signInMessage = SignInMessageType.CANCELLED,
                             )
                         }
+                        feedbackController.showInfo(localizedString(R.string.sign_in_cancelled))
                     }
                     SignInResult.NoAccount -> {
                         _uiState.update {
@@ -359,6 +367,7 @@ class ParentAppViewModel(
                                 signInMessage = SignInMessageType.NO_ACCOUNT,
                             )
                         }
+                        feedbackController.showError(localizedString(R.string.sign_in_failed_generic))
                     }
                     SignInResult.ConfigOrSha1 -> {
                         _uiState.update {
@@ -367,6 +376,7 @@ class ParentAppViewModel(
                                 signInMessage = SignInMessageType.CONFIG_OR_SHA1,
                             )
                         }
+                        feedbackController.showError(localizedString(R.string.sign_in_failed_generic))
                     }
                     is SignInResult.Unknown -> {
                         _uiState.update {
@@ -375,6 +385,7 @@ class ParentAppViewModel(
                                 signInMessage = SignInMessageType.UNKNOWN,
                             )
                         }
+                        feedbackController.showError(localizedString(R.string.sign_in_failed_generic))
                     }
                 }
             } finally {
@@ -541,6 +552,11 @@ class ParentAppViewModel(
             _uiState.update { it.copy(isRefreshing = true) }
             dataSource.retry(uid)
             _uiState.update { it.copy(isRefreshing = false) }
+            if (_uiState.value.demoDataMode == DemoDataMode.ERROR || _uiState.value.childrenState is ScreenDataState.Error) {
+                feedbackController.showError(localizedString(R.string.feedback_generic_error))
+            } else {
+                feedbackController.showSuccess(localizedString(R.string.feedback_refreshed))
+            }
         }
     }
 
@@ -793,9 +809,19 @@ class ParentAppViewModel(
         }
     }
 
+    private fun localizedString(@StringRes resId: Int): String {
+        val app = getApplication<Application>()
+        val locale = Locale.forLanguageTag(_uiState.value.language.code)
+        val config = Configuration(app.resources.configuration).apply {
+            setLocale(locale)
+        }
+        return app.createConfigurationContext(config).getString(resId)
+    }
+
     override fun onCleared() {
         super.onCleared()
         observationJob?.cancel()
+        feedbackController.clearAll()
         connectivityMonitor.stop()
         adsController.stopBannerRefreshLoop()
         (dataSource as? FirestoreParentDataSource)?.close()

@@ -70,7 +70,8 @@ import com.example.parent.R
 import kotlinx.coroutines.delay
 
 /**
- * Ambient liquid glass backdrop with soft multi-orb radial gradients.
+ * Ambient liquid glass backdrop with soft multi-orb radial gradients on capable devices,
+ * falling back to a flat opaque background when glass capability is disabled.
  */
 @Composable
 fun LiquidGlassBackground(
@@ -79,40 +80,43 @@ fun LiquidGlassBackground(
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val glass = LocalGlassColors.current
+    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(bgColor),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(glass.orbPrimary, Color.Transparent),
+        if (supportsGlass) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glass.orbPrimary, Color.Transparent),
+                        center = Offset(size.width * 0.16f, size.height * 0.12f),
+                        radius = size.maxDimension * 0.55f,
+                    ),
                     center = Offset(size.width * 0.16f, size.height * 0.12f),
                     radius = size.maxDimension * 0.55f,
-                ),
-                center = Offset(size.width * 0.16f, size.height * 0.12f),
-                radius = size.maxDimension * 0.55f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(glass.orbSecondary, Color.Transparent),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glass.orbSecondary, Color.Transparent),
+                        center = Offset(size.width * 0.88f, size.height * 0.34f),
+                        radius = size.maxDimension * 0.48f,
+                    ),
                     center = Offset(size.width * 0.88f, size.height * 0.34f),
                     radius = size.maxDimension * 0.48f,
-                ),
-                center = Offset(size.width * 0.88f, size.height * 0.34f),
-                radius = size.maxDimension * 0.48f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(glass.orbTertiary, Color.Transparent),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glass.orbTertiary, Color.Transparent),
+                        center = Offset(size.width * 0.25f, size.height * 0.85f),
+                        radius = size.maxDimension * 0.50f,
+                    ),
                     center = Offset(size.width * 0.25f, size.height * 0.85f),
                     radius = size.maxDimension * 0.50f,
-                ),
-                center = Offset(size.width * 0.25f, size.height * 0.85f),
-                radius = size.maxDimension * 0.50f,
-            )
+                )
+            }
         }
         content()
     }
@@ -120,7 +124,8 @@ fun LiquidGlassBackground(
 
 /**
  * Apple-inspired translucent frosted card with specular border gradient,
- * layered elevation shadow, and spring press-scale interaction (respects reduce motion).
+ * layered elevation shadow, and spring press-scale interaction (respects reduce motion
+ * and GlassCapability solid opaque fallback).
  */
 @Composable
 fun LiquidGlassCard(
@@ -132,6 +137,7 @@ fun LiquidGlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glass = LocalGlassColors.current
+    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
     val reduceMotion = LocalReduceMotion.current
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
@@ -143,18 +149,34 @@ fun LiquidGlassCard(
         label = "glass_card_press_scale",
     )
 
-    val fillBrush = Brush.verticalGradient(
-        colors = if (elevated) {
-            listOf(glass.cardElevatedFill, glass.cardFill)
-        } else {
-            listOf(glass.cardFill, glass.cardFill.copy(alpha = glass.cardFill.alpha * 0.90f))
-        },
-    )
-    val borderBrush = Brush.verticalGradient(
-        colors = listOf(glass.borderTop, glass.borderBottom),
-    )
+    val fallbackFill = if (elevated) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val fallbackBorder = MaterialTheme.colorScheme.outlineVariant
 
-    val shadowModifier = if (elevated) {
+    val fillBrush = if (supportsGlass) {
+        Brush.verticalGradient(
+            colors = if (elevated) {
+                listOf(glass.cardElevatedFill, glass.cardFill)
+            } else {
+                listOf(glass.cardFill, glass.cardFill.copy(alpha = glass.cardFill.alpha * 0.90f))
+            },
+        )
+    } else {
+        Brush.verticalGradient(colors = listOf(fallbackFill, fallbackFill))
+    }
+
+    val borderBrush = if (supportsGlass) {
+        Brush.verticalGradient(
+            colors = listOf(glass.borderTop, glass.borderBottom),
+        )
+    } else {
+        Brush.verticalGradient(colors = listOf(fallbackBorder, fallbackBorder))
+    }
+
+    val shadowModifier = if (supportsGlass && elevated) {
         Modifier.shadow(
             elevation = if (glass.isDark) 10.dp else 8.dp,
             shape = shape,

@@ -73,6 +73,24 @@ class LocalizationAndArchitectureTest {
         }
     }
 
+    @Test
+    fun `architecture rule no direct Toast or Snackbar calls in main source`() {
+        val mainJavaDir = locateMainSourceDir()
+        assertTrue("Main source directory not found: $mainJavaDir", mainJavaDir.exists())
+
+        val forbidden = listOf("Toast.", "SnackbarHost", "showSnackbar")
+        val ktFiles = mainJavaDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        ktFiles.forEach { file ->
+            val text = file.readText()
+            forbidden.forEach { token ->
+                assertTrue(
+                    "${file.name} must use AppFeedbackHost/FeedbackController instead of $token",
+                    !text.contains(token),
+                )
+            }
+        }
+    }
+
     private fun locateMainSourceDir(): File {
         val candidates = listOf(
             File("src/main/java"),

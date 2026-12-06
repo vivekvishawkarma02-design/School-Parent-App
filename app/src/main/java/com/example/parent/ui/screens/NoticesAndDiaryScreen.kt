@@ -48,6 +48,7 @@ import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
+import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -80,6 +81,7 @@ fun NoticesAndDiaryScreen(
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
     val reduceMotion = LocalReduceMotion.current
+    val bottomClearance = LocalFloatingBottomBarClearance.current
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -89,8 +91,15 @@ fun NoticesAndDiaryScreen(
             .testTag("notices_pull_refresh"),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("notices_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp + bottomClearance,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
