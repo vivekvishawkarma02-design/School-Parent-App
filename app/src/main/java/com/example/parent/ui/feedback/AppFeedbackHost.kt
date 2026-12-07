@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -14,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +55,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
@@ -66,6 +63,7 @@ import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.LogoLoadingCard
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 import com.example.parent.ui.theme.rememberStatusAndCutoutTopInsets
 
@@ -250,65 +248,54 @@ fun AppFeedbackHost(
             }
         }
 
-        // 3. Centered loading card with dim scrim (consumes taps cleanly, avoids bottom bar)
-        if (loading != null) {
-            val activeLoading = loading!!
-            BackHandler(enabled = true) {}
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.42f))
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                event.changes.forEach { it.consume() }
+        // 3. Centered branded loading card with dim scrim (smooth fade, consumes taps cleanly)
+        AnimatedVisibility(
+            visible = loading != null,
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(180)),
+            exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(180)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val activeLoading = loading
+            if (activeLoading != null) {
+                val canCancel = activeLoading.cancellable && activeLoading.onCancel != null
+                BackHandler(enabled = true) {
+                    if (canCancel) {
+                        controller.cancelLoading()
+                    }
+                }
+                val overlayColor = if (glassCapability.supportsLiquidGlass) {
+                    Color.Black.copy(alpha = 0.42f)
+                } else {
+                    Color.Black.copy(alpha = 0.68f)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(overlayColor)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    event.changes.forEach { it.consume() }
+                                }
                             }
                         }
-                    }
-                    .windowInsetsPadding(rememberSafeDrawingWindowInsets())
-                    .padding(24.dp)
-                    .testTag("feedback_loading_overlay"),
-                contentAlignment = Alignment.Center,
-            ) {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .widthIn(max = 320.dp)
-                        .fillMaxWidth()
-                        .testTag("feedback_loading_card"),
-                    elevated = true,
-                    cornerRadius = 26.dp,
-                    contentPadding = PaddingValues(24.dp),
+                        .windowInsetsPadding(rememberSafeDrawingWindowInsets())
+                        .padding(24.dp)
+                        .testTag("feedback_loading_overlay"),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(34.dp),
-                            strokeWidth = 3.dp,
-                        )
-                        Text(
-                            text = activeLoading.message,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.testTag("feedback_loading_message"),
-                        )
-                        if (activeLoading.isEscalated) {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = activeLoading.escalatedMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.testTag("feedback_loading_escalated_text"),
-                            )
-                        }
-                    }
+                    LogoLoadingCard(
+                        message = activeLoading.message,
+                        progress = activeLoading.progress,
+                        currentCount = activeLoading.currentCount,
+                        totalCount = activeLoading.totalCount,
+                        escalatedMessage = activeLoading.escalatedMessage,
+                        isEscalated = activeLoading.isEscalated,
+                        cancelLabel = activeLoading.cancelLabel,
+                        onCancel = if (canCancel) ({ controller.cancelLoading() }) else null,
+                        modifier = Modifier.testTag("feedback_loading_card"),
+                    )
                 }
             }
         }

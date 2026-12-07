@@ -3,12 +3,14 @@ package com.example.parent.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -33,12 +35,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,6 +163,39 @@ fun Modifier.systemBottomInsetPaddingIfNotConsumed(): Modifier = composed {
 }
 
 /**
+ * Non-interactive translucent scrim placed at the top edge above scrolled screen content and
+ * below system status-bar icons so scrolling content fades cleanly under the status bar.
+ */
+@Composable
+fun TopStatusBarScrim(
+    modifier: Modifier = Modifier,
+    extraFadeDp: Dp = 16.dp,
+    scrimAlpha: Float = 0.85f,
+) {
+    val density = LocalDensity.current
+    val topInsetPx = rememberStatusAndCutoutTopInsets(excludeStart = false).getTop(density)
+    val topInsetDp = with(density) { topInsetPx.toDp() }
+    val totalHeight = topInsetDp + extraFadeDp
+    val bgColor = MaterialTheme.colorScheme.background
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(totalHeight)
+            .background(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to bgColor.copy(alpha = scrimAlpha),
+                        0.62f to bgColor.copy(alpha = scrimAlpha * 0.55f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+            )
+            .clearAndSetSemantics { this.testTag = "top_status_bar_scrim" },
+    )
+}
+
+/**
  * Shared responsive header used across the main portal shell and sub-screens.
  * Ensures titles, optional child subtitle, leading back button, optional demo badge,
  * and settings gear button sit strictly below system status bar + display cutout insets,
@@ -166,6 +206,7 @@ fun AppTopHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    reserveSubtitleSpace: Boolean = false,
     titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     titleColor: Color = MaterialTheme.colorScheme.onBackground,
     isHeading: Boolean = true,
@@ -248,6 +289,15 @@ fun AppTopHeader(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .then(if (subtitleTestTag != null) Modifier.testTag(subtitleTestTag) else Modifier),
+                )
+            } else if (reserveSubtitleSpace) {
+                Text(
+                    text = " ",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
                 )
             }
         }

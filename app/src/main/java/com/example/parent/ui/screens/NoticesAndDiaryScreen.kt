@@ -58,6 +58,7 @@ import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -188,7 +189,7 @@ fun NoticesAndDiaryScreen(
                                                     .fillMaxWidth()
                                                     .testTag("notice_card_${notice.id}"),
                                                 elevated = false,
-                                                cornerRadius = 22.dp,
+                                                cornerRadius = 24.dp,
                                                 onClick = { onOpenNoticeDetail(notice) },
                                             ) {
                                                 FlowRow(
@@ -224,7 +225,10 @@ fun NoticesAndDiaryScreen(
                                                         )
                                                     }
                                                     Text(
-                                                        text = notice.dateLabel,
+                                                        text = ParentDisplayFormatters.formatDate(
+                                                            raw = notice.dateLabel,
+                                                            isHindi = isHindi,
+                                                        ),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
@@ -307,7 +311,7 @@ fun NoticesAndDiaryScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .testTag("diary_card_${entry.id}"),
-                                                cornerRadius = 22.dp,
+                                                cornerRadius = 24.dp,
                                                 onClick = { onOpenDiaryDetail(entry) },
                                             ) {
                                                 FlowRow(
@@ -333,7 +337,10 @@ fun NoticesAndDiaryScreen(
                                                     Text(
                                                         text = stringResource(
                                                             R.string.diary_due_date_format,
-                                                            entry.dueDate,
+                                                            ParentDisplayFormatters.formatDate(
+                                                                raw = entry.dueDate,
+                                                                isHindi = isHindi,
+                                                            ),
                                                         ),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.tertiary,

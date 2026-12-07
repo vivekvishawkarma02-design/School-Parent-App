@@ -27,6 +27,7 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -99,7 +100,13 @@ fun NoticeDiaryDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.posted_on_format, item.dateLabel),
+                        text = stringResource(
+                            R.string.posted_on_format,
+                            ParentDisplayFormatters.formatDate(
+                                raw = item.dateLabel,
+                                isHindi = isHindi,
+                            ),
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -136,8 +143,22 @@ fun NoticeDiaryDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${stringResource(R.string.posted_on_format, item.assignedDate)} • ${
-                            stringResource(R.string.diary_due_date_format, item.dueDate)
+                        text = "${
+                            stringResource(
+                                R.string.posted_on_format,
+                                ParentDisplayFormatters.formatDate(
+                                    raw = item.assignedDate,
+                                    isHindi = isHindi,
+                                ),
+                            )
+                        } • ${
+                            stringResource(
+                                R.string.diary_due_date_format,
+                                ParentDisplayFormatters.formatDate(
+                                    raw = item.dueDate,
+                                    isHindi = isHindi,
+                                ),
+                            )
                         }",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.tertiary,

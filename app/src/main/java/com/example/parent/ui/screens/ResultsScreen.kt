@@ -60,6 +60,7 @@ import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -184,7 +185,10 @@ fun ResultsScreen(
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                     Text(
-                                                        text = exam.termLabel,
+                                                        text = ParentDisplayFormatters.formatTermOrDate(
+                                                            raw = exam.termLabel,
+                                                            isHindi = isHindi,
+                                                        ),
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )

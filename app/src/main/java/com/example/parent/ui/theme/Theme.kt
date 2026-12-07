@@ -61,7 +61,7 @@ val LocalGlassColors = staticCompositionLocalOf {
         orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
         orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
         orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
-        navBarFill = Color.White.copy(alpha = 0.88f),
+        navBarFill = Color.White.copy(alpha = 0.96f),
         shimmerBase = Color(0xFFE2E8F0).copy(alpha = 0.75f),
         shimmerHighlight = Color.White.copy(alpha = 0.92f),
     )
@@ -197,7 +197,7 @@ fun SchoolParentTheme(
             orbPrimary = Color(0xFF2563EB).copy(alpha = 0.22f),
             orbSecondary = Color(0xFF0D9488).copy(alpha = 0.18f),
             orbTertiary = Color(0xFF7C3AED).copy(alpha = 0.16f),
-            navBarFill = Color(0xFF0E172B).copy(alpha = 0.92f),
+            navBarFill = Color(0xFF0E172B).copy(alpha = 0.96f),
             shimmerBase = Color(0xFF1E293B).copy(alpha = 0.78f),
             shimmerHighlight = Color(0xFF334155).copy(alpha = 0.86f),
         )
@@ -211,7 +211,7 @@ fun SchoolParentTheme(
             orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
             orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
             orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
-            navBarFill = Color.White.copy(alpha = 0.90f),
+            navBarFill = Color.White.copy(alpha = 0.96f),
             shimmerBase = Color(0xFFDCE6F4).copy(alpha = 0.80f),
             shimmerHighlight = Color.White.copy(alpha = 0.95f),
         )

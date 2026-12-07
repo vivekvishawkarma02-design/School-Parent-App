@@ -148,6 +148,7 @@ class FeedbackSystemTest {
             }
         }
 
+        advanceTimeBy(310L)
         runCurrent()
         val initial = controller.loadingState.value
         assertNotNull(initial)
@@ -208,6 +209,7 @@ class FeedbackSystemTest {
                 delay(12_000L)
             }
         }
+        advanceTimeBy(310L)
         runCurrent()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("feedback_loading_card").assertIsDisplayed()

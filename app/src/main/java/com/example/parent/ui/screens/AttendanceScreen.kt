@@ -63,6 +63,7 @@ import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -242,7 +243,13 @@ fun AttendanceScreen(
                                                 )
                                             }
                                             Text(
-                                                text = data.displayMonth(isHindi),
+                                                text = ParentDisplayFormatters.formatMonthYear(
+                                                    monthKeyOrLabel = data.monthKey.ifBlank {
+                                                        data.displayMonth(isHindi)
+                                                    },
+                                                    isHindi = isHindi,
+                                                    fallback = data.displayMonth(isHindi),
+                                                ),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface,

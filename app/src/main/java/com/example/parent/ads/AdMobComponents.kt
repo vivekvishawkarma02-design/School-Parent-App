@@ -204,14 +204,14 @@ fun LiquidGlassAdBannerSlot(
         val isLoaded = effectiveLoadState == BannerAdLoadState.LOADED
 
         LaunchedEffect(isLoaded, adHeightDp) {
-            onSlotHeightChanged(if (isLoaded) adHeightDp + 8.dp else 0.dp)
+            onSlotHeightChanged(if (isLoaded) adHeightDp + 16.dp else 0.dp)
         }
 
         val containerModifier = if (isLoaded) {
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
                 .testTag("ad_banner_container")
+                .padding(top = 12.dp, bottom = 4.dp)
         } else {
             Modifier
                 .fillMaxWidth()

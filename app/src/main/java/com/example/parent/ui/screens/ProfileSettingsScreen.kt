@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.BuildConfig
 import com.example.parent.R
@@ -71,6 +72,7 @@ import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -172,7 +174,7 @@ fun ProfileSettingsScreen(
                                 modifier = Modifier.testTag("profile_user_email"),
                             )
                         }
-                        if (user.isDemoMode) {
+                        if (user.isDemoMode && isDemoSession) {
                             DemoBadge()
                         }
                     }
@@ -191,9 +193,14 @@ fun ProfileSettingsScreen(
         }
 
         items(children, key = { it.child.id }) { summary ->
+            val schoolName = ParentDisplayFormatters.formatSchoolName(
+                child = summary.child,
+                isHindi = isHindi,
+                emptyFallback = stringResource(R.string.school_fallback_name),
+            )
             LiquidGlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 20.dp,
+                cornerRadius = 24.dp,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -211,13 +218,13 @@ fun ProfileSettingsScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        if (summary.child.displaySchool(isHindi).isNotBlank()) {
-                            Text(
-                                text = summary.child.displaySchool(isHindi),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                        Text(
+                            text = schoolName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             text = stringResource(
                                 R.string.class_section_format,

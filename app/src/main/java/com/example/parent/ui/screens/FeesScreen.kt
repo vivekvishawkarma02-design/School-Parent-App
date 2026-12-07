@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -63,6 +65,7 @@ import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -132,7 +135,7 @@ fun FeesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fees_school_payment_notice"),
-                    cornerRadius = 22.dp,
+                    cornerRadius = 24.dp,
                 ) {
                     Row(
                         verticalAlignment = Alignment.Top,
@@ -212,6 +215,7 @@ fun FeesScreen(
                                         ) {
                                             PendingFeesCard(
                                                 summary = data,
+                                                isHindi = isHindi,
                                                 presentColor = semantics.present,
                                                 modifier = Modifier.fillMaxWidth(),
                                             )
@@ -228,6 +232,7 @@ fun FeesScreen(
                                         ) {
                                             PendingFeesCard(
                                                 summary = data,
+                                                isHindi = isHindi,
                                                 presentColor = semantics.present,
                                                 modifier = Modifier.weight(1f),
                                             )
@@ -245,7 +250,7 @@ fun FeesScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("fees_due_items_card"),
-                                        cornerRadius = 22.dp,
+                                        cornerRadius = 24.dp,
                                     ) {
                                         Text(
                                             text = stringResource(R.string.fees_due_items_title),
@@ -274,9 +279,13 @@ fun FeesScreen(
                                                         fontWeight = FontWeight.Medium,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                     )
-                                                    if (due.dueDateLabel != "—") {
+                                                    val formattedDue = ParentDisplayFormatters.formatDate(
+                                                        raw = due.dueDateLabel,
+                                                        isHindi = isHindi,
+                                                    )
+                                                    if (formattedDue.isNotBlank() && formattedDue != "—") {
                                                         Text(
-                                                            text = stringResource(R.string.due_by_format, due.dueDateLabel),
+                                                            text = stringResource(R.string.due_by_format, formattedDue),
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         )
@@ -307,7 +316,7 @@ fun FeesScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("receipt_card_${receipt.receiptId}"),
-                                            cornerRadius = 22.dp,
+                                            cornerRadius = 24.dp,
                                         ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -338,8 +347,12 @@ fun FeesScreen(
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
+                                                    val formattedReceiptDate = ParentDisplayFormatters.formatDate(
+                                                        raw = receipt.dateLabel,
+                                                        isHindi = isHindi,
+                                                    )
                                                     Text(
-                                                        text = "${receipt.dateLabel} • ₹${receipt.amountInr}",
+                                                        text = "$formattedReceiptDate • ₹${receipt.amountInr}",
                                                         style = MaterialTheme.typography.bodySmall,
                                                         fontWeight = FontWeight.Medium,
                                                         color = semantics.present,
@@ -395,56 +408,65 @@ fun FeesScreen(
                 elevated = true,
                 cornerRadius = 26.dp,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.fees_receipt_detail_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp),
-                    )
-                    if (isDemoSession) {
-                        DemoBadge()
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(12.dp))
-                ReceiptDetailRow(
-                    label = stringResource(R.string.fees_receipt_number_format, receiptToShow.receiptId),
-                    value = if (isHindi) receiptToShow.titleHi else receiptToShow.titleEn,
-                )
-                ReceiptDetailRow(
-                    label = stringResource(R.string.fees_amount_label),
-                    value = "₹${receiptToShow.amountInr}",
-                )
-                ReceiptDetailRow(
-                    label = stringResource(R.string.fees_date_label),
-                    value = receiptToShow.dateLabel,
-                )
-                ReceiptDetailRow(
-                    label = stringResource(R.string.fees_payment_mode_label),
-                    value = if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn,
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = {
-                        activeReceipt = null
-                        onReceiptViewCompleted()
-                    },
-                    shape = RoundedCornerShape(16.dp),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("receipt_detail_close_button"),
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    Text(text = stringResource(R.string.close_label))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fees_receipt_detail_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                        )
+                        if (isDemoSession) {
+                            DemoBadge()
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ReceiptDetailRow(
+                        label = stringResource(R.string.fees_receipt_number_format, receiptToShow.receiptId),
+                        value = if (isHindi) receiptToShow.titleHi else receiptToShow.titleEn,
+                    )
+                    ReceiptDetailRow(
+                        label = stringResource(R.string.fees_amount_label),
+                        value = "₹${receiptToShow.amountInr}",
+                    )
+                    ReceiptDetailRow(
+                        label = stringResource(R.string.fees_date_label),
+                        value = ParentDisplayFormatters.formatDate(
+                            raw = receiptToShow.dateLabel,
+                            isHindi = isHindi,
+                        ),
+                    )
+                    ReceiptDetailRow(
+                        label = stringResource(R.string.fees_payment_mode_label),
+                        value = if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            activeReceipt = null
+                            onReceiptViewCompleted()
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("receipt_detail_close_button"),
+                    ) {
+                        Text(text = stringResource(R.string.close_label))
+                    }
                 }
             }
         }
@@ -454,13 +476,14 @@ fun FeesScreen(
 @Composable
 private fun PendingFeesCard(
     summary: FeesSummary,
+    isHindi: Boolean,
     presentColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
     LiquidGlassCard(
         modifier = modifier,
         elevated = true,
-        cornerRadius = 22.dp,
+        cornerRadius = 24.dp,
     ) {
         Text(
             text = stringResource(R.string.fees_pending_amount),
@@ -480,7 +503,13 @@ private fun PendingFeesCard(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = stringResource(R.string.due_by_format, summary.dueDateLabel),
+            text = stringResource(
+                R.string.due_by_format,
+                ParentDisplayFormatters.formatDate(
+                    raw = summary.dueDateLabel,
+                    isHindi = isHindi,
+                ),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -496,7 +525,7 @@ private fun PaidFeesCard(
     LiquidGlassCard(
         modifier = modifier,
         elevated = true,
-        cornerRadius = 22.dp,
+        cornerRadius = 24.dp,
     ) {
         Text(
             text = stringResource(R.string.fees_paid_total),

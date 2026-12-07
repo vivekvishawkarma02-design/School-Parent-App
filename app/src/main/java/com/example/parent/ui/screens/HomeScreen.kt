@@ -79,6 +79,7 @@ import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -217,6 +218,7 @@ fun HomeScreen(
                                     SingleChildInfoCard(
                                         summary = activeSummary,
                                         isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
                                     )
                                 } else if (loadedChildren.size > 1 && activeSummary != null) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,13 +267,17 @@ fun HomeScreen(
                                     SchoolMetaBannerCard(
                                         summary = activeSummary,
                                         isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
                                     )
                                 }
 
                                 if (activeSummary != null) {
                                     if (activeSummary.child.status == ChildEnrollmentStatus.LEFT) {
                                         ChildLeftStatusBanner(
-                                            leftDateLabel = activeSummary.child.leftDateLabel,
+                                            leftDateLabel = ParentDisplayFormatters.formatDate(
+                                                raw = activeSummary.child.leftDateLabel,
+                                                isHindi = isHindi,
+                                            ),
                                         )
                                     }
 
@@ -306,20 +312,24 @@ fun HomeScreen(
                                             ),
                                             icon = Icons.Rounded.CheckCircle,
                                             accentColor = attendanceAccent,
-                                            showDemoBadge = activeSummary.child.isDemo,
+                                            showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_attendance",
                                             onClick = onOpenAttendance,
                                         )
                                     }
 
                                     val fees = activeSummary.feesSummary
+                                    val formattedFeeDueDate = ParentDisplayFormatters.formatDate(
+                                        raw = fees.dueDateLabel,
+                                        isHindi = isHindi,
+                                    )
                                     val feeHeadline = if (fees.pendingAmountInr > 0) {
                                         "₹${fees.pendingAmountInr}"
                                     } else {
                                         stringResource(R.string.no_pending_fees)
                                     }
                                     val feeSubtitle = if (fees.pendingAmountInr > 0) {
-                                        stringResource(R.string.due_by_format, fees.dueDateLabel)
+                                        stringResource(R.string.due_by_format, formattedFeeDueDate)
                                     } else {
                                         stringResource(R.string.tap_to_view)
                                     }
@@ -334,13 +344,19 @@ fun HomeScreen(
                                             } else {
                                                 semantics.present
                                             },
-                                            showDemoBadge = activeSummary.child.isDemo,
+                                            showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_fees",
                                             onClick = onOpenFees,
                                         )
                                     }
 
                                     val latestNotice = activeSummary.latestNotices.firstOrNull()
+                                    val formattedNoticeDate = latestNotice?.let {
+                                        ParentDisplayFormatters.formatDate(
+                                            raw = it.dateLabel,
+                                            isHindi = isHindi,
+                                        )
+                                    }
                                     StaggeredGlassEntrance(index = 3) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_latest_notice),
@@ -349,10 +365,10 @@ fun HomeScreen(
                                             } else {
                                                 stringResource(R.string.empty_notices_title)
                                             },
-                                            subtitle = latestNotice?.dateLabel ?: stringResource(R.string.tap_to_view),
+                                            subtitle = formattedNoticeDate ?: stringResource(R.string.tap_to_view),
                                             icon = Icons.Rounded.Campaign,
                                             accentColor = MaterialTheme.colorScheme.primary,
-                                            showDemoBadge = activeSummary.child.isDemo,
+                                            showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_notice",
                                             onClick = onOpenNotices,
                                         )
@@ -360,18 +376,22 @@ fun HomeScreen(
 
                                     val event = activeSummary.upcomingEvent
                                     if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
+                                        val formattedEventDate = ParentDisplayFormatters.formatDate(
+                                            raw = event.dateLabel,
+                                            isHindi = isHindi,
+                                        )
                                         StaggeredGlassEntrance(index = 4) {
                                             SummaryGlassCard(
                                                 title = stringResource(R.string.card_upcoming_event),
                                                 headline = if (isHindi) event.titleHi else event.titleEn,
                                                 subtitle = listOfNotNull(
-                                                    event.dateLabel.takeIf { it.isNotBlank() },
+                                                    formattedEventDate.takeIf { it.isNotBlank() },
                                                     (if (isHindi) event.subtitleHi else event.subtitleEn)
                                                         .takeIf { it.isNotBlank() },
                                                 ).joinToString(" • "),
                                                 icon = Icons.Rounded.Event,
                                                 accentColor = MaterialTheme.colorScheme.secondary,
-                                                showDemoBadge = activeSummary.child.isDemo,
+                                                showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                                 testTag = "home_card_event",
                                                 onClick = onOpenResults,
                                             )
@@ -501,13 +521,20 @@ private fun ChildLeftStatusBanner(
 private fun SingleChildInfoCard(
     summary: ChildSummary,
     isHindi: Boolean,
+    isDemoSession: Boolean,
 ) {
+    val schoolName = ParentDisplayFormatters.formatSchoolName(
+        child = summary.child,
+        isHindi = isHindi,
+        emptyFallback = stringResource(R.string.school_fallback_name),
+    )
+
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("single_child_card"),
         elevated = true,
-        cornerRadius = 22.dp,
+        cornerRadius = 24.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -534,13 +561,13 @@ private fun SingleChildInfoCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (summary.child.displaySchool(isHindi).isNotBlank()) {
-                    Text(
-                        text = summary.child.displaySchool(isHindi),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                Text(
+                    text = schoolName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = stringResource(
                         R.string.class_section_format,
@@ -551,7 +578,7 @@ private fun SingleChildInfoCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (summary.child.isDemo) {
+            if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
             }
         }
@@ -562,7 +589,14 @@ private fun SingleChildInfoCard(
 private fun SchoolMetaBannerCard(
     summary: ChildSummary,
     isHindi: Boolean,
+    isDemoSession: Boolean,
 ) {
+    val schoolName = ParentDisplayFormatters.formatSchoolName(
+        child = summary.child,
+        isHindi = isHindi,
+        emptyFallback = stringResource(R.string.school_fallback_name),
+    )
+
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.50f),
@@ -578,14 +612,14 @@ private fun SchoolMetaBannerCard(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (summary.child.displaySchool(isHindi).isNotBlank()) {
-                    Text(
-                        text = summary.child.displaySchool(isHindi),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                Text(
+                    text = schoolName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = stringResource(
                         R.string.class_section_format,
@@ -596,7 +630,7 @@ private fun SchoolMetaBannerCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (summary.child.isDemo) {
+            if (isDemoSession && summary.child.isDemo) {
                 Spacer(modifier = Modifier.width(8.dp))
                 DemoBadge()
             }
@@ -685,8 +719,13 @@ private fun TodayAtAGlanceCard(
     presentColor: Color,
 ) {
     val event = summary.upcomingEvent
+    val formattedEventDate = ParentDisplayFormatters.formatDate(
+        raw = event.dateLabel,
+        isHindi = isHindi,
+        compact = true,
+    )
     val eventText = if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
-        event.dateLabel.ifBlank { if (isHindi) event.titleHi else event.titleEn }
+        formattedEventDate.ifBlank { if (isHindi) event.titleHi else event.titleEn }
     } else {
         stringResource(R.string.glance_no_event)
     }

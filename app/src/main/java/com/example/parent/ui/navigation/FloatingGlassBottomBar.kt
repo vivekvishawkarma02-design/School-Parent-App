@@ -48,17 +48,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -100,6 +103,7 @@ object FloatingBottomBarMetrics {
     val BAR_HEIGHT = 68.dp
     val CORNER_RADIUS = 28.dp
     val BOTTOM_MARGIN = 10.dp
+    val BOTTOM_SCRIM_HEIGHT = 100.dp
     val NARROW_HORIZONTAL_MARGIN = 12.dp
     val REGULAR_HORIZONTAL_MARGIN = 16.dp
     val CAPABLE_SHADOW = 6.dp
@@ -161,65 +165,90 @@ fun FloatingGlassBottomBar(
         exit = if (reduceMotion) ExitTransition.None else fadeOut() + slideOutVertically { it },
         modifier = modifier.fillMaxWidth(),
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(rememberNavigationAndCutoutBottomInsets()),
-        ) {
-            val geometry = FloatingBottomBarMetrics.compute(
-                availableWidth = maxWidth,
-                supportsGlass = supportsGlass,
-            )
-            val pillShape = RoundedCornerShape(geometry.cornerRadius)
+        val density = LocalDensity.current
+        val bottomInset = rememberNavigationAndCutoutBottomInsets()
+        val bottomInsetDp = with(density) { bottomInset.getBottom(density).toDp() }
+        val bgColor = MaterialTheme.colorScheme.background
 
-            val backgroundBrush = if (supportsGlass) {
-                Brush.verticalGradient(
-                    colors = listOf(
-                        glass.navBarFill,
-                        glass.cardFill,
-                    ),
-                )
-            } else {
-                val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-                Brush.verticalGradient(colors = listOf(solid, solid))
-            }
-
-            val borderBrush = if (supportsGlass) {
-                Brush.verticalGradient(
-                    colors = listOf(glass.borderTop, glass.borderBottom),
-                )
-            } else {
-                val outline = MaterialTheme.colorScheme.outlineVariant
-                Brush.verticalGradient(colors = listOf(outline, outline))
-            }
-
-            val shadowModifier = if (supportsGlass && geometry.shadowElevation > 0.dp) {
-                Modifier.shadow(
-                    elevation = geometry.shadowElevation,
-                    shape = pillShape,
-                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                )
-            } else {
-                Modifier
-            }
-
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Soft bottom vertical gradient scrim behind floating pill so list items fade cleanly
             Box(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(
-                        start = geometry.horizontalMargin,
-                        end = geometry.horizontalMargin,
-                        bottom = geometry.bottomMargin,
+                    .height(FloatingBottomBarMetrics.BOTTOM_SCRIM_HEIGHT + bottomInsetDp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to Color.Transparent,
+                                0.36f to bgColor.copy(alpha = 0.62f),
+                                1f to bgColor.copy(alpha = 0.94f),
+                            ),
+                        ),
                     )
-                    .then(shadowModifier)
-                    .height(geometry.height)
-                    .clip(pillShape)
-                    .background(brush = backgroundBrush, shape = pillShape)
-                    .border(width = 1.dp, brush = borderBrush, shape = pillShape)
-                    .testTag("floating_bottom_bar")
-                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                    .clearAndSetSemantics { this.testTag = "floating_bottom_bar_scrim" },
+            )
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(bottomInset),
             ) {
+                val geometry = FloatingBottomBarMetrics.compute(
+                    availableWidth = maxWidth,
+                    supportsGlass = supportsGlass,
+                )
+                val pillShape = RoundedCornerShape(geometry.cornerRadius)
+
+                val backgroundBrush = if (supportsGlass) {
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            glass.navBarFill,
+                            glass.navBarFill.copy(alpha = 0.94f),
+                        ),
+                    )
+                } else {
+                    val solid = MaterialTheme.colorScheme.surfaceContainerHigh
+                    Brush.verticalGradient(colors = listOf(solid, solid))
+                }
+
+                val borderBrush = if (supportsGlass) {
+                    Brush.verticalGradient(
+                        colors = listOf(glass.borderTop, glass.borderBottom),
+                    )
+                } else {
+                    val outline = MaterialTheme.colorScheme.outlineVariant
+                    Brush.verticalGradient(colors = listOf(outline, outline))
+                }
+
+                val shadowModifier = if (supportsGlass && geometry.shadowElevation > 0.dp) {
+                    Modifier.shadow(
+                        elevation = geometry.shadowElevation,
+                        shape = pillShape,
+                        ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    )
+                } else {
+                    Modifier
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = geometry.horizontalMargin,
+                            end = geometry.horizontalMargin,
+                            bottom = geometry.bottomMargin,
+                        )
+                        .then(shadowModifier)
+                        .height(geometry.height)
+                        .clip(pillShape)
+                        .background(brush = backgroundBrush, shape = pillShape)
+                        .border(width = 1.dp, brush = borderBrush, shape = pillShape)
+                        .testTag("floating_bottom_bar")
+                        .padding(horizontal = 4.dp, vertical = 5.dp),
+                ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val slotWidth = maxWidth / items.size.coerceAtLeast(1)
                     val animatedIndex by animateFloatAsState(
@@ -354,6 +383,7 @@ fun FloatingGlassBottomBar(
                     }
                 }
             }
+        }
         }
     }
 }

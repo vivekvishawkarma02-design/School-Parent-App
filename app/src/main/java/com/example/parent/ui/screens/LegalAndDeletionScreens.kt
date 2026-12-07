@@ -57,6 +57,7 @@ fun InfoPlaceholderScreen(
     type: InfoPlaceholderType,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
 
@@ -80,7 +81,7 @@ fun InfoPlaceholderScreen(
             titleStyle = MaterialTheme.typography.titleLarge,
             onBackClick = onBack,
             backButtonTestTag = "placeholder_back_button",
-            showDemoBadge = true,
+            showDemoBadge = isDemoSession,
             applySystemTopInsets = true,
             headerTestTag = "placeholder_header",
             horizontalPadding = 0.dp,

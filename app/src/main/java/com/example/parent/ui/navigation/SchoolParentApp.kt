@@ -93,6 +93,7 @@ import com.example.parent.ui.state.AppScreen
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ParentUiState
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LocalBottomInsetsConsumed
@@ -100,6 +101,8 @@ import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalHorizontalInsetsConsumed
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalTopInsetsConsumed
+import com.example.parent.ui.theme.LogoLoadingFullScreen
+import com.example.parent.ui.theme.TopStatusBarScrim
 import com.example.parent.ui.theme.rememberNavigationAndCutoutBottomInsets
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
@@ -280,6 +283,23 @@ fun SchoolParentApp(
                 }
             }
         }
+
+        // Shared translucent scrim beneath system status bar / cutout across all destinations
+        TopStatusBarScrim(modifier = Modifier.align(Alignment.TopCenter))
+
+        // Fullscreen branded loading cover for initial post-sign-in load when data is still pending
+        val showFirstLoadFullScreen =
+            uiState.currentScreen == AppScreen.MAIN &&
+                !uiState.appLock.isLocked &&
+                uiState.isFirstLoadPending &&
+                uiState.childrenState is ScreenDataState.Loading &&
+                uiState.demoDataMode == DemoDataMode.NORMAL
+        LogoLoadingFullScreen(
+            visible = showFirstLoadFullScreen,
+            message = stringResource(R.string.loading_first_load),
+            lockBackWhenNonCancellable = false,
+            testTag = "first_load_fullscreen_loading",
+        )
 
         // Top banner, centered confirm dialog, centered loading card
         AppFeedbackHost(controller = viewModel.feedbackController)
@@ -507,6 +527,7 @@ private fun MainPortalShell(
                                     is SubScreen.InfoPlaceholder -> InfoPlaceholderScreen(
                                         type = subScreen.type,
                                         onBack = onClosePlaceholder,
+                                        isDemoSession = uiState.isDemoSession,
                                         modifier = contentModifier,
                                     )
 
@@ -670,6 +691,7 @@ private fun MainTopBar(
     AppTopHeader(
         title = stringResource(R.string.app_name),
         subtitle = activeChildName,
+        reserveSubtitleSpace = true,
         isHeading = false,
         onSettingsClick = onOpenProfile,
         settingsButtonTestTag = "profile_settings_button",

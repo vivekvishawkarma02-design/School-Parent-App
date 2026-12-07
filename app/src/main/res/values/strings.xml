@@ -266,4 +266,12 @@
     <string name="dev_test_crash_confirm_title">टेस्ट क्रैश चलाएँ?</string>
     <string name="dev_test_crash_confirm_message">यह केवल डिबग परीक्षण के लिए ऐप को तुरंत क्रैश कर देगा।</string>
     <string name="dev_test_crash_confirm_cta">क्रैश करें</string>
+
+    <!-- Branded Loading & Formatting Polish -->
+    <string name="cd_loading">लोड हो रहा है</string>
+    <string name="loading_first_load">बच्चे की जानकारी लोड हो रही है…</string>
+    <string name="loading_switching_child">बच्चे का विवरण खुल रहा है…</string>
+    <string name="loading_refreshing_data">जानकारी अपडेट हो रही है…</string>
+    <string name="loading_progress_count">%1$d / %2$d</string>
+    <string name="school_fallback_name">स्कूल</string>
 </resources>

@@ -537,6 +537,7 @@ class SystemInsetsAndHeaderTest {
                 delay(500L)
             }
         }
+        testScheduler.advanceTimeBy(310L)
         testScheduler.runCurrent()
         composeRule.waitForIdle()
         val loadingBounds = composeRule.onNodeWithTag("feedback_loading_card").getBoundsInRoot()

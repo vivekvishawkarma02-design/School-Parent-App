@@ -122,6 +122,7 @@ data class ParentUiState(
     val requiresAppUpdate: Boolean = false,
     val isUsingFirestore: Boolean = false,
     val isRefreshing: Boolean = false,
+    val isFirstLoadPending: Boolean = false,
     val isDebugBuild: Boolean = false,
     val demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
     val adsEnabled: Boolean = true,
@@ -473,6 +474,7 @@ class ParentAppViewModel(
                                 currentScreen = AppScreen.MAIN,
                                 currentTab = tabToOpen,
                                 signInMessage = null,
+                                isFirstLoadPending = it.demoDataMode == DemoDataMode.NORMAL,
                                 appLock = appLockStateMachine.state.value,
                             )
                         }
@@ -597,6 +599,7 @@ class ParentAppViewModel(
                     dataErrorKind = DataErrorKind.GENERIC,
                     requiresAppUpdate = false,
                     isRefreshing = false,
+                    isFirstLoadPending = false,
                     demoDataMode = DemoDataMode.NORMAL,
                     appLock = appLockStateMachine.state.value,
                     appLockEnrollmentHelpVisible = false,
@@ -641,7 +644,11 @@ class ParentAppViewModel(
         viewModelScope.launch {
             preferences?.setSelectedChildId(childId)
             if (childSummary.monthlyAttendance.isEmpty()) {
-                loadAttendanceFromSource(childId, activeMonth)
+                feedbackController.withLoading(
+                    message = localizedString(R.string.loading_switching_child),
+                ) {
+                    loadAttendanceFromSource(childId, activeMonth)
+                }
             }
         }
     }
@@ -709,8 +716,15 @@ class ParentAppViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
-            dataSource.retry(uid)
-            _uiState.update { it.copy(isRefreshing = false) }
+            try {
+                feedbackController.withLoading(
+                    message = localizedString(R.string.loading_refreshing_data),
+                ) {
+                    dataSource.retry(uid)
+                }
+            } finally {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
             if (_uiState.value.demoDataMode == DemoDataMode.ERROR || _uiState.value.childrenState is ScreenDataState.Error) {
                 feedbackController.showError(localizedString(R.string.feedback_generic_error))
             } else {
@@ -956,6 +970,7 @@ class ParentAppViewModel(
                     it.copy(
                         children = emptyList(),
                         requiresAppUpdate = false,
+                        isFirstLoadPending = false,
                         dataErrorKind = loadState.kind,
                         childrenState = ScreenDataState.Error,
                         attendanceByMonth = null,
@@ -978,6 +993,7 @@ class ParentAppViewModel(
                         it.copy(
                             children = emptyList(),
                             requiresAppUpdate = true,
+                            isFirstLoadPending = false,
                             dataErrorKind = DataErrorKind.GENERIC,
                             attendanceByMonth = null,
                             fees = null,
@@ -996,6 +1012,7 @@ class ParentAppViewModel(
                             children = emptyList(),
                             selectedChildIndex = 0,
                             requiresAppUpdate = false,
+                            isFirstLoadPending = false,
                             dataErrorKind = DataErrorKind.GENERIC,
                             childrenState = ScreenDataState.Empty,
                             attendanceByMonth = null,
@@ -1055,6 +1072,7 @@ class ParentAppViewModel(
                 availableAttendanceMonths = availableMonths,
                 selectedAttendanceMonth = monthKey,
                 requiresAppUpdate = false,
+                isFirstLoadPending = false,
                 dataErrorKind = DataErrorKind.GENERIC,
                 childrenState = ScreenDataState.Content(children),
                 attendanceByMonth = attendance,

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +49,7 @@ import com.example.parent.ui.state.SignInMessageType
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.LogoLoadingInline
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
 @Composable
@@ -98,9 +98,10 @@ fun SplashScreen() {
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.8.dp,
+                    LogoLoadingInline(
+                        size = 36.dp,
+                        ringColor = MaterialTheme.colorScheme.primary,
+                        contentDescription = stringResource(R.string.cd_loading),
                     )
                 }
             }
@@ -160,7 +161,9 @@ fun SignInScreen(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                         )
-                        DemoBadge()
+                        if (BuildConfig.DEBUG || !isFirebaseConfigured) {
+                            DemoBadge()
+                        }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -241,10 +244,9 @@ fun SignInScreen(
                         .testTag("google_sign_in_button"),
                 ) {
                     if (isSigningIn) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                        LogoLoadingInline(
+                            size = 20.dp,
+                            ringColor = MaterialTheme.colorScheme.onPrimary,
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
