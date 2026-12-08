@@ -32,16 +32,14 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FamilyRestroom
-import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -68,7 +66,6 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
@@ -81,6 +78,11 @@ import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
+import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -115,7 +117,7 @@ fun HomeScreen(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val scrollBottomPadding = rememberScrollBottomPadding()
     var fallbackCodeInput by rememberSaveable { mutableStateOf("") }
     val resolvedCodeInput = linkCodeInput ?: fallbackCodeInput
     val resolvedCodeChange: (String) -> Unit = onLinkCodeInputChange ?: { fallbackCodeInput = it }
@@ -140,7 +142,7 @@ fun HomeScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 12.dp,
-                bottom = 24.dp + bottomClearance,
+                bottom = scrollBottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -291,7 +293,7 @@ fun HomeScreen(
                                                     border = FilterChipDefaults.filterChipBorder(
                                                         enabled = true,
                                                         selected = selected,
-                                                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.40f),
+                                                        borderColor = MaterialTheme.colorScheme.outlineVariant,
                                                     ),
                                                     modifier = Modifier
                                                         .minimumInteractiveComponentSize()
@@ -329,17 +331,17 @@ fun HomeScreen(
                                     }
 
                                     val attendance = activeSummary.attendanceSummary
-                                    val (todayText, attendanceAccent) = when (attendance.todayStatus) {
+                                    val (todayText, attendanceTone) = when (attendance.todayStatus) {
                                         AttendanceStatus.PRESENT ->
-                                            stringResource(R.string.status_present) to semantics.present
+                                            stringResource(R.string.status_present) to StatusTone.SUCCESS
                                         AttendanceStatus.ABSENT ->
-                                            stringResource(R.string.status_absent) to semantics.absent
+                                            stringResource(R.string.status_absent) to StatusTone.DANGER
                                         AttendanceStatus.LEAVE ->
-                                            stringResource(R.string.status_leave) to semantics.leave
+                                            stringResource(R.string.status_leave) to StatusTone.WARNING
                                         AttendanceStatus.HOLIDAY ->
-                                            stringResource(R.string.status_holiday) to semantics.holiday
+                                            stringResource(R.string.status_holiday) to StatusTone.NEUTRAL
                                         AttendanceStatus.NO_DATA ->
-                                            stringResource(R.string.status_no_data) to semantics.holiday
+                                            stringResource(R.string.status_no_data) to StatusTone.NEUTRAL
                                     }
                                     StaggeredGlassEntrance(index = 1) {
                                         SummaryGlassCard(
@@ -350,7 +352,7 @@ fun HomeScreen(
                                                 attendance.percentage,
                                             ),
                                             icon = Icons.Rounded.CheckCircle,
-                                            accentColor = attendanceAccent,
+                                            iconTone = attendanceTone,
                                             showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_attendance",
                                             onClick = onOpenAttendance,
@@ -379,11 +381,7 @@ fun HomeScreen(
                                             headline = feeHeadline,
                                             subtitle = feeSubtitle,
                                             icon = Icons.Rounded.AccountBalanceWallet,
-                                            accentColor = if (hasDueFees) {
-                                                MaterialTheme.colorScheme.tertiary
-                                            } else {
-                                                semantics.present
-                                            },
+                                            iconTone = if (hasDueFees) StatusTone.WARNING else StatusTone.SUCCESS,
                                             showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_fees",
                                             onClick = onOpenFees,
@@ -408,7 +406,7 @@ fun HomeScreen(
                                             },
                                             subtitle = formattedNoticeDate ?: stringResource(R.string.tap_to_view),
                                             icon = Icons.Rounded.Campaign,
-                                            accentColor = MaterialTheme.colorScheme.primary,
+                                            iconTone = StatusTone.INFO,
                                             showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                             testTag = "home_card_notice",
                                             onClick = onOpenNotices,
@@ -431,7 +429,7 @@ fun HomeScreen(
                                                         .takeIf { it.isNotBlank() },
                                                 ).joinToString(" • ").ifBlank { stringResource(R.string.tap_to_view) },
                                                 icon = Icons.Rounded.Event,
-                                                accentColor = MaterialTheme.colorScheme.secondary,
+                                                iconTone = StatusTone.SUCCESS,
                                                 showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                                                 testTag = "home_card_event",
                                                 onClick = onOpenResults,
@@ -452,24 +450,19 @@ fun HomeScreen(
                                             isHindi = isHindi,
                                         )
                                         if (formattedTimestamp.isNotBlank()) {
-                                            Text(
+                                            StatusChip(
                                                 text = stringResource(R.string.last_updated_format, formattedTimestamp),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier
-                                                    .padding(horizontal = 4.dp)
-                                                    .testTag("home_last_updated_text"),
+                                                tone = StatusTone.NEUTRAL,
+                                                modifier = Modifier.testTag("home_last_updated_text"),
                                             )
                                         }
                                     }
                                     if (activeSummary.child.truncated) {
-                                        Text(
-                                            text = stringResource(R.string.truncated_list_note),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier
-                                                .padding(horizontal = 4.dp)
-                                                .testTag("home_truncated_note"),
+                                        StatusMessageBox(
+                                            tone = StatusTone.INFO,
+                                            message = stringResource(R.string.truncated_list_note),
+                                            icon = Icons.Rounded.Info,
+                                            testTag = "home_truncated_note",
                                         )
                                     }
                                 }
@@ -539,41 +532,19 @@ private fun ChildLeftStatusBanner(
     } else {
         stringResource(R.string.child_left_banner_title)
     }
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("child_left_banner"),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = bannerTitle,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = bannerTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-                if (untilLabel.isBlank() && leftDateLabel.isNotBlank()) {
-                    Text(
-                        text = stringResource(R.string.child_left_date_format, leftDateLabel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                }
-            }
-        }
+    val bannerSubtitle = if (untilLabel.isBlank() && leftDateLabel.isNotBlank()) {
+        stringResource(R.string.child_left_date_format, leftDateLabel)
+    } else {
+        ""
     }
+    StatusMessageBox(
+        tone = StatusTone.DANGER,
+        title = bannerTitle,
+        message = bannerSubtitle,
+        icon = Icons.Rounded.WarningAmber,
+        cornerRadius = 18.dp,
+        testTag = "child_left_banner",
+    )
 }
 
 @Composable
@@ -668,11 +639,8 @@ private fun SchoolMetaBannerCard(
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.50f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -712,11 +680,12 @@ private fun SummaryGlassCard(
     headline: String,
     subtitle: String,
     icon: ImageVector,
-    accentColor: Color,
+    iconTone: StatusTone,
     showDemoBadge: Boolean,
     testTag: String,
     onClick: () -> Unit,
 ) {
+    val toneColors = rememberStatusToneColors(iconTone)
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -732,14 +701,15 @@ private fun SummaryGlassCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = accentColor.copy(alpha = 0.14f),
+                color = toneColors.containerColor,
+                border = BorderStroke(1.dp, toneColors.borderColor),
                 modifier = Modifier.size(48.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = accentColor,
+                        tint = toneColors.onContainerColor,
                         modifier = Modifier.size(26.dp),
                     )
                 }
@@ -863,7 +833,8 @@ private fun GlanceMetricTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier

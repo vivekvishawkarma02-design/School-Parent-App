@@ -54,7 +54,6 @@ import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
@@ -67,6 +66,10 @@ import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -92,7 +95,7 @@ fun FeesScreen(
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val bottomPadding = rememberScrollBottomPadding()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -111,7 +114,7 @@ fun FeesScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 12.dp,
-                bottom = 24.dp + bottomClearance,
+                bottom = bottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -130,40 +133,15 @@ fun FeesScreen(
 
             // Offline school counter notice — no online payment gateway
             item {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("fees_school_payment_notice"),
+                StatusMessageBox(
+                    tone = StatusTone.INFO,
+                    title = stringResource(R.string.fees_pay_at_school_title),
+                    message = stringResource(R.string.fees_pay_at_school_desc),
+                    icon = Icons.Rounded.Info,
+                    iconContentDescription = stringResource(R.string.fees_pay_at_school_title),
                     cornerRadius = 24.dp,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = stringResource(R.string.fees_pay_at_school_title),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.fees_pay_at_school_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.fees_pay_at_school_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                    testTag = "fees_school_payment_notice",
+                )
             }
 
             item {
@@ -554,12 +532,23 @@ private fun PendingFeesCard(
                 presentColor
             },
         )
+        val hasDue = summary.effectiveDuePaise > 0L
+        Spacer(modifier = Modifier.height(6.dp))
+        StatusChip(
+            text = stringResource(
+                if (hasDue) R.string.fees_status_due else R.string.fees_status_paid,
+            ),
+            tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
+            cornerRadius = 10.dp,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+            textStyle = MaterialTheme.typography.labelSmall,
+        )
         val formattedDue = ParentDisplayFormatters.formatDate(
             raw = summary.dueDateLabel,
             isHindi = isHindi,
         )
         if (formattedDue.isNotBlank() && formattedDue != "—") {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(
                     R.string.due_by_format,
@@ -595,11 +584,13 @@ private fun PaidFeesCard(
             fontWeight = FontWeight.Bold,
             color = presentColor,
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
+        Spacer(modifier = Modifier.height(6.dp))
+        StatusChip(
             text = stringResource(R.string.fees_status_paid),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            tone = StatusTone.SUCCESS,
+            cornerRadius = 10.dp,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+            textStyle = MaterialTheme.typography.labelSmall,
         )
     }
 }

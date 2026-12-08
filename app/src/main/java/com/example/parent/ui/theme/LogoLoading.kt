@@ -41,10 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -127,7 +125,6 @@ fun LogoLoadingMark(
     var breathScale = 1f
     var sweepStartDeg = -90f
     var indeterminateSweep = 120f
-    var shimmerPhase = -1f
     var fallbackAlpha = 1f
 
     if (allowRichMotion) {
@@ -150,19 +147,9 @@ fun LogoLoadingMark(
             ),
             label = "logo_ring_rotation",
         )
-        val sheen by transition.animateFloat(
-            initialValue = -0.35f,
-            targetValue = 1.35f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1500, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "logo_soft_shimmer",
-        )
         breathScale = breath
         sweepStartDeg = rotation - 90f
         indeterminateSweep = 115f
-        shimmerPhase = sheen
     } else if (allowMinimalMotion && clampedProgress == null) {
         // Low-RAM / older Android fallback: no shimmer, no bounce scale — simple gentle opacity pulse + arc
         val transition = rememberInfiniteTransition(label = "logo_loading_fallback")
@@ -246,13 +233,6 @@ fun LogoLoadingMark(
             val cx = w * 0.5f
             val cy = h * 0.5f
 
-            // Subtle tinted inner disc
-            drawCircle(
-                color = ringColor.copy(alpha = 0.09f),
-                radius = (this.size.minDimension * 0.34f),
-                center = Offset(cx, cy),
-            )
-
             // Parent head + shoulder arch (left-center)
             val parentHeadR = w * 0.072f
             drawCircle(
@@ -296,26 +276,6 @@ fun LogoLoadingMark(
                 color = secondaryEmblemColor,
                 style = Stroke(width = (w * 0.056f).coerceAtLeast(1.6.dp.toPx()), cap = StrokeCap.Round),
             )
-
-            // Soft sheen sweep across emblem every ~1.5s (only on rich glass + motion enabled + resumed)
-            if (allowRichMotion && shimmerPhase in 0f..1f) {
-                val sheenX = w * shimmerPhase
-                val sheenBrush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = 0.24f),
-                        Color.Transparent,
-                    ),
-                    start = Offset(sheenX - w * 0.28f, 0f),
-                    end = Offset(sheenX + w * 0.28f, h),
-                )
-                drawRoundRect(
-                    brush = sheenBrush,
-                    topLeft = Offset(cx - w * 0.30f, cy - h * 0.30f),
-                    size = Size(w * 0.60f, h * 0.60f),
-                    cornerRadius = CornerRadius(w * 0.30f, w * 0.30f),
-                )
-            }
 
             // Small leading orb dot on spinning arc when indeterminate and rich motion active
             if (allowRichMotion && clampedProgress == null) {

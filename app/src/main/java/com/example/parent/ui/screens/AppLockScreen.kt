@@ -57,7 +57,10 @@ import com.example.parent.security.AppLockStatusKind
 import com.example.parent.security.AppLockUiState
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 
 @Composable
 fun AppLockScreen(
@@ -101,7 +104,12 @@ fun AppLockScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(rememberSafeDrawingWindowInsets())
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 20.dp,
+                    bottom = rememberScrollBottomPadding(extraGap = 20.dp),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             LiquidGlassCard(
@@ -173,32 +181,24 @@ fun AppLockScreen(
                     )
 
                     if (statusHint != null) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("app_lock_status_banner"),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Info,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = statusHint,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                        val statusTone = when (lockState.statusKind) {
+                            AppLockStatusKind.LOCKOUT,
+                            AppLockStatusKind.HARDWARE_ERROR,
+                            -> StatusTone.DANGER
+                            AppLockStatusKind.NO_CREDENTIAL -> StatusTone.WARNING
+                            AppLockStatusKind.CANCELLED,
+                            AppLockStatusKind.NONE,
+                            -> StatusTone.INFO
                         }
+                        StatusMessageBox(
+                            tone = statusTone,
+                            message = statusHint,
+                            icon = Icons.Rounded.Info,
+                            iconContentDescription = null,
+                            cornerRadius = 16.dp,
+                            contentPadding = PaddingValues(12.dp),
+                            testTag = "app_lock_status_banner",
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))

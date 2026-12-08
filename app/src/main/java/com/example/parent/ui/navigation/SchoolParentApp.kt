@@ -51,12 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -100,8 +95,9 @@ import com.example.parent.ui.state.ParentUiState
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassBackground
+import com.example.parent.ui.theme.LocalAdBannerHeightDp
+import com.example.parent.ui.theme.LocalAdBottomReservedByHost
 import com.example.parent.ui.theme.LocalBottomInsetsConsumed
-import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalHorizontalInsetsConsumed
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalTopInsetsConsumed
@@ -179,12 +175,16 @@ fun SchoolParentApp(
             when (screen) {
                 AppScreen.SPLASH -> CompositionLocalProvider(
                     LocalFloatingBottomBarClearance provides 0.dp,
+                    LocalAdBannerHeightDp provides 0.dp,
+                    LocalAdBottomReservedByHost provides false,
                 ) {
                     SplashScreen()
                 }
 
                 AppScreen.SIGN_IN -> CompositionLocalProvider(
                     LocalFloatingBottomBarClearance provides 0.dp,
+                    LocalAdBannerHeightDp provides 0.dp,
+                    LocalAdBottomReservedByHost provides false,
                 ) {
                     SignInScreen(
                         isSigningIn = uiState.isSigningIn,
@@ -199,6 +199,8 @@ fun SchoolParentApp(
                     if (uiState.appLock.isLocked) {
                         CompositionLocalProvider(
                             LocalFloatingBottomBarClearance provides 0.dp,
+                            LocalAdBannerHeightDp provides 0.dp,
+                            LocalAdBottomReservedByHost provides false,
                         ) {
                             AppLockScreen(
                                 lockState = uiState.appLock,
@@ -399,7 +401,6 @@ private fun MainPortalShell(
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit,
     onSignOut: () -> Unit,
 ) {
-    val glass = LocalGlassColors.current
     val layoutDirection = LocalLayoutDirection.current
     val isImeVisible = rememberIsImeVisible()
 
@@ -419,23 +420,27 @@ private fun MainPortalShell(
             val showRail = useNavigationRail && subScreen is SubScreen.None
             val showFloatingBottomBar = !useNavigationRail && subScreen is SubScreen.None && !isImeVisible
             val bottomBarClearance = if (showFloatingBottomBar) FLOATING_BOTTOM_BAR_CLEARANCE else 0.dp
-            val isAdBannerVisible = uiState.bannerAdsEnabled && showBanner && uiState.isOnline && bannerAdUnitId.isNotBlank()
+            val isAdBannerVisible = uiState.bannerAdsEnabled && showBanner && uiState.isOnline && !isImeVisible && bannerAdUnitId.isNotBlank()
             var loadedAdSlotHeight by remember { mutableStateOf(0.dp) }
             LaunchedEffect(isAdBannerVisible) {
                 if (!isAdBannerVisible) {
                     loadedAdSlotHeight = 0.dp
                 }
             }
+            val effectiveAdHeight = if (isAdBannerVisible) loadedAdSlotHeight else 0.dp
             val paneSafeInsets = rememberSafeDrawingWindowInsets(excludeStart = showRail)
             val railWindowInsets = rememberSafeDrawingWindowInsets().only(
                 WindowInsetsSides.Vertical + WindowInsetsSides.Start,
             )
 
-            CompositionLocalProvider(LocalFloatingBottomBarClearance provides bottomBarClearance) {
+            CompositionLocalProvider(
+                LocalFloatingBottomBarClearance provides bottomBarClearance,
+                LocalAdBannerHeightDp provides effectiveAdHeight,
+            ) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     if (showRail) {
                         NavigationRail(
-                            containerColor = glass.navBarFill,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
                             windowInsets = railWindowInsets,
                             modifier = Modifier
                                 .fillMaxHeight()
@@ -488,7 +493,7 @@ private fun MainPortalShell(
                                 }
                             },
                         ) { innerPadding ->
-                            val bannerReservedBottom = if (isAdBannerVisible) loadedAdSlotHeight else 0.dp
+                            val bannerReservedBottom = effectiveAdHeight
                             val bottomAndImeInsets = rememberNavigationAndCutoutBottomInsets(
                                 excludeStart = showRail,
                             )
@@ -503,30 +508,14 @@ private fun MainPortalShell(
                                         end = innerPadding.calculateEndPadding(layoutDirection),
                                         bottom = bannerReservedBottom,
                                     )
-                                    .windowInsetsPadding(bottomAndImeInsets)
-                                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                                    .drawWithContent {
-                                        drawContent()
-                                        val fadePx = 8.dp.toPx().coerceAtMost(size.height * 0.15f)
-                                        if (fadePx > 0f && size.height > fadePx) {
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    colorStops = arrayOf(
-                                                        0f to Color.Transparent,
-                                                        (fadePx / size.height) to Color.Black,
-                                                        1f to Color.Black,
-                                                    ),
-                                                ),
-                                                blendMode = BlendMode.DstIn,
-                                            )
-                                        }
-                                    },
+                                    .windowInsetsPadding(bottomAndImeInsets),
                                 contentAlignment = Alignment.TopCenter,
                             ) {
                                 CompositionLocalProvider(
                                     LocalTopInsetsConsumed provides true,
                                     LocalHorizontalInsetsConsumed provides true,
                                     LocalBottomInsetsConsumed provides true,
+                                    LocalAdBottomReservedByHost provides true,
                                 ) {
                                     val contentModifier = Modifier
                                         .widthIn(max = 680.dp)
@@ -699,7 +688,45 @@ private fun MainPortalShell(
                             }
                         }
 
-                        // Ad banner sits cleanly above the floating pill via LocalFloatingBottomBarClearance
+                        // Floating glass pill bottom navigation bar + single bottom scrim behind bar & ad cluster
+                        val noticeBadgeCount = uiState.notices.count { it.isImportant }
+                        val floatingItems = navItems.map { item ->
+                            FloatingBarItem(
+                                id = item.tab.name,
+                                label = stringResource(item.labelRes),
+                                selectedIcon = item.selectedIcon,
+                                unselectedIcon = item.unselectedIcon,
+                                testTag = item.testTag,
+                                badgeCount = if (item.tab == MainTab.NOTICES) noticeBadgeCount else 0,
+                            )
+                        }
+                        val selectedIndex = navItems.indexOfFirst { it.tab == uiState.currentTab }
+                            .coerceAtLeast(0)
+
+                        if (!showFloatingBottomBar && effectiveAdHeight > 0.dp) {
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            val railBottomInset = rememberNavigationAndCutoutBottomInsets(excludeStart = showRail)
+                            val railBottomInsetDp = with(density) { railBottomInset.getBottom(density).toDp() }
+                            BottomClusterScrim(
+                                extraClusterHeight = effectiveAdHeight,
+                                bottomInsetDp = railBottomInsetDp,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
+
+                        FloatingGlassBottomBar(
+                            items = floatingItems,
+                            selectedIndex = selectedIndex,
+                            onSelect = { idx ->
+                                navItems.getOrNull(idx)?.let { onSelectTab(it.tab) }
+                            },
+                            visible = showFloatingBottomBar,
+                            interactionBlocked = isBottomBarInteractionBlocked,
+                            adClusterHeight = effectiveAdHeight,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+
+                        // Rounded ad card sits 4dp above floating pill with matching left/right edges
                         val overlayBottomInsets = rememberNavigationAndCutoutBottomInsets(
                             excludeStart = showRail,
                         )
@@ -717,32 +744,6 @@ private fun MainPortalShell(
                                 onSlotHeightChanged = { loadedAdSlotHeight = it },
                             )
                         }
-
-                        // Floating glass pill bottom navigation bar
-                        val noticeBadgeCount = uiState.notices.count { it.isImportant }
-                        val floatingItems = navItems.map { item ->
-                            FloatingBarItem(
-                                id = item.tab.name,
-                                label = stringResource(item.labelRes),
-                                selectedIcon = item.selectedIcon,
-                                unselectedIcon = item.unselectedIcon,
-                                testTag = item.testTag,
-                                badgeCount = if (item.tab == MainTab.NOTICES) noticeBadgeCount else 0,
-                            )
-                        }
-                        val selectedIndex = navItems.indexOfFirst { it.tab == uiState.currentTab }
-                            .coerceAtLeast(0)
-
-                        FloatingGlassBottomBar(
-                            items = floatingItems,
-                            selectedIndex = selectedIndex,
-                            onSelect = { idx ->
-                                navItems.getOrNull(idx)?.let { onSelectTab(it.tab) }
-                            },
-                            visible = showFloatingBottomBar,
-                            interactionBlocked = isBottomBarInteractionBlocked,
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                        )
                     }
                 }
             }

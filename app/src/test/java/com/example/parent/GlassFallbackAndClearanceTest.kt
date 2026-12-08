@@ -179,14 +179,14 @@ class GlassFallbackAndClearanceTest {
     }
 
     @Test
-    fun `all 6 lists scroll to last item cleanly with 84dp LocalFloatingBottomBarClearance`() {
+    fun `all 6 lists scroll to last item cleanly with LocalFloatingBottomBarClearance`() {
         val sample = runBlocking { FakeParentDataSource().children() }
         val first = sample.first()
         var screenIndex by androidx.compose.runtime.mutableIntStateOf(0)
 
         composeRule.setContent {
             SchoolParentTheme(darkTheme = false, isHindi = true, reduceMotion = true) {
-                val clearance = if (screenIndex == 5) 0.dp else 84.dp
+                val clearance = if (screenIndex == 5) 0.dp else FLOATING_BOTTOM_BAR_CLEARANCE
                 CompositionLocalProvider(LocalFloatingBottomBarClearance provides clearance) {
                     Box(modifier = Modifier.width(380.dp).fillMaxHeight()) {
                         when (screenIndex) {
@@ -323,13 +323,14 @@ class GlassFallbackAndClearanceTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("floating_bottom_bar").assertIsDisplayed()
-        composeRule.onNodeWithTag("ad_banner_container").assertIsDisplayed()
+        composeRule.onNodeWithTag("ad_banner_card").assertIsDisplayed()
 
         val barTop = composeRule.onNodeWithTag("floating_bottom_bar").getBoundsInRoot().top
-        val bannerBottom = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot().bottom
+        val cardBottom = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot().bottom
+        val gap = barTop - cardBottom
         assertTrue(
-            "Ad banner bottom ($bannerBottom) must sit above floating bar top ($barTop)",
-            bannerBottom <= barTop,
+            "Ad card bottom ($cardBottom) must sit ~4dp above floating bar top ($barTop), gap=$gap",
+            gap in 3.5.dp..4.5.dp,
         )
 
         // Opening Profile hides the floating bottom bar

@@ -28,7 +28,9 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -50,7 +52,10 @@ import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassBackground
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 
 @Composable
 fun SplashScreen() {
@@ -129,7 +134,12 @@ fun SignInScreen(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 20.dp,
+                        bottom = rememberScrollBottomPadding(extraGap = 20.dp),
+                    ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -192,46 +202,42 @@ fun SignInScreen(
                         SignInMessageType.UNKNOWN -> R.string.sign_in_error_unknown
                         SignInMessageType.NOT_CONFIGURED, null -> R.string.firebase_not_configured_notice
                     }
-                    LiquidGlassCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sign_in_status_card"),
+                    val statusTone = if (!isFirebaseConfigured ||
+                        signInMessage == null ||
+                        signInMessage == SignInMessageType.NOT_CONFIGURED
+                    ) {
+                        StatusTone.INFO
+                    } else {
+                        StatusTone.DANGER
+                    }
+                    StatusMessageBox(
+                        tone = statusTone,
+                        message = stringResource(messageRes),
+                        icon = Icons.Rounded.Info,
+                        iconContentDescription = null,
                         cornerRadius = 20.dp,
                         contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Text(
-                                text = stringResource(messageRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onGoogleSignInClick,
-                            enabled = !isSigningIn,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("sign_in_retry_button"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.retry_button),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
+                        testTag = "sign_in_status_card",
+                        action = {
+                            OutlinedButton(
+                                onClick = onGoogleSignInClick,
+                                enabled = !isSigningIn,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = LocalContentColor.current,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("sign_in_retry_button"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.retry_button),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        },
+                    )
                 }
 
                 Button(

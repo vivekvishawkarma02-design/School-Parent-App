@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,7 +26,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -34,12 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +44,6 @@ import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
@@ -60,6 +55,9 @@ import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -85,7 +83,7 @@ fun NoticesAndDiaryScreen(
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
     val reduceMotion = LocalReduceMotion.current
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val scrollBottomPadding = rememberScrollBottomPadding()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -104,7 +102,7 @@ fun NoticesAndDiaryScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 12.dp,
-                bottom = 24.dp + bottomClearance,
+                bottom = scrollBottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -208,29 +206,13 @@ fun NoticesAndDiaryScreen(
                                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
                                                         if (noticeCategoryLabel.isNotBlank()) {
-                                                            Surface(
-                                                                shape = RoundedCornerShape(10.dp),
-                                                                color = if (notice.isImportant) {
-                                                                    MaterialTheme.colorScheme.errorContainer
-                                                                } else {
-                                                                    MaterialTheme.colorScheme.primaryContainer
-                                                                },
-                                                            ) {
-                                                                Text(
-                                                                    text = noticeCategoryLabel,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    fontWeight = FontWeight.SemiBold,
-                                                                    color = if (notice.isImportant) {
-                                                                        MaterialTheme.colorScheme.onErrorContainer
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                                                    },
-                                                                    modifier = Modifier.padding(
-                                                                        horizontal = 8.dp,
-                                                                        vertical = 4.dp,
-                                                                    ),
-                                                                )
-                                                            }
+                                                            StatusChip(
+                                                                text = noticeCategoryLabel,
+                                                                tone = if (notice.isImportant) StatusTone.DANGER else StatusTone.INFO,
+                                                                cornerRadius = 10.dp,
+                                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                                textStyle = MaterialTheme.typography.labelSmall,
+                                                            )
                                                         }
                                                         if (formattedNoticeDate != null) {
                                                             Text(
@@ -341,21 +323,14 @@ fun NoticesAndDiaryScreen(
                                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
                                                         if (diarySubject.isNotBlank()) {
-                                                            Surface(
-                                                                shape = RoundedCornerShape(10.dp),
-                                                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                                            ) {
-                                                                Text(
-                                                                    text = diarySubject,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                                    modifier = Modifier.padding(
-                                                                        horizontal = 8.dp,
-                                                                        vertical = 4.dp,
-                                                                    ),
-                                                                )
-                                                            }
+                                                            StatusChip(
+                                                                text = diarySubject,
+                                                                tone = StatusTone.INFO,
+                                                                cornerRadius = 10.dp,
+                                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                                textStyle = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = FontWeight.Bold,
+                                                            )
                                                         }
                                                         if (formattedDiaryDue != null) {
                                                             Text(
@@ -438,17 +413,18 @@ private fun SegmentToggleChip(
     FilledTonalButton(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
+        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (selected) {
                 MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+                MaterialTheme.colorScheme.surfaceContainerHigh
             },
             contentColor = if (selected) {
                 MaterialTheme.colorScheme.onPrimary
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onSurface
             },
         ),
         modifier = modifier

@@ -1,10 +1,10 @@
 package com.example.parent.ui.theme
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -13,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,7 +62,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
@@ -80,35 +76,20 @@ data class GlassCardSurfaceColors(
 
 @Composable
 fun resolveLiquidGlassCardSurfaceColors(elevated: Boolean): GlassCardSurfaceColors {
-    val glass = LocalGlassColors.current
-    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
-    val fallbackFill = if (elevated) {
+    val fillColor = if (elevated) {
         MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
         MaterialTheme.colorScheme.surfaceContainer
     }
-    val fallbackBorder = MaterialTheme.colorScheme.outlineVariant
-
-    val fillColor = if (supportsGlass) {
-        if (elevated) glass.cardElevatedFill else glass.cardFill
-    } else {
-        fallbackFill
-    }
-    val borderColor = if (supportsGlass) {
-        if (glass.isDark) glass.borderTop else glass.borderBottom
-    } else {
-        fallbackBorder
-    }
     return GlassCardSurfaceColors(
         fillColor = fillColor,
-        borderColor = borderColor,
+        borderColor = MaterialTheme.colorScheme.outlineVariant,
         contentColor = MaterialTheme.colorScheme.onSurface,
     )
 }
 
 /**
- * Ambient liquid glass backdrop with soft multi-orb radial gradients on capable devices,
- * falling back to a flat opaque background when glass capability is disabled.
+ * Clean flat theme backdrop with zero radial orbs or banding/speckle.
  */
 @Composable
 fun LiquidGlassBackground(
@@ -116,45 +97,12 @@ fun LiquidGlassBackground(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    val glass = LocalGlassColors.current
-    val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(bgColor),
     ) {
-        if (supportsGlass) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glass.orbPrimary, Color.Transparent),
-                        center = Offset(size.width * 0.16f, size.height * 0.12f),
-                        radius = size.maxDimension * 0.55f,
-                    ),
-                    center = Offset(size.width * 0.16f, size.height * 0.12f),
-                    radius = size.maxDimension * 0.55f,
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glass.orbSecondary, Color.Transparent),
-                        center = Offset(size.width * 0.88f, size.height * 0.34f),
-                        radius = size.maxDimension * 0.48f,
-                    ),
-                    center = Offset(size.width * 0.88f, size.height * 0.34f),
-                    radius = size.maxDimension * 0.48f,
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glass.orbTertiary, Color.Transparent),
-                        center = Offset(size.width * 0.25f, size.height * 0.85f),
-                        radius = size.maxDimension * 0.50f,
-                    ),
-                    center = Offset(size.width * 0.25f, size.height * 0.85f),
-                    radius = size.maxDimension * 0.50f,
-                )
-            }
-        }
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         ) {
@@ -164,9 +112,9 @@ fun LiquidGlassBackground(
 }
 
 /**
- * Clean frosted card with smooth uniform tint, crisp 1dp hairline border,
+ * Clean card with a flat theme surface fill, crisp 1dp hairline border,
  * explicit [LocalContentColor] for guaranteed text contrast, and spring press-scale interaction
- * (respects reduce motion and GlassCapability solid opaque fallback).
+ * when clickable.
  */
 @Composable
 fun LiquidGlassCard(
@@ -222,7 +170,7 @@ fun LiquidGlassCard(
 }
 
 /**
- * Staggered gentle entrance animation for glass cards; instant when reduce motion is enabled.
+ * Staggered gentle entrance animation for cards; instant when reduce motion is enabled.
  */
 @Composable
 fun StaggeredGlassEntrance(
@@ -248,7 +196,7 @@ fun StaggeredGlassEntrance(
 }
 
 /**
- * Diagonal shimmering frosted placeholder block for loading states.
+ * Flat animated skeleton block with zero linear gradient banding/speckle.
  */
 @Composable
 fun GlassShimmerBox(
@@ -259,30 +207,26 @@ fun GlassShimmerBox(
     val reduceMotion = LocalReduceMotion.current
     val shape = RoundedCornerShape(cornerRadius)
 
-    val brush = if (reduceMotion) {
-        Brush.linearGradient(listOf(glass.shimmerBase, glass.shimmerBase))
+    val fillColor = if (reduceMotion) {
+        glass.shimmerBase
     } else {
         val transition = rememberInfiniteTransition(label = "glass_shimmer")
-        val offset by transition.animateFloat(
-            initialValue = -300f,
-            targetValue = 900f,
+        val animated by transition.animateColor(
+            initialValue = glass.shimmerBase,
+            targetValue = glass.shimmerHighlight,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1250, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
+                animation = tween(durationMillis = 1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
             ),
-            label = "glass_shimmer_offset",
+            label = "glass_shimmer_color",
         )
-        Brush.linearGradient(
-            colors = listOf(glass.shimmerBase, glass.shimmerHighlight, glass.shimmerBase),
-            start = Offset(offset, 0f),
-            end = Offset(offset + 280f, 180f),
-        )
+        animated
     }
 
     Box(
         modifier = modifier
             .clip(shape)
-            .background(brush = brush),
+            .background(color = fillColor),
     )
 }
 
@@ -347,6 +291,7 @@ fun GlassEmptyStateCard(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val iconTone = rememberStatusToneColors(StatusTone.INFO)
     LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
@@ -362,14 +307,15 @@ fun GlassEmptyStateCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                color = iconTone.containerColor,
+                border = BorderStroke(1.dp, iconTone.borderColor),
                 modifier = Modifier.size(58.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = iconTone.onContainerColor,
                         modifier = Modifier.size(30.dp),
                     )
                 }
@@ -405,51 +351,26 @@ fun GlassErrorStateCard(
         if (isPermissionDenied) R.string.permission_denied_body else R.string.error_loading_subtitle,
     ),
 ) {
-    LiquidGlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(cardTestTag),
-        elevated = true,
-        cornerRadius = 26.dp,
-        contentPadding = PaddingValues(24.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.ErrorOutline,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+    val toneColors = rememberStatusToneColors(StatusTone.DANGER)
+    StatusMessageBox(
+        tone = StatusTone.DANGER,
+        title = title,
+        message = subtitle,
+        icon = Icons.Rounded.ErrorOutline,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(20.dp),
+        testTag = cardTestTag,
+        modifier = modifier,
+        action = {
             Button(
                 onClick = onRetry,
                 shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = toneColors.onContainerColor,
+                    contentColor = toneColors.containerColor,
+                ),
                 modifier = Modifier
+                    .fillMaxWidth()
                     .minimumInteractiveComponentSize()
                     .testTag(retryTestTag),
             ) {
@@ -461,93 +382,42 @@ fun GlassErrorStateCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = stringResource(R.string.retry_button))
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
 fun GlassAppUpdateRequiredCard(
     modifier: Modifier = Modifier,
 ) {
-    LiquidGlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("app_update_required_card"),
-        elevated = true,
-        cornerRadius = 26.dp,
-        contentPadding = PaddingValues(24.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                modifier = Modifier.size(58.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.ErrorOutline,
-                        contentDescription = stringResource(R.string.app_update_required_title),
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.app_update_required_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.app_update_required_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+    StatusMessageBox(
+        tone = StatusTone.WARNING,
+        title = stringResource(R.string.app_update_required_title),
+        message = stringResource(R.string.app_update_required_body),
+        icon = Icons.Rounded.ErrorOutline,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(20.dp),
+        testTag = "app_update_required_card",
+        modifier = modifier,
+    )
 }
 
 /**
- * Small translucent badge marking demo content clearly without clutter.
+ * Compact badge marking demo content clearly with paired high-contrast colors.
  */
 @Composable
 fun DemoBadge(
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    StatusChip(
+        text = stringResource(R.string.demo_badge),
+        tone = StatusTone.WARNING,
+        leadingDot = true,
+        cornerRadius = 50.dp,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+        textStyle = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
         modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.92f),
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
-        ),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiary),
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = stringResource(R.string.demo_badge),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    )
 }

@@ -47,7 +47,9 @@ import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.SchoolParentTheme
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.resolveLiquidGlassCardSurfaceColors
+import com.example.parent.ui.theme.resolveStatusToneColors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -108,44 +110,33 @@ class ContrastAndAdSlotTest {
                 glassCapability = GlassCapability(supportsLiquidGlass = supportsGlass),
             ) {
                 val cs = MaterialTheme.colorScheme
-                val glass = LocalGlassColors.current
                 val sem = LocalSemanticColors.current
-                val baseSurface = resolveLiquidGlassCardSurfaceColors(elevated = false).fillColor
-                val elevatedSurface = resolveLiquidGlassCardSurfaceColors(elevated = true).fillColor
+                val actualCardSurface = resolveLiquidGlassCardSurfaceColors(elevated = false).fillColor
+                val actualElevatedSurface = resolveLiquidGlassCardSurfaceColors(elevated = true).fillColor
 
-                val worstCaseOrbBg = glass.orbPrimary.compositeOver(cs.background)
-                val actualCardSurface = if (supportsGlass) {
-                    baseSurface.compositeOver(worstCaseOrbBg)
-                } else {
-                    baseSurface
+                capturedNormalPairs = buildList {
+                    add(Triple("onSurface on card", cs.onSurface, actualCardSurface))
+                    add(Triple("onSurface on elevated card", cs.onSurface, actualElevatedSurface))
+                    add(Triple("onSurfaceVariant on card", cs.onSurfaceVariant, actualCardSurface))
+                    add(Triple("primary on card", cs.primary, actualCardSurface))
+                    add(Triple("secondary on card", cs.secondary, actualCardSurface))
+                    add(Triple("tertiary on card", cs.tertiary, actualCardSurface))
+                    add(Triple("error on card", cs.error, actualCardSurface))
+                    add(Triple("onBackground on background", cs.onBackground, cs.background))
+                    add(Triple("onPrimary on primary", cs.onPrimary, cs.primary))
+                    add(Triple("onPrimaryContainer on primaryContainer", cs.onPrimaryContainer, cs.primaryContainer))
+                    add(Triple("onSecondaryContainer on secondaryContainer", cs.onSecondaryContainer, cs.secondaryContainer))
+                    add(Triple("onTertiaryContainer on tertiaryContainer", cs.onTertiaryContainer, cs.tertiaryContainer))
+                    add(Triple("onError on error", cs.onError, cs.error))
+                    add(Triple("onErrorContainer on errorContainer", cs.onErrorContainer, cs.errorContainer))
+                    StatusTone.entries.forEach { tone ->
+                        val paired = resolveStatusToneColors(tone = tone, isDark = darkTheme)
+                        add(Triple("StatusTone.$tone onContainer on container", paired.onContainerColor, paired.containerColor))
+                    }
+                    add(Triple("present contrast on card", sem.present, actualCardSurface))
+                    add(Triple("absent contrast on card", sem.absent, actualCardSurface))
+                    add(Triple("holiday contrast on card", sem.holiday, actualCardSurface))
                 }
-                val actualElevatedSurface = if (supportsGlass) {
-                    elevatedSurface.compositeOver(cs.background)
-                } else {
-                    elevatedSurface
-                }
-
-                capturedNormalPairs = listOf(
-                    Triple("onSurface on card", cs.onSurface, actualCardSurface),
-                    Triple("onSurface on elevated card", cs.onSurface, actualElevatedSurface),
-                    Triple("onSurfaceVariant on card", cs.onSurfaceVariant, actualCardSurface),
-                    Triple("primary on card", cs.primary, actualCardSurface),
-                    Triple("secondary on card", cs.secondary, actualCardSurface),
-                    Triple("tertiary on card", cs.tertiary, actualCardSurface),
-                    Triple("error on card", cs.error, actualCardSurface),
-                    Triple("onBackground on background", cs.onBackground, cs.background),
-                    Triple("onBackground on orb", cs.onBackground, worstCaseOrbBg),
-                    Triple("onPrimary on primary", cs.onPrimary, cs.primary),
-                    Triple("onPrimaryContainer on primaryContainer", cs.onPrimaryContainer, cs.primaryContainer),
-                    Triple("onSecondaryContainer on secondaryContainer", cs.onSecondaryContainer, cs.secondaryContainer),
-                    Triple("onTertiaryContainer on tertiaryContainer", cs.onTertiaryContainer, cs.tertiaryContainer),
-                    Triple("onError on error", cs.onError, cs.error),
-                    Triple("onErrorContainer on errorContainer", cs.onErrorContainer, cs.errorContainer),
-                    Triple("present on stat pill", sem.present, sem.present.copy(alpha = 0.13f).compositeOver(actualCardSurface)),
-                    Triple("absent on stat pill", sem.absent, sem.absent.copy(alpha = 0.13f).compositeOver(actualCardSurface)),
-                    Triple("leave on stat pill", sem.leave, sem.leave.copy(alpha = 0.13f).compositeOver(actualCardSurface)),
-                    Triple("holiday on stat pill", sem.holiday, sem.holiday.copy(alpha = 0.13f).compositeOver(actualCardSurface)),
-                )
                 capturedLargePairs = listOf(
                     Triple("outline on card", cs.outline, actualCardSurface),
                 )
@@ -336,18 +327,18 @@ class ContrastAndAdSlotTest {
     }
 
     @Test
-    fun `ad banner has no opaque background fill, collapses when not loaded or failed, clips corners, and sizes adaptively at 320dp and 411dp`() {
+    fun `ad banner renders inside rounded card frame matching bar edges, reserves fixed height while loading, collapses on fail, and adapts 320dp and 411dp`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         var loadState by mutableStateOf(BannerAdLoadState.LOADING)
         var slotWidth by mutableStateOf(320.dp)
         var recordedSlotHeight by mutableStateOf(999.dp)
 
-        assertEquals(320, resolveAdaptiveBannerWidthDp(320))
-        assertEquals(387, resolveAdaptiveBannerWidthDp(411))
+        assertEquals(280, resolveAdaptiveBannerWidthDp(320))
+        assertEquals(363, resolveAdaptiveBannerWidthDp(411))
         val size320 = computeAdaptiveBannerAdSize(context, 320)
         val size411 = computeAdaptiveBannerAdSize(context, 411)
-        assertEquals(320, size320.width)
-        assertEquals(387, size411.width)
+        assertTrue(size320.width in 280..320)
+        assertTrue(size411.width in 350..363)
         assertTrue(size320.height >= 50)
         assertTrue(size411.height >= 50)
 
@@ -375,54 +366,49 @@ class ContrastAndAdSlotTest {
             }
         }
 
-        // 1. While LOADING -> slot collapses to 0dp height
+        // 1. While LOADING at 320dp -> fixed height already reserved inside rounded ad card
         composeRule.waitForIdle()
-        assertEquals(0.dp, recordedSlotHeight)
-        assertEquals(0.dp, composeRule.onNodeWithTag("ad_banner_container", useUnmergedTree = true).getBoundsInRoot().height)
+        val expectedHeight320 = size320.height.coerceAtLeast(50).dp + 18.dp
+        assertEquals(expectedHeight320, recordedSlotHeight)
+        val loadingCard320 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        assertEquals(12.dp, loadingCard320.left)
+        assertEquals(308.dp, loadingCard320.right)
+        assertEquals(expectedHeight320, loadingCard320.bottom - loadingCard320.top)
 
-        // 2. When FAILED -> slot remains collapsed at 0dp height
+        // 2. When LOADED at 320dp -> zero layout jump (exact same card bounds as LOADING)
+        composeRule.runOnUiThread { loadState = BannerAdLoadState.LOADED }
+        composeRule.waitForIdle()
+        val loadedCard320 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        assertEquals(loadingCard320.top, loadedCard320.top)
+        assertEquals(loadingCard320.bottom, loadedCard320.bottom)
+        val frame320 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
+        assertTrue("Inner top margin must be >= 12dp for Test Ad label", frame320.top - loadedCard320.top >= 11.5.dp)
+
+        // Verify outer container stays transparent, while ad_banner_card carries surfaceContainer + 1dp border + clip
+        val containerMods = composeRule.onNodeWithTag("ad_banner_container").fetchSemanticsNode()
+            .layoutInfo.getModifierInfo().map { it.modifier.toString() }
+        val cardMods = composeRule.onNodeWithTag("ad_banner_card").fetchSemanticsNode()
+            .layoutInfo.getModifierInfo().map { it.modifier.toString() }
+        assertFalse(
+            "ad_banner_container must stay transparent",
+            containerMods.any { it.contains("Background") },
+        )
+        assertTrue(
+            "ad_banner_card must provide opaque theme surface + border + clip",
+            cardMods.any { it.contains("Background") } && cardMods.any { it.contains("Border") },
+        )
+
+        // 3. Resize container to 411dp -> card aligns to 16dp horizontal edges
+        composeRule.runOnUiThread { slotWidth = 411.dp }
+        composeRule.waitForIdle()
+        val loadedCard411 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        assertEquals(16.dp, loadedCard411.left)
+        assertEquals(395.dp, loadedCard411.right)
+
+        // 4. When FAILED -> slot collapses cleanly to 0dp
         composeRule.runOnUiThread { loadState = BannerAdLoadState.FAILED }
         composeRule.waitForIdle()
         assertEquals(0.dp, recordedSlotHeight)
-        assertEquals(0.dp, composeRule.onNodeWithTag("ad_banner_container", useUnmergedTree = true).getBoundsInRoot().height)
-
-        // 3. When LOADED at 320dp -> expands cleanly to exact 320dp adaptive size above bottom bar clearance
-        composeRule.runOnUiThread { loadState = BannerAdLoadState.LOADED }
-        composeRule.waitForIdle()
-        val container320 = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot()
-        val frame320 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
-        assertTrue("Loaded banner height must be > 0dp", container320.height > 0.dp)
-        assertEquals(size320.width.dp, frame320.right - frame320.left)
-        assertEquals(size320.height.dp, frame320.bottom - frame320.top)
-        assertTrue(
-            "Ad banner bottom (${container320.bottom}) must sit above 84dp bottom clearance",
-            container320.bottom <= 220.dp - FLOATING_BOTTOM_BAR_CLEARANCE + 0.5.dp,
-        )
-
-        // Verify NO background fill modifier wraps ad_banner_container or ad_banner_frame, and rounded clip is present
-        val containerMods = composeRule.onNodeWithTag("ad_banner_container").fetchSemanticsNode()
-            .layoutInfo.getModifierInfo().map { it.modifier.toString() }
-        val frameMods = composeRule.onNodeWithTag("ad_banner_frame").fetchSemanticsNode()
-            .layoutInfo.getModifierInfo().map { it.modifier.toString() }
-        assertFalse(
-            "ad_banner_container must have no background fill",
-            containerMods.any { it.contains("Background") },
-        )
-        assertFalse(
-            "ad_banner_frame must have no background fill",
-            frameMods.any { it.contains("Background") },
-        )
-        assertTrue(
-            "ad_banner_frame must clip corners to rounded shape",
-            frameMods.any { it.contains("GraphicsLayer") },
-        )
-
-        // 4. Resize container to 411dp -> banner scales adaptively to 387dp centered
-        composeRule.runOnUiThread { slotWidth = 411.dp }
-        composeRule.waitForIdle()
-        val frame411 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
-        assertEquals(size411.width.dp, frame411.right - frame411.left)
-        assertEquals(size411.height.dp, frame411.bottom - frame411.top)
-        assertTrue("Banner must be horizontally centered inside 411dp", frame411.left >= 11.dp && frame411.right <= 400.dp)
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
     }
 }

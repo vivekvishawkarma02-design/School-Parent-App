@@ -25,9 +25,6 @@ data class GlassColors(
     val cardElevatedFill: Color,
     val borderTop: Color,
     val borderBottom: Color,
-    val orbPrimary: Color,
-    val orbSecondary: Color,
-    val orbTertiary: Color,
     val navBarFill: Color,
     val shimmerBase: Color,
     val shimmerHighlight: Color,
@@ -54,16 +51,13 @@ val LocalSemanticColors = staticCompositionLocalOf {
 val LocalGlassColors = staticCompositionLocalOf {
     GlassColors(
         isDark = false,
-        cardFill = Color.White.copy(alpha = 0.84f),
-        cardElevatedFill = Color.White.copy(alpha = 0.92f),
-        borderTop = Color(0xFF94A3B8).copy(alpha = 0.32f),
-        borderBottom = Color(0xFF64748B).copy(alpha = 0.22f),
-        orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
-        orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
-        orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
-        navBarFill = Color.White.copy(alpha = 0.96f),
-        shimmerBase = Color(0xFFE2E8F0).copy(alpha = 0.75f),
-        shimmerHighlight = Color.White.copy(alpha = 0.92f),
+        cardFill = SurfaceContainerLowLight,
+        cardElevatedFill = SurfaceLight,
+        borderTop = OutlineVariantLight,
+        borderBottom = OutlineVariantLight,
+        navBarFill = Color.White.copy(alpha = 0.84f),
+        shimmerBase = SurfaceVariantLight,
+        shimmerHighlight = SurfaceContainerLowLight,
     )
 }
 
@@ -190,30 +184,24 @@ fun SchoolParentTheme(
     val glassColors = if (darkTheme) {
         GlassColors(
             isDark = true,
-            cardFill = Color(0xFF16223B).copy(alpha = 0.86f),
-            cardElevatedFill = Color(0xFF1B2947).copy(alpha = 0.90f),
-            borderTop = Color.White.copy(alpha = 0.16f),
-            borderBottom = Color.White.copy(alpha = 0.10f),
-            orbPrimary = Color(0xFF2563EB).copy(alpha = 0.22f),
-            orbSecondary = Color(0xFF0D9488).copy(alpha = 0.18f),
-            orbTertiary = Color(0xFF7C3AED).copy(alpha = 0.16f),
-            navBarFill = Color(0xFF0E172B).copy(alpha = 0.96f),
-            shimmerBase = Color(0xFF1E293B).copy(alpha = 0.78f),
-            shimmerHighlight = Color(0xFF334155).copy(alpha = 0.86f),
+            cardFill = SurfaceContainerDark,
+            cardElevatedFill = SurfaceContainerHighDark,
+            borderTop = OutlineVariantDark,
+            borderBottom = OutlineVariantDark,
+            navBarFill = Color(0xFF0E172B).copy(alpha = 0.84f),
+            shimmerBase = SurfaceVariantDark,
+            shimmerHighlight = SurfaceContainerHighDark,
         )
     } else {
         GlassColors(
             isDark = false,
-            cardFill = Color.White.copy(alpha = 0.84f),
-            cardElevatedFill = Color.White.copy(alpha = 0.92f),
-            borderTop = Color.White.copy(alpha = 0.94f),
-            borderBottom = Color(0xFF64748B).copy(alpha = 0.22f),
-            orbPrimary = Color(0xFF60A5FA).copy(alpha = 0.22f),
-            orbSecondary = Color(0xFF2DD4BF).copy(alpha = 0.18f),
-            orbTertiary = Color(0xFFFCD34D).copy(alpha = 0.16f),
-            navBarFill = Color.White.copy(alpha = 0.96f),
-            shimmerBase = Color(0xFFDCE6F4).copy(alpha = 0.80f),
-            shimmerHighlight = Color.White.copy(alpha = 0.95f),
+            cardFill = SurfaceContainerLowLight,
+            cardElevatedFill = SurfaceLight,
+            borderTop = OutlineVariantLight,
+            borderBottom = OutlineVariantLight,
+            navBarFill = Color.White.copy(alpha = 0.84f),
+            shimmerBase = SurfaceVariantLight,
+            shimmerHighlight = SurfaceContainerLowLight,
         )
     }
 

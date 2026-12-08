@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,11 +70,14 @@ import com.example.parent.model.ChildSummary
 import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -119,7 +121,7 @@ fun ProfileSettingsScreen(
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val bottomPadding = rememberScrollBottomPadding()
     var showDebugCrashConfirm by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -132,7 +134,7 @@ fun ProfileSettingsScreen(
             start = 16.dp,
             end = 16.dp,
             top = 12.dp,
-            bottom = 28.dp + bottomClearance,
+            bottom = bottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -258,18 +260,13 @@ fun ProfileSettingsScreen(
                             } else {
                                 stringResource(R.string.child_left_banner_title)
                             }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.errorContainer,
-                            ) {
-                                Text(
-                                    text = leftBadgeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
+                            StatusChip(
+                                text = leftBadgeText,
+                                tone = StatusTone.DANGER,
+                                cornerRadius = 8.dp,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                                textStyle = MaterialTheme.typography.labelSmall,
+                            )
                         }
                     }
                     if (summary.child.isDemo && isDemoSession) {
@@ -521,32 +518,15 @@ fun ProfileSettingsScreen(
 
                 if (appLockEnrollmentHelpVisible) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("app_lock_no_credential_banner"),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.app_lock_no_credential_message),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+                    StatusMessageBox(
+                        tone = StatusTone.INFO,
+                        message = stringResource(R.string.app_lock_no_credential_message),
+                        icon = Icons.Rounded.Info,
+                        iconContentDescription = null,
+                        cornerRadius = 14.dp,
+                        contentPadding = PaddingValues(10.dp),
+                        testTag = "app_lock_no_credential_banner",
+                    )
                 }
 
                 if (appLockEnabled) {

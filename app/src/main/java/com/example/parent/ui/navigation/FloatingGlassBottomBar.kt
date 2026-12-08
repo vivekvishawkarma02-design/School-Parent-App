@@ -46,9 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -68,16 +68,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.parent.R
+import com.example.parent.ui.theme.LocalAdBannerHeightDp
 import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.rememberNavigationAndCutoutBottomInsets
 
-val FLOATING_BOTTOM_BAR_CLEARANCE = 84.dp
+/**
+ * Total clearance above the navigation-bar inset reserved for the floating pill + 4dp ad gap:
+ * 68dp bar height + 10dp bottom margin + 4dp gap = 82dp.
+ */
+val FLOATING_BOTTOM_BAR_CLEARANCE = 82.dp
 
 /**
  * Bottom clearance exposed to scrollable screen lists and banners so content scrolls
- * above the floating glass pill bar cleanly (`84.dp` when visible, `0.dp` when hidden).
+ * above the floating pill bar cleanly (`82.dp` when visible, `0.dp` when hidden).
  */
 val LocalFloatingBottomBarClearance = compositionLocalOf { 0.dp }
 
@@ -103,10 +108,11 @@ object FloatingBottomBarMetrics {
     val BAR_HEIGHT = 68.dp
     val CORNER_RADIUS = 28.dp
     val BOTTOM_MARGIN = 10.dp
+    val AD_GAP = 4.dp
     val BOTTOM_SCRIM_HEIGHT = 100.dp
     val NARROW_HORIZONTAL_MARGIN = 12.dp
     val REGULAR_HORIZONTAL_MARGIN = 16.dp
-    val CAPABLE_SHADOW = 6.dp
+    val CAPABLE_SHADOW = 0.dp
     val FALLBACK_SHADOW = 0.dp
 
     fun compute(
@@ -140,8 +146,37 @@ fun rememberIsImeVisible(): Boolean {
 }
 
 /**
- * Floating pill bottom navigation bar with liquid-glass styling on capable phones
- * and crisp opaque fallback on low-RAM / older devices.
+ * Single soft bottom vertical fade scrim anchored at the bottom behind the floating pill
+ * and banner ad cluster so both read as one unified bottom cluster over scrolled content.
+ */
+@Composable
+fun BottomClusterScrim(
+    modifier: Modifier = Modifier,
+    extraClusterHeight: Dp = 0.dp,
+    bottomInsetDp: Dp = 0.dp,
+    testTag: String = "floating_bottom_bar_scrim",
+) {
+    val bgColor = MaterialTheme.colorScheme.background
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(FloatingBottomBarMetrics.BOTTOM_SCRIM_HEIGHT + extraClusterHeight + bottomInsetDp)
+            .background(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.Transparent,
+                        0.42f to bgColor.copy(alpha = 0.65f),
+                        1f to bgColor,
+                    ),
+                ),
+            )
+            .clearAndSetSemantics { this.testTag = testTag },
+    )
+}
+
+/**
+ * Floating pill bottom navigation bar with a clean translucent glass container on capable phones
+ * (`alpha = 0.84f` + 1dp hairline border) and flat opaque fallback on low-RAM / older devices.
  */
 @Composable
 fun FloatingGlassBottomBar(
@@ -151,6 +186,7 @@ fun FloatingGlassBottomBar(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     interactionBlocked: Boolean = false,
+    adClusterHeight: Dp = LocalAdBannerHeightDp.current,
 ) {
     if (items.isEmpty()) return
 
@@ -168,25 +204,12 @@ fun FloatingGlassBottomBar(
         val density = LocalDensity.current
         val bottomInset = rememberNavigationAndCutoutBottomInsets()
         val bottomInsetDp = with(density) { bottomInset.getBottom(density).toDp() }
-        val bgColor = MaterialTheme.colorScheme.background
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Soft bottom vertical gradient scrim behind floating pill so list items fade cleanly
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(FloatingBottomBarMetrics.BOTTOM_SCRIM_HEIGHT + bottomInsetDp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0f to Color.Transparent,
-                                0.36f to bgColor.copy(alpha = 0.62f),
-                                1f to bgColor.copy(alpha = 0.94f),
-                            ),
-                        ),
-                    )
-                    .clearAndSetSemantics { this.testTag = "floating_bottom_bar_scrim" },
+            BottomClusterScrim(
+                extraClusterHeight = adClusterHeight,
+                bottomInsetDp = bottomInsetDp,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
 
             BoxWithConstraints(
@@ -201,37 +224,12 @@ fun FloatingGlassBottomBar(
                 )
                 val pillShape = RoundedCornerShape(geometry.cornerRadius)
 
-                val backgroundBrush = if (supportsGlass) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            glass.navBarFill,
-                            glass.navBarFill.copy(alpha = 0.94f),
-                        ),
-                    )
+                val pillFillColor = if (supportsGlass) {
+                    glass.navBarFill
                 } else {
-                    val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-                    Brush.verticalGradient(colors = listOf(solid, solid))
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 }
-
-                val borderBrush = if (supportsGlass) {
-                    Brush.verticalGradient(
-                        colors = listOf(glass.borderTop, glass.borderBottom),
-                    )
-                } else {
-                    val outline = MaterialTheme.colorScheme.outlineVariant
-                    Brush.verticalGradient(colors = listOf(outline, outline))
-                }
-
-                val shadowModifier = if (supportsGlass && geometry.shadowElevation > 0.dp) {
-                    Modifier.shadow(
-                        elevation = geometry.shadowElevation,
-                        shape = pillShape,
-                        ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                    )
-                } else {
-                    Modifier
-                }
+                val pillBorderColor = MaterialTheme.colorScheme.outlineVariant
 
                 Box(
                     modifier = Modifier
@@ -241,149 +239,148 @@ fun FloatingGlassBottomBar(
                             end = geometry.horizontalMargin,
                             bottom = geometry.bottomMargin,
                         )
-                        .then(shadowModifier)
                         .height(geometry.height)
                         .clip(pillShape)
-                        .background(brush = backgroundBrush, shape = pillShape)
-                        .border(width = 1.dp, brush = borderBrush, shape = pillShape)
+                        .background(color = pillFillColor, shape = pillShape)
+                        .border(width = 1.dp, color = pillBorderColor, shape = pillShape)
                         .testTag("floating_bottom_bar")
                         .padding(horizontal = 4.dp, vertical = 5.dp),
                 ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val slotWidth = maxWidth / items.size.coerceAtLeast(1)
-                    val animatedIndex by animateFloatAsState(
-                        targetValue = safeSelectedIndex.toFloat(),
-                        animationSpec = if (reduceMotion) {
-                            snap()
-                        } else {
-                            tween(
-                                durationMillis = FloatingBottomBarMetrics.INDICATOR_ANIM_DURATION_MS,
-                                easing = FastOutSlowInEasing,
-                            )
-                        },
-                        label = "floating_bar_indicator_index",
-                    )
-
-                    val indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                        alpha = if (supportsGlass) 0.78f else 0.96f,
-                    )
-                    val indicatorBorder = MaterialTheme.colorScheme.primary.copy(
-                        alpha = if (supportsGlass) 0.28f else 0.35f,
-                    )
-
-                    // Sliding pill indicator (LayoutDirection-aware via Alignment.CenterStart + offset)
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset(x = slotWidth * animatedIndex)
-                            .width(slotWidth)
-                            .fillMaxHeight()
-                            .padding(horizontal = 2.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(indicatorColor)
-                            .border(1.dp, indicatorBorder, RoundedCornerShape(22.dp))
-                            .testTag("parent_bottom_bar_indicator"),
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        items.forEachIndexed { index, item ->
-                            val isSelected = index == safeSelectedIndex
-                            val badgeText = FloatingBottomBarMetrics.formatBadgeText(item.badgeCount)
-                            val tabState = stringResource(
-                                R.string.tab_position_state,
-                                index + 1,
-                                items.size,
-                            )
-                            val a11yDescription = if (badgeText != null) {
-                                "${item.label}, $badgeText"
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val slotWidth = maxWidth / items.size.coerceAtLeast(1)
+                        val animatedIndex by animateFloatAsState(
+                            targetValue = safeSelectedIndex.toFloat(),
+                            animationSpec = if (reduceMotion) {
+                                snap()
                             } else {
-                                item.label
-                            }
+                                tween(
+                                    durationMillis = FloatingBottomBarMetrics.INDICATOR_ANIM_DURATION_MS,
+                                    easing = FastOutSlowInEasing,
+                                )
+                            },
+                            label = "floating_bar_indicator_index",
+                        )
 
-                            val tint = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                        val indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        val indicatorBorder = lerp(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.primary,
+                            0.32f,
+                        )
 
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .clickable(
-                                        enabled = !interactionBlocked,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = androidx.compose.material3.ripple(bounded = true),
-                                        onClick = { onSelect(index) },
-                                    )
-                                    .semantics(mergeDescendants = true) {
-                                        role = Role.Tab
-                                        selected = isSelected
-                                        contentDescription = a11yDescription
-                                        stateDescription = tabState
-                                        if (interactionBlocked) {
-                                            disabled()
-                                        }
-                                    }
-                                    .testTag(item.testTag),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(
+                        // Sliding flat pill indicator (LayoutDirection-aware via Alignment.CenterStart + offset)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = slotWidth * animatedIndex)
+                                .width(slotWidth)
+                                .fillMaxHeight()
+                                .padding(horizontal = 2.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(indicatorColor)
+                                .border(1.dp, indicatorBorder, RoundedCornerShape(22.dp))
+                                .testTag("parent_bottom_bar_indicator"),
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            items.forEachIndexed { index, item ->
+                                val isSelected = index == safeSelectedIndex
+                                val badgeText = FloatingBottomBarMetrics.formatBadgeText(item.badgeCount)
+                                val tabState = stringResource(
+                                    R.string.tab_position_state,
+                                    index + 1,
+                                    items.size,
+                                )
+                                val a11yDescription = if (badgeText != null) {
+                                    "${item.label}, $badgeText"
+                                } else {
+                                    item.label
+                                }
+
+                                val tint = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 2.dp, vertical = 2.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                                ) {
-                                    Box(
-                                        modifier = Modifier.size(width = 36.dp, height = 26.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = null,
-                                            tint = tint,
-                                            modifier = Modifier.size(if (isSelected) 24.dp else 20.dp),
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .clickable(
+                                            enabled = !interactionBlocked,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = androidx.compose.material3.ripple(bounded = true),
+                                            onClick = { onSelect(index) },
                                         )
-                                        if (badgeText != null) {
-                                            Surface(
-                                                shape = RoundedCornerShape(50),
-                                                color = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .testTag("${item.testTag}_badge"),
-                                            ) {
-                                                Text(
-                                                    text = badgeText,
-                                                    color = MaterialTheme.colorScheme.onError,
-                                                    fontSize = 9.sp,
-                                                    lineHeight = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                                )
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.Tab
+                                            selected = isSelected
+                                            contentDescription = a11yDescription
+                                            stateDescription = tabState
+                                            if (interactionBlocked) {
+                                                disabled()
                                             }
                                         }
-                                    }
+                                        .testTag(item.testTag),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 2.dp, vertical = 2.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.size(width = 36.dp, height = 26.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                                contentDescription = null,
+                                                tint = tint,
+                                                modifier = Modifier.size(if (isSelected) 24.dp else 20.dp),
+                                            )
+                                            if (badgeText != null) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(50),
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .testTag("${item.testTag}_badge"),
+                                                ) {
+                                                    Text(
+                                                        text = badgeText,
+                                                        color = MaterialTheme.colorScheme.onError,
+                                                        fontSize = 9.sp,
+                                                        lineHeight = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
 
-                                    AutoFitSingleLineTabLabel(
-                                        text = item.label,
-                                        selected = isSelected,
-                                        color = tint,
-                                    )
+                                        AutoFitSingleLineTabLabel(
+                                            text = item.label,
+                                            selected = isSelected,
+                                            color = tint,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -392,7 +389,7 @@ fun FloatingGlassBottomBar(
 private fun AutoFitSingleLineTabLabel(
     text: String,
     selected: Boolean,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
 ) {
     val baseSizeSp = 11f
     var fontSizeSp by remember(text, selected) { mutableStateOf(baseSizeSp) }

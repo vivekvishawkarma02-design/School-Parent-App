@@ -75,13 +75,16 @@ class FormattingNoiseAndBottomBarTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `architecture guard - zero RenderEffect, blur, RuntimeShader, or grain noise in main source`() {
+    fun `architecture guard - zero RenderEffect, blur, RuntimeShader, dither, shadow, radial orbs, or grain noise in main source`() {
         val mainDir = locateMainSourceDir()
         assertTrue(mainDir.exists())
         val forbiddenPatterns = listOf(
             Regex("""\bRenderEffect\b"""),
             Regex("""\.blur\("""),
             Regex("""\bRuntimeShader\b"""),
+            Regex("""\bisDither\b"""),
+            Regex("""\.shadow\("""),
+            Regex("""Brush\.radialGradient"""),
             Regex("""createBitmap\([^)]*noise"""),
         )
         val violations = mutableListOf<String>()
@@ -95,7 +98,7 @@ class FormattingNoiseAndBottomBarTest {
                     }
                 }
             }
-        assertTrue("Noise/blur shaders forbidden on cards/chips: $violations", violations.isEmpty())
+        assertTrue("Grain/blur/shadow shaders forbidden on cards/chips/bars: $violations", violations.isEmpty())
     }
 
     @Test
@@ -154,7 +157,7 @@ class FormattingNoiseAndBottomBarTest {
     }
 
     @Test
-    fun `floating bottom bar pill opacity is at least 0_94 and soft fade scrim renders without solid walls`() {
+    fun `floating bottom bar pill opacity is in 0_80 to 0_88 and single bottom scrim renders cleanly`() {
         var darkNavAlpha = 0f
         var lightNavAlpha = 0f
 
@@ -178,8 +181,8 @@ class FormattingNoiseAndBottomBarTest {
         }
 
         composeRule.waitForIdle()
-        assertTrue("Light navBarFill alpha ($lightNavAlpha) must be >= 0.94f", lightNavAlpha >= 0.94f)
-        assertTrue("Dark navBarFill alpha ($darkNavAlpha) must be >= 0.94f", darkNavAlpha >= 0.94f)
+        assertTrue("Light navBarFill alpha ($lightNavAlpha) must be in 0.80f..0.88f", lightNavAlpha in 0.80f..0.88f)
+        assertTrue("Dark navBarFill alpha ($darkNavAlpha) must be in 0.80f..0.88f", darkNavAlpha in 0.80f..0.88f)
 
         composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertIsDisplayed()
         val scrimBounds = composeRule.onNodeWithTag("floating_bottom_bar_scrim").getBoundsInRoot()
@@ -191,13 +194,13 @@ class FormattingNoiseAndBottomBarTest {
     }
 
     @Test
-    fun `ad banner slot reserves at least 12dp top clearance above ad frame`() {
+    fun `ad banner card reserves at least 12dp top clearance above ad frame`() {
         var reportedSlotHeight = 0.dp
 
         composeRule.setContent {
             SchoolParentTheme(darkTheme = true, isHindi = false, reduceMotion = true) {
                 CompositionLocalProvider(
-                    LocalFloatingBottomBarClearance provides 84.dp,
+                    LocalFloatingBottomBarClearance provides 82.dp,
                     LocalBannerAdTestState provides BannerAdLoadState.LOADED,
                 ) {
                     Box(modifier = Modifier.width(360.dp)) {
@@ -214,14 +217,14 @@ class FormattingNoiseAndBottomBarTest {
         }
 
         composeRule.waitForIdle()
-        val containerBounds = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot()
+        val cardBounds = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
         val frameBounds = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
-        val topMargin = frameBounds.top - containerBounds.top
+        val topMargin = frameBounds.top - cardBounds.top
         assertTrue(
-            "Ad frame top margin ($topMargin) must be >= 12dp so Test Ad tag never touches cards above",
+            "Ad frame top margin ($topMargin) must be >= 12dp for Test Ad label",
             topMargin >= 11.5.dp,
         )
-        assertTrue("Reported slot height ($reportedSlotHeight) should include >= 16dp margin", reportedSlotHeight >= 66.dp)
+        assertTrue("Reported slot height ($reportedSlotHeight) should include >= 18dp vertical chrome", reportedSlotHeight >= 68.dp)
     }
 
     @Test

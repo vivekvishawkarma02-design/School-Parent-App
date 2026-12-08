@@ -39,11 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,7 +51,6 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
@@ -65,6 +62,10 @@ import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
+import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -92,7 +93,7 @@ fun AttendanceScreen(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val scrollBottomPadding = rememberScrollBottomPadding()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -111,7 +112,7 @@ fun AttendanceScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 12.dp,
-                bottom = 24.dp + bottomClearance,
+                bottom = scrollBottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -205,22 +206,26 @@ fun AttendanceScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            StatBadgePill(
-                                                label = "${stringResource(R.string.attendance_present_label)}: ${data.presentCount}",
-                                                color = semantics.present,
+                                            StatusChip(
+                                                text = "${stringResource(R.string.attendance_present_label)}: ${data.presentCount}",
+                                                tone = StatusTone.SUCCESS,
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             )
-                                            StatBadgePill(
-                                                label = "${stringResource(R.string.attendance_absent_label)}: ${data.absentCount}",
-                                                color = semantics.absent,
+                                            StatusChip(
+                                                text = "${stringResource(R.string.attendance_absent_label)}: ${data.absentCount}",
+                                                tone = StatusTone.DANGER,
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             )
-                                            StatBadgePill(
-                                                label = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
-                                                color = semantics.leave,
+                                            StatusChip(
+                                                text = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
+                                                tone = StatusTone.WARNING,
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             )
                                             if (data.days.isNotEmpty() || data.holidayCount > 0) {
-                                                StatBadgePill(
-                                                    label = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
-                                                    color = semantics.holiday,
+                                                StatusChip(
+                                                    text = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
+                                                    tone = StatusTone.NEUTRAL,
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                                 )
                                             }
                                         }
@@ -354,24 +359,7 @@ fun AttendanceScreen(
     }
 }
 
-@Composable
-private fun StatBadgePill(
-    label: String,
-    color: Color,
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = color.copy(alpha = 0.13f),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = color,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-        )
-    }
-}
+
 
 @Composable
 private fun AttendanceCalendarGrid(summary: AttendanceSummary) {
@@ -406,42 +394,42 @@ private fun CalendarDayCell(
     day: AttendanceDay,
     modifier: Modifier = Modifier,
 ) {
-    val semantics = LocalSemanticColors.current
-    val (color, code, statusLabel) = when (day.status) {
+    val (tone, code, statusLabel) = when (day.status) {
         AttendanceStatus.PRESENT -> Triple(
-            semantics.present,
+            StatusTone.SUCCESS,
             stringResource(R.string.attendance_code_present),
             stringResource(R.string.status_present),
         )
         AttendanceStatus.ABSENT -> Triple(
-            semantics.absent,
+            StatusTone.DANGER,
             stringResource(R.string.attendance_code_absent),
             stringResource(R.string.status_absent),
         )
         AttendanceStatus.LEAVE -> Triple(
-            semantics.leave,
+            StatusTone.WARNING,
             stringResource(R.string.attendance_code_leave),
             stringResource(R.string.status_leave),
         )
         AttendanceStatus.HOLIDAY -> Triple(
-            semantics.holiday,
+            StatusTone.NEUTRAL,
             stringResource(R.string.attendance_code_holiday),
             stringResource(R.string.status_holiday),
         )
         AttendanceStatus.NO_DATA -> Triple(
-            semantics.holiday,
+            StatusTone.NEUTRAL,
             stringResource(R.string.attendance_code_no_data),
             stringResource(R.string.status_no_data),
         )
     }
 
+    val toneColors = rememberStatusToneColors(tone)
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
             .clip(shape)
-            .background(color.copy(alpha = 0.13f))
-            .border(1.dp, color.copy(alpha = 0.36f), shape)
+            .background(toneColors.containerColor)
+            .border(1.dp, toneColors.borderColor, shape)
             .semantics {
                 contentDescription = "${day.dayOfMonth}: $statusLabel ($code)"
             }
@@ -456,14 +444,14 @@ private fun CalendarDayCell(
                 text = day.dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = toneColors.onContainerColor,
                 maxLines = 1,
             )
             Text(
                 text = code,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = color,
+                color = toneColors.onContainerColor,
                 maxLines = 1,
             )
         }

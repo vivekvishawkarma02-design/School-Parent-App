@@ -46,7 +46,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -60,12 +59,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalGlassCapability
-import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.LocalReduceMotion
-import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.LogoLoadingCard
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 import com.example.parent.ui.theme.rememberStatusAndCutoutTopInsets
+import com.example.parent.ui.theme.rememberStatusToneColors
 
 /**
  * Renders the top non-blocking feedback banner, centered loading card, and centered confirm dialog.
@@ -82,11 +81,9 @@ fun AppFeedbackHost(
 
     val reduceMotion = LocalReduceMotion.current
     val glassCapability = LocalGlassCapability.current
-    val glassColors = LocalGlassColors.current
-    val semanticColors = LocalSemanticColors.current
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 1. Top non-blocking banner (never overlaps bottom bar)
+        // 1. Top non-blocking banner (never overlaps bottom bar or ad card)
         AnimatedVisibility(
             visible = banner != null,
             enter = if (reduceMotion) EnterTransition.None else fadeIn() + slideInVertically { -it },
@@ -100,29 +97,20 @@ fun AppFeedbackHost(
         ) {
             val active = banner
             if (active != null) {
-                val (icon, accentColor) = when (active.severity) {
-                    FeedbackSeverity.SUCCESS -> Icons.Rounded.CheckCircle to semanticColors.present
-                    FeedbackSeverity.INFO -> Icons.Rounded.Info to MaterialTheme.colorScheme.primary
-                    FeedbackSeverity.WARNING -> Icons.Rounded.WarningAmber to MaterialTheme.colorScheme.tertiary
-                    FeedbackSeverity.ERROR -> Icons.Rounded.ErrorOutline to MaterialTheme.colorScheme.error
+                val (icon, tone) = when (active.severity) {
+                    FeedbackSeverity.SUCCESS -> Icons.Rounded.CheckCircle to StatusTone.SUCCESS
+                    FeedbackSeverity.INFO -> Icons.Rounded.Info to StatusTone.INFO
+                    FeedbackSeverity.WARNING -> Icons.Rounded.WarningAmber to StatusTone.WARNING
+                    FeedbackSeverity.ERROR -> Icons.Rounded.ErrorOutline to StatusTone.DANGER
                 }
+                val toneColors = rememberStatusToneColors(tone)
                 val shape = RoundedCornerShape(20.dp)
-                val containerColor = if (glassCapability.supportsLiquidGlass) {
-                    glassColors.cardElevatedFill
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-                val shadowModifier = if (glassCapability.supportsLiquidGlass) {
-                    Modifier.shadow(6.dp, shape)
-                } else {
-                    Modifier
-                }
 
                 Surface(
                     shape = shape,
-                    color = containerColor,
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.50f)),
-                    modifier = shadowModifier
+                    color = toneColors.containerColor,
+                    border = BorderStroke(1.dp, toneColors.borderColor),
+                    modifier = Modifier
                         .fillMaxWidth()
                         .testTag("feedback_banner")
                         .semantics { liveRegion = LiveRegionMode.Polite },
@@ -137,14 +125,14 @@ fun AppFeedbackHost(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = accentColor,
+                            tint = toneColors.onContainerColor,
                             modifier = Modifier.size(22.dp),
                         )
                         Text(
                             text = active.message,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = toneColors.onContainerColor,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("feedback_banner_text"),
@@ -158,7 +146,7 @@ fun AppFeedbackHost(
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close_label),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = toneColors.onContainerColor,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

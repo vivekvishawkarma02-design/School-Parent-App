@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -40,8 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -49,7 +46,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.ExamResult
-import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
@@ -59,9 +55,11 @@ import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
-import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -83,8 +81,7 @@ fun ResultsScreen(
 ) {
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
     val reduceMotion = LocalReduceMotion.current
-    val semantics = LocalSemanticColors.current
-    val bottomClearance = LocalFloatingBottomBarClearance.current
+    val scrollBottomPadding = rememberScrollBottomPadding()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -103,7 +100,7 @@ fun ResultsScreen(
                 start = 16.dp,
                 end = 16.dp,
                 top = 12.dp,
-                bottom = 24.dp + bottomClearance,
+                bottom = scrollBottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -201,53 +198,34 @@ fun ResultsScreen(
                                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
                                                     if (exam.grade.isNotBlank()) {
-                                                        Surface(
-                                                            shape = RoundedCornerShape(14.dp),
-                                                            color = semantics.present.copy(alpha = 0.14f),
-                                                        ) {
-                                                            Text(
-                                                                text = stringResource(
-                                                                    R.string.results_grade_format,
-                                                                    exam.grade,
-                                                                ),
-                                                                style = MaterialTheme.typography.labelLarge,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = semantics.present,
-                                                                modifier = Modifier.padding(
-                                                                    horizontal = 10.dp,
-                                                                    vertical = 6.dp,
-                                                                ),
-                                                            )
-                                                        }
+                                                        StatusChip(
+                                                            text = stringResource(
+                                                                R.string.results_grade_format,
+                                                                exam.grade,
+                                                            ),
+                                                            tone = StatusTone.SUCCESS,
+                                                            cornerRadius = 14.dp,
+                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                            textStyle = MaterialTheme.typography.labelLarge,
+                                                            fontWeight = FontWeight.Bold,
+                                                        )
                                                     }
                                                     exam.passed?.let { isPassed ->
-                                                        val badgeColor = if (isPassed) {
-                                                            semantics.present
-                                                        } else {
-                                                            MaterialTheme.colorScheme.error
-                                                        }
-                                                        Surface(
-                                                            shape = RoundedCornerShape(14.dp),
-                                                            color = badgeColor.copy(alpha = 0.14f),
+                                                        StatusChip(
+                                                            text = stringResource(
+                                                                if (isPassed) {
+                                                                    R.string.results_status_passed
+                                                                } else {
+                                                                    R.string.results_status_needs_improvement
+                                                                },
+                                                            ),
+                                                            tone = if (isPassed) StatusTone.SUCCESS else StatusTone.DANGER,
+                                                            cornerRadius = 14.dp,
+                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                            textStyle = MaterialTheme.typography.labelLarge,
+                                                            fontWeight = FontWeight.Bold,
                                                             modifier = Modifier.testTag("result_passed_badge_${exam.resultId}"),
-                                                        ) {
-                                                            Text(
-                                                                text = stringResource(
-                                                                    if (isPassed) {
-                                                                        R.string.results_status_passed
-                                                                    } else {
-                                                                        R.string.results_status_needs_improvement
-                                                                    },
-                                                                ),
-                                                                style = MaterialTheme.typography.labelLarge,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = badgeColor,
-                                                                modifier = Modifier.padding(
-                                                                    horizontal = 10.dp,
-                                                                    vertical = 6.dp,
-                                                                ),
-                                                            )
-                                                        }
+                                                        )
                                                     }
                                                 }
                                             }
