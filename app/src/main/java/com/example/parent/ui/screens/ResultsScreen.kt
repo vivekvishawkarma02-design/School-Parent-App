@@ -167,14 +167,14 @@ fun ResultsScreen(
                                             elevated = true,
                                             cornerRadius = 24.dp,
                                         ) {
-                                            Row(
+                                            FlowRow(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.Top,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
                                                 Column(
                                                     modifier = Modifier
-                                                        .weight(1f)
+                                                        .weight(1f, fill = false)
                                                         .padding(end = 8.dp),
                                                     verticalArrangement = Arrangement.spacedBy(3.dp),
                                                 ) {
@@ -184,46 +184,100 @@ fun ResultsScreen(
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                     )
-                                                    Text(
-                                                        text = ParentDisplayFormatters.formatTermOrDate(
-                                                            raw = exam.termLabel,
-                                                            isHindi = isHindi,
-                                                        ),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    val formattedTerm = ParentDisplayFormatters.formatTermOrDate(
+                                                        raw = exam.termLabel,
+                                                        isHindi = isHindi,
                                                     )
+                                                    if (formattedTerm.isNotBlank()) {
+                                                        Text(
+                                                            text = formattedTerm,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
                                                 }
-                                                Surface(
-                                                    shape = RoundedCornerShape(14.dp),
-                                                    color = semantics.present.copy(alpha = 0.14f),
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.results_grade_format,
-                                                            exam.grade,
-                                                        ),
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = semantics.present,
-                                                        modifier = Modifier.padding(
-                                                            horizontal = 10.dp,
-                                                            vertical = 6.dp,
-                                                        ),
-                                                    )
+                                                    if (exam.grade.isNotBlank()) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(14.dp),
+                                                            color = semantics.present.copy(alpha = 0.14f),
+                                                        ) {
+                                                            Text(
+                                                                text = stringResource(
+                                                                    R.string.results_grade_format,
+                                                                    exam.grade,
+                                                                ),
+                                                                style = MaterialTheme.typography.labelLarge,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = semantics.present,
+                                                                modifier = Modifier.padding(
+                                                                    horizontal = 10.dp,
+                                                                    vertical = 6.dp,
+                                                                ),
+                                                            )
+                                                        }
+                                                    }
+                                                    exam.passed?.let { isPassed ->
+                                                        val badgeColor = if (isPassed) {
+                                                            semantics.present
+                                                        } else {
+                                                            MaterialTheme.colorScheme.error
+                                                        }
+                                                        Surface(
+                                                            shape = RoundedCornerShape(14.dp),
+                                                            color = badgeColor.copy(alpha = 0.14f),
+                                                            modifier = Modifier.testTag("result_passed_badge_${exam.resultId}"),
+                                                        ) {
+                                                            Text(
+                                                                text = stringResource(
+                                                                    if (isPassed) {
+                                                                        R.string.results_status_passed
+                                                                    } else {
+                                                                        R.string.results_status_needs_improvement
+                                                                    },
+                                                                ),
+                                                                style = MaterialTheme.typography.labelLarge,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = badgeColor,
+                                                                modifier = Modifier.padding(
+                                                                    horizontal = 10.dp,
+                                                                    vertical = 6.dp,
+                                                                ),
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
 
                                             Spacer(modifier = Modifier.height(10.dp))
+                                            val scoreLine = buildString {
+                                                append(stringResource(R.string.results_overall_score))
+                                                append(": ")
+                                                append(stringResource(R.string.results_percentage_format, exam.percentage))
+                                                if (exam.totalMax > 0) {
+                                                    append(" • ")
+                                                    append(
+                                                        stringResource(
+                                                            R.string.results_subject_marks_format,
+                                                            exam.totalObtained,
+                                                            exam.totalMax,
+                                                        ),
+                                                    )
+                                                }
+                                            }
                                             Text(
-                                                text = "${stringResource(R.string.results_overall_score)}: ${
-                                                    stringResource(R.string.results_percentage_format, exam.percentage)
-                                                }",
+                                                text = scoreLine,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
 
-                                            Spacer(modifier = Modifier.height(10.dp))
+                                            if (exam.subjects.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(10.dp))
+                                            }
                                             exam.subjects.take(3).forEach { subject ->
                                                 Row(
                                                     modifier = Modifier
@@ -253,23 +307,30 @@ fun ResultsScreen(
                                                 }
                                             }
 
-                                            Spacer(modifier = Modifier.height(12.dp))
-                                            FlowRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                if (isDemoSession) {
-                                                    DemoBadge()
-                                                }
-                                                OutlinedButton(
-                                                    onClick = { selectedResult = exam },
-                                                    shape = RoundedCornerShape(14.dp),
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("open_result_button_${exam.resultId}"),
+                                            val hasMarksCardDetails = exam.subjects.isNotEmpty() ||
+                                                exam.remarksHi.isNotBlank() ||
+                                                exam.remarksEn.isNotBlank()
+                                            if (isDemoSession || hasMarksCardDetails) {
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
-                                                    Text(text = stringResource(R.string.results_open_detail))
+                                                    if (isDemoSession) {
+                                                        DemoBadge()
+                                                    }
+                                                    if (hasMarksCardDetails) {
+                                                        OutlinedButton(
+                                                            onClick = { selectedResult = exam },
+                                                            shape = RoundedCornerShape(14.dp),
+                                                            modifier = Modifier
+                                                                .minimumInteractiveComponentSize()
+                                                                .testTag("open_result_button_${exam.resultId}"),
+                                                        ) {
+                                                            Text(text = stringResource(R.string.results_open_detail))
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -360,19 +421,22 @@ fun ResultsScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.results_remarks_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = if (isHindi) examToShow.remarksHi else examToShow.remarksEn,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    val remarksText = if (isHindi) examToShow.remarksHi else examToShow.remarksEn
+                    if (remarksText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.results_remarks_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = remarksText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = {

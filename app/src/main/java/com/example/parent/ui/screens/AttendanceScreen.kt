@@ -80,7 +80,7 @@ fun AttendanceScreen(
     modifier: Modifier = Modifier,
     attendanceState: ScreenDataState<AttendanceSummary> = when {
         summary == null -> ScreenDataState.Empty
-        summary.days.isEmpty() -> ScreenDataState.Empty
+        summary.days.isEmpty() && !summary.has30DaySummary -> ScreenDataState.Empty
         else -> ScreenDataState.Content(summary)
     },
     isRefreshing: Boolean = false,
@@ -174,8 +174,13 @@ fun AttendanceScreen(
                                         cornerRadius = 24.dp,
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth()) {
+                                            val rateLabel = if (data.days.isEmpty() && data.has30DaySummary) {
+                                                stringResource(R.string.attendance_30d_summary_label)
+                                            } else {
+                                                stringResource(R.string.attendance_rate_label)
+                                            }
                                             Text(
-                                                text = stringResource(R.string.attendance_rate_label),
+                                                text = rateLabel,
                                                 style = MaterialTheme.typography.labelLarge,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -212,95 +217,132 @@ fun AttendanceScreen(
                                                 label = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
                                                 color = semantics.leave,
                                             )
-                                            StatBadgePill(
-                                                label = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
-                                                color = semantics.holiday,
-                                            )
+                                            if (data.days.isNotEmpty() || data.holidayCount > 0) {
+                                                StatBadgePill(
+                                                    label = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
+                                                    color = semantics.holiday,
+                                                )
+                                            }
+                                        }
+                                        if (data.totalDays30d > 0 || data.lastMarkedDate.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.testTag("attendance_30d_meta_row"),
+                                            ) {
+                                                if (data.totalDays30d > 0) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.attendance_total_days_format,
+                                                            data.totalDays30d,
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                                val formattedLastMarked = ParentDisplayFormatters.formatDate(
+                                                    raw = data.lastMarkedDate,
+                                                    isHindi = isHindi,
+                                                )
+                                                if (formattedLastMarked.isNotBlank() && formattedLastMarked != "—") {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.attendance_last_marked_format,
+                                                            formattedLastMarked,
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
 
-                                StaggeredGlassEntrance(index = 1) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        cornerRadius = 24.dp,
-                                    ) {
-                                        Row(
+                                if (data.days.isNotEmpty()) {
+                                    StaggeredGlassEntrance(index = 1) {
+                                        LiquidGlassCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            cornerRadius = 24.dp,
                                         ) {
-                                            IconButton(
-                                                onClick = onPrevMonth,
-                                                enabled = canGoPrev,
-                                                modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("attendance_prev_month"),
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween,
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                                    contentDescription = stringResource(R.string.cd_prev_month),
-                                                )
-                                            }
-                                            Text(
-                                                text = ParentDisplayFormatters.formatMonthYear(
-                                                    monthKeyOrLabel = data.monthKey.ifBlank {
-                                                        data.displayMonth(isHindi)
-                                                    },
-                                                    isHindi = isHindi,
-                                                    fallback = data.displayMonth(isHindi),
-                                                ),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .testTag("attendance_month_label"),
-                                            )
-                                            IconButton(
-                                                onClick = onNextMonth,
-                                                enabled = canGoNext,
-                                                modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
-                                                    .testTag("attendance_next_month"),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                                    contentDescription = stringResource(R.string.cd_next_month),
-                                                )
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(10.dp))
-
-                                        val weekdayLabels = listOf(
-                                            stringResource(R.string.day_mon),
-                                            stringResource(R.string.day_tue),
-                                            stringResource(R.string.day_wed),
-                                            stringResource(R.string.day_thu),
-                                            stringResource(R.string.day_fri),
-                                            stringResource(R.string.day_sat),
-                                            stringResource(R.string.day_sun),
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        ) {
-                                            weekdayLabels.forEach { label ->
+                                                IconButton(
+                                                    onClick = onPrevMonth,
+                                                    enabled = canGoPrev,
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("attendance_prev_month"),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                                        contentDescription = stringResource(R.string.cd_prev_month),
+                                                    )
+                                                }
                                                 Text(
-                                                    text = label,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    text = ParentDisplayFormatters.formatMonthYear(
+                                                        monthKeyOrLabel = data.monthKey.ifBlank {
+                                                            data.displayMonth(isHindi)
+                                                        },
+                                                        isHindi = isHindi,
+                                                        fallback = data.displayMonth(isHindi),
+                                                    ),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                     textAlign = TextAlign.Center,
-                                                    modifier = Modifier.weight(1f),
-                                                    maxLines = 1,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .testTag("attendance_month_label"),
                                                 )
+                                                IconButton(
+                                                    onClick = onNextMonth,
+                                                    enabled = canGoNext,
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("attendance_next_month"),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                        contentDescription = stringResource(R.string.cd_next_month),
+                                                    )
+                                                }
                                             }
-                                        }
 
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        AttendanceCalendarGrid(summary = data)
+                                            Spacer(modifier = Modifier.height(10.dp))
+
+                                            val weekdayLabels = listOf(
+                                                stringResource(R.string.day_mon),
+                                                stringResource(R.string.day_tue),
+                                                stringResource(R.string.day_wed),
+                                                stringResource(R.string.day_thu),
+                                                stringResource(R.string.day_fri),
+                                                stringResource(R.string.day_sat),
+                                                stringResource(R.string.day_sun),
+                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                            ) {
+                                                weekdayLabels.forEach { label ->
+                                                    Text(
+                                                        text = label,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.weight(1f),
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            AttendanceCalendarGrid(summary = data)
+                                        }
                                     }
                                 }
                             }

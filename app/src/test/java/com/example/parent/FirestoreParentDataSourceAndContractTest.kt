@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,11 +16,12 @@ import com.example.parent.ads.AdsController
 import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthUser
 import com.example.parent.auth.SignInResult
-import com.example.parent.data.ChildSummaryListenerClient
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.DataSourceProvider
 import com.example.parent.data.FakeParentDataSource
+import com.example.parent.data.FirestoreChildClient
 import com.example.parent.data.FirestoreParentDataSource
+import com.example.parent.data.SnapshotDocument
 import com.example.parent.data.SnapshotEvent
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
@@ -29,6 +31,7 @@ import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.SchoolParentTheme
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +55,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -76,27 +78,41 @@ class FirestoreParentDataSourceAndContractTest {
         Dispatchers.resetMain()
     }
 
-    private class FakeListenerClient : ChildSummaryListenerClient {
+    private class FakeChildClient : FirestoreChildClient {
+        var cacheFetchCalls = 0
+        var serverFetchCalls = 0
         var attachCount = 0
         var detachCount = 0
-        var lastUid: String? = null
-        private var currentCallback: ((SnapshotEvent) -> Unit)? = null
+        var lastAttachedPath: String? = null
+        var nextCacheEvent: SnapshotEvent = SnapshotEvent.Documents(emptyList(), isFromCache = true)
+        var nextServerEvent: SnapshotEvent = SnapshotEvent.Documents(emptyList(), isFromCache = false)
+        private val callbacks = linkedMapOf<String, (SnapshotEvent) -> Unit>()
 
-        override fun attachListener(
-            guardianUid: String,
+        override suspend fun fetchChildrenFromCache(guardianUid: String): SnapshotEvent {
+            cacheFetchCalls += 1
+            return nextCacheEvent
+        }
+
+        override suspend fun fetchChildrenFromServer(guardianUid: String): SnapshotEvent {
+            serverFetchCalls += 1
+            return nextServerEvent
+        }
+
+        override fun attachChildDocumentListener(
+            documentPath: String,
             onEvent: (SnapshotEvent) -> Unit,
         ): () -> Unit {
             attachCount += 1
-            lastUid = guardianUid
-            currentCallback = onEvent
+            lastAttachedPath = documentPath
+            callbacks[documentPath] = onEvent
             return {
                 detachCount += 1
-                currentCallback = null
+                callbacks.remove(documentPath)
             }
         }
 
-        fun emit(event: SnapshotEvent) {
-            currentCallback?.invoke(event)
+        fun emitSnapshot(documentPath: String, event: SnapshotEvent) {
+            callbacks[documentPath]?.invoke(event)
         }
     }
 
@@ -118,36 +134,46 @@ class FirestoreParentDataSourceAndContractTest {
     }
 
     private fun sampleDoc(
+        id: String = "child_live_1",
         childName: String = "Kabir",
         schemaVersion: Int = 1,
         status: String = "ACTIVE",
-    ): Pair<String, Map<String, Any?>> {
-        return "child_live_1" to mapOf(
-            "schemaVersion" to schemaVersion,
-            "orgId" to "org_live",
-            "childKey" to "child_live_1",
-            "schoolDisplayName" to "Sample Academy",
-            "status" to status,
-            "leftDateMs" to 1791158400000L,
-            "child" to mapOf(
-                "name" to childName,
-                "className" to "5",
-                "section" to "A",
-                "rollNo" to "11",
+    ): SnapshotDocument {
+        return SnapshotDocument(
+            id = id,
+            path = "organisations/org_live/childSummaries/$id",
+            data = mapOf(
+                "schemaVersion" to schemaVersion,
+                "orgId" to "org_live",
+                "childKey" to id,
+                "schoolDisplayName" to "Sample Academy",
+                "status" to status,
+                "leftDateMs" to 1791158400000L,
+                "child" to mapOf(
+                    "name" to childName,
+                    "className" to "5",
+                    "section" to "A",
+                    "rollNo" to "11",
+                ),
+                "attendance" to mapOf(
+                    "percent" to 90,
+                    "months" to mapOf("2026-12" to "PPPPA"),
+                ),
+                "fees" to mapOf("totalDue" to 1500),
             ),
-            "attendance" to mapOf(
-                "percent" to 90,
-                "months" to mapOf("2026-12" to "PPPPA"),
-            ),
-            "fees" to mapOf("totalDue" to 1500),
         )
     }
 
     @Test
-    fun `firestore datasource maps loading data empty permission denied generic error and app update`() = runTest {
-        val client = FakeListenerClient()
+    fun `firestore datasource maps cache-first data empty permission denied error and app update`() = runTest {
+        val client = FakeChildClient()
+        val cacheDoc = sampleDoc(id = "c1", childName = "Cached Riya")
+        val serverDoc = sampleDoc(id = "c1", childName = "Server Riya")
+        client.nextCacheEvent = SnapshotEvent.Documents(listOf(cacheDoc), isFromCache = true)
+        client.nextServerEvent = SnapshotEvent.Documents(listOf(serverDoc), isFromCache = false)
+
         val ds = FirestoreParentDataSource(
-            listenerClient = client,
+            childClient = client,
             detachDelayMs = 200L,
             isDebugBuild = true,
             scope = TestScope(testDispatcher),
@@ -165,35 +191,39 @@ class FirestoreParentDataSourceAndContractTest {
             isDebugBuild = true,
         ).also { it.adsController.stopBannerRefreshLoop() }
 
-        runCurrent()
-        assertTrue(vm.uiState.value.childrenState is ScreenDataState.Loading)
-        assertEquals(1, client.attachCount)
-
-        // Emit valid document
-        client.emit(SnapshotEvent.Documents(listOf(sampleDoc("Riya"))))
         advanceUntilIdle()
+        assertEquals(1, client.cacheFetchCalls)
+        assertEquals(1, client.serverFetchCalls)
+        assertEquals(1, ds.readMeter.cacheFetchCount)
+        assertEquals(1, ds.readMeter.serverFetchCount)
         assertEquals(1, vm.uiState.value.children.size)
-        assertEquals("Riya", vm.uiState.value.children.first().child.nameEn)
+        assertEquals("Server Riya", vm.uiState.value.children.first().child.nameEn)
         assertTrue(vm.uiState.value.childrenState is ScreenDataState.Content)
 
-        // Emit empty list
-        client.emit(SnapshotEvent.Documents(emptyList()))
+        // Offline failure preserves cached data cleanly with isFromCache = true
+        client.nextServerEvent = SnapshotEvent.Failure(isPermissionDenied = false, isUnavailableOrOffline = true)
+        vm.refreshData()
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.children.size)
+        assertTrue(vm.uiState.value.isFromCache)
+
+        // Emit empty list from server
+        client.nextServerEvent = SnapshotEvent.Documents(emptyList(), isFromCache = false)
+        vm.retryLoad()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.childrenState is ScreenDataState.Empty)
 
-        // Emit PERMISSION_DENIED
-        client.emit(SnapshotEvent.Failure(isPermissionDenied = true, message = "Permission denied"))
+        // Emit PERMISSION_DENIED -> wipes cache and enters PERMISSION_DENIED Error
+        client.nextCacheEvent = SnapshotEvent.Documents(emptyList(), isFromCache = true)
+        client.nextServerEvent = SnapshotEvent.Failure(isPermissionDenied = true, message = "Permission denied")
+        vm.retryLoad()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.childrenState is ScreenDataState.Error)
         assertEquals(DataErrorKind.PERMISSION_DENIED, vm.uiState.value.dataErrorKind)
 
-        // Emit generic error
-        client.emit(SnapshotEvent.Failure(isPermissionDenied = false, message = "Network timeout"))
-        advanceUntilIdle()
-        assertEquals(DataErrorKind.GENERIC, vm.uiState.value.dataErrorKind)
-
         // Emit schemaVersion = 2
-        client.emit(SnapshotEvent.Documents(listOf(sampleDoc("Future", schemaVersion = 2))))
+        client.nextServerEvent = SnapshotEvent.Documents(listOf(sampleDoc(childName = "Future", schemaVersion = 2)))
+        vm.retryLoad()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.requiresAppUpdate)
 
@@ -201,10 +231,14 @@ class FirestoreParentDataSourceAndContractTest {
     }
 
     @Test
-    fun `single shared listener stays at one across tabs detaches on background and reattaches on foreground`() = runTest {
-        val client = FakeListenerClient()
+    fun `single selected child listener stays at one across tabs switches on child change and detaches on background`() = runTest {
+        val client = FakeChildClient()
+        val c1 = sampleDoc(id = "c1", childName = "Arjun")
+        val c2 = sampleDoc(id = "c2", childName = "Meera")
+        client.nextServerEvent = SnapshotEvent.Documents(listOf(c1, c2), isFromCache = false)
+
         val ds = FirestoreParentDataSource(
-            listenerClient = client,
+            childClient = client,
             detachDelayMs = 250L,
             isDebugBuild = true,
             scope = TestScope(testDispatcher),
@@ -222,11 +256,9 @@ class FirestoreParentDataSourceAndContractTest {
             isDebugBuild = true,
         ).also { it.adsController.stopBannerRefreshLoop() }
 
-        runCurrent()
-        client.emit(SnapshotEvent.Documents(listOf(sampleDoc("Arjun"))))
         advanceUntilIdle()
 
-        // Switch across all 5 tabs: listener MUST stay attached once
+        // Switch across all 5 tabs: listener MUST stay attached once for child 1
         MainTab.entries.forEach { tab ->
             vm.selectTab(tab)
             runCurrent()
@@ -234,18 +266,32 @@ class FirestoreParentDataSourceAndContractTest {
         assertEquals(1, client.attachCount)
         assertEquals(0, client.detachCount)
         assertEquals(1, ds.readMeter.activeListeners)
+        assertEquals(c1.path, client.lastAttachedPath)
+
+        // Switching selected child detaches old path and attaches ONLY new path
+        vm.selectChild(1)
+        advanceUntilIdle()
+        assertEquals(2, client.attachCount)
+        assertEquals(1, client.detachCount)
+        assertEquals(1, ds.readMeter.activeListeners)
+        assertEquals(c2.path, client.lastAttachedPath)
+
+        // Live snapshot update on selected child updates state
+        client.emitSnapshot(c2.path, SnapshotEvent.Documents(listOf(sampleDoc(id = "c2", childName = "Meera Updated"))))
+        advanceUntilIdle()
+        assertEquals("Meera Updated", vm.uiState.value.selectedChild?.child?.nameEn)
 
         // Move to background -> wait past 250ms -> detaches
         vm.onAppForegroundChanged(false)
         advanceTimeBy(300L)
         runCurrent()
-        assertEquals(1, client.detachCount)
+        assertEquals(2, client.detachCount)
         assertEquals(0, ds.readMeter.activeListeners)
 
         // Return to foreground -> reattaches once
         vm.onAppForegroundChanged(true)
         runCurrent()
-        assertEquals(2, client.attachCount)
+        assertEquals(3, client.attachCount)
         assertEquals(1, ds.readMeter.activeListeners)
 
         ds.close()
@@ -266,7 +312,8 @@ class FirestoreParentDataSourceAndContractTest {
     }
 
     @Test
-    fun `home shows link child empty state only in live firestore mode and standard empty in demo mode`() {
+    fun `home shows link child empty state only in live firestore mode and enables submit button on valid code`() {
+        var code by mutableStateOf("")
         composeRule.setContent {
             SchoolParentTheme(darkTheme = false, isHindi = true, reduceMotion = true) {
                 HomeScreen(
@@ -281,13 +328,19 @@ class FirestoreParentDataSourceAndContractTest {
                     childrenState = ScreenDataState.Empty,
                     isDemoSession = false,
                     isUsingFirestore = true,
+                    linkCodeInput = code,
+                    onLinkCodeInputChange = { code = it },
                 )
             }
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("link_child_empty_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("link_child_code_input").assertIsDisplayed()
-        composeRule.onNodeWithTag("link_child_submit_disabled_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("link_child_submit_button").assertIsNotEnabled()
+
+        composeRule.runOnUiThread { code = "org_live~AB34CD78" }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("link_child_submit_button").assertIsEnabled()
     }
 
     @Test
@@ -342,24 +395,32 @@ class FirestoreParentDataSourceAndContractTest {
     }
 
     @Test
-    fun `architecture check main source code has zero Firestore writes and no rules files`() {
+    fun `architecture check only ParentLinkCodeRepository has scoped arrayUnion arrayRemove write and no rules files`() {
         val mainJavaDir = locateProjectFile("app/src/main/java", "src/main/java")
         val ktFiles = mainJavaDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         assertTrue(ktFiles.isNotEmpty())
 
         ktFiles.forEach { file ->
             val text = file.readText()
-            assertFalse("${file.name} must not use WriteBatch", text.contains("WriteBatch"))
             assertFalse("${file.name} must not use runTransaction", text.contains("runTransaction"))
             assertFalse("${file.name} must not use SetOptions", text.contains("SetOptions"))
-            assertFalse("${file.name} must not use FieldValue", text.contains("FieldValue"))
-            if (text.contains("FirebaseFirestore")) {
-                assertFalse("${file.name} must not call .collection(", text.contains(".collection("))
-                assertFalse("${file.name} must not call .document(", text.contains(".document("))
-                assertFalse("${file.name} must not call .set(", text.contains(".set("))
+            assertFalse("${file.name} must not call .set(", text.contains(".set("))
+            assertFalse("${file.name} must not call .delete(", text.contains(".delete("))
+            assertFalse("${file.name} must not call db.add(", text.contains("db.add("))
+            assertFalse("${file.name} must not use collectionGroup for parentLinkCodes", text.contains("collectionGroup(\"parentLinkCodes\")"))
+
+            if (file.name == "ParentLinkCodeRepository.kt") {
+                assertTrue(text.contains("FieldValue.arrayUnion(uid)"))
+                assertTrue(text.contains("FieldValue.arrayRemove(uid)"))
+                assertTrue(text.contains("FIELD_GUARDIAN_UIDS"))
+                assertTrue(text.contains("FIELD_USES_LEFT"))
+                assertTrue(text.contains("FIELD_LAST_LINK_CODE"))
+                assertTrue(text.contains("db.batch()"))
+            } else {
+                assertFalse("${file.name} must not use WriteBatch", text.contains("WriteBatch"))
+                assertFalse("${file.name} must not call .batch(", text.contains(".batch("))
+                assertFalse("${file.name} must not use FieldValue", text.contains("FieldValue"))
                 assertFalse("${file.name} must not call .update(", text.contains(".update("))
-                assertFalse("${file.name} must not call .delete(", text.contains(".delete("))
-                assertFalse("${file.name} must not call db.add(", text.contains("db.add("))
             }
         }
 

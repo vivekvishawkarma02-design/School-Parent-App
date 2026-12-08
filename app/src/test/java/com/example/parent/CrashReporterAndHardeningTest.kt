@@ -303,13 +303,23 @@ class CrashReporterAndHardeningTest {
         }.map { it.name }
         assertEquals(listOf("CrashReporter.kt"), crashlyticsRefs)
 
-        // Parent app stays strictly read-only: 0 Firestore writes anywhere
-        val writeCalls = listOf(".set(", ".update(", ".delete(", "WriteBatch", "runTransaction", ".batch()")
+        // Parent app stays strictly read-only except scoped link redemption WriteBatch & guardianUids self-unlink in ParentLinkCodeRepository.kt
+        val forbiddenEverywhere = listOf(".set(", ".delete(", "runTransaction", "SetOptions")
         val firestoreFiles = ktFiles.filter { it.readText().contains("FirebaseFirestore") }
         firestoreFiles.forEach { file ->
             val content = file.readText()
-            writeCalls.forEach { writeToken ->
+            forbiddenEverywhere.forEach { writeToken ->
                 assertFalse("${file.name} must not perform Firestore write $writeToken", content.contains(writeToken))
+            }
+            if (file.name != "ParentLinkCodeRepository.kt") {
+                assertFalse("${file.name} must not call .update(", content.contains(".update("))
+                assertFalse("${file.name} must not use WriteBatch", content.contains("WriteBatch"))
+                assertFalse("${file.name} must not call .batch(", content.contains(".batch("))
+            } else {
+                assertTrue(content.contains("FieldValue.arrayUnion(uid)"))
+                assertTrue(content.contains("FieldValue.arrayRemove(uid)"))
+                assertTrue(content.contains("FIELD_USES_LEFT"))
+                assertFalse(content.contains("collectionGroup(\"parentLinkCodes\")"))
             }
         }
 

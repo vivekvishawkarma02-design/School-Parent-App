@@ -209,6 +209,67 @@ object ParentDisplayFormatters {
     }
 
     /**
+     * Formats an epoch timestamp (ms) into `"14 Dec 2026, 4:10 pm"` (EN) or
+     * `"14 दिसंबर 2026, 4:10 pm"` (HI) using the supplied time zone.
+     */
+    fun formatDateTimeMs(
+        ms: Long,
+        isHindi: Boolean,
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        if (ms <= 0L) return ""
+        val cal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = ms
+        }
+        val datePart = formatParts(
+            day = cal.get(Calendar.DAY_OF_MONTH),
+            monthOneBased = cal.get(Calendar.MONTH) + 1,
+            year = cal.get(Calendar.YEAR),
+            isHindi = isHindi,
+            compact = false,
+        )
+        val hour24 = cal.get(Calendar.HOUR_OF_DAY)
+        val minute = cal.get(Calendar.MINUTE)
+        val hour12 = when {
+            hour24 == 0 -> 12
+            hour24 > 12 -> hour24 - 12
+            else -> hour24
+        }
+        val amPm = if (hour24 < 12) "am" else "pm"
+        val timePart = String.format(Locale.ENGLISH, "%d:%02d %s", hour12, minute, amPm)
+        return "$datePart, $timePart"
+    }
+
+    /**
+     * Builds a clean `"Class 6-A • Roll No. 14"` or `"कक्षा 6-A • रोल नं. 14"` string without
+     * dangling hyphens or empty bullets when class, section, or roll number are partially omitted.
+     */
+    fun formatClassAndRoll(
+        className: String,
+        section: String,
+        rollNumber: String,
+        isHindi: Boolean,
+    ): String {
+        val cls = className.trim()
+        val sec = section.trim()
+        val roll = rollNumber.trim()
+        val classPart = when {
+            cls.isNotEmpty() && sec.isNotEmpty() -> "$cls-$sec"
+            cls.isNotEmpty() -> cls
+            sec.isNotEmpty() -> sec
+            else -> ""
+        }
+        val parts = mutableListOf<String>()
+        if (classPart.isNotEmpty()) {
+            parts += if (isHindi) "कक्षा $classPart" else "Class $classPart"
+        }
+        if (roll.isNotEmpty()) {
+            parts += if (isHindi) "रोल नं. $roll" else "Roll No. $roll"
+        }
+        return parts.joinToString(" • ")
+    }
+
+    /**
      * Resolves the child's full school display name cleanly, never falling back to abbreviated orgId.
      * Uses localized fallback (`"स्कूल"` / `"School"`) if missing or matching org code only.
      */
@@ -226,6 +287,21 @@ object ParentDisplayFormatters {
             return emptyFallback
         }
         return candidate
+    }
+
+    /**
+     * Converts integer paise amounts (per Parent Data Contract v1) into readable INR strings
+     * (e.g. `285000` -> `"₹2850"`, `12550` -> `"₹125.50"`, `0` -> `"₹0"`).
+     */
+    fun formatRupeesFromPaise(paise: Long): String {
+        val safePaise = paise.coerceAtLeast(0L)
+        val wholeRupees = safePaise / 100L
+        val remPaise = safePaise % 100L
+        return if (remPaise == 0L) {
+            "₹$wholeRupees"
+        } else {
+            String.format(Locale.ENGLISH, "₹%d.%02d", wholeRupees, remPaise)
+        }
     }
 
     private fun formatParts(

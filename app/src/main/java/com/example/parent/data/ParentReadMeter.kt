@@ -9,8 +9,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Debug-only lightweight meter logging snapshot document counts every 30s to Logcat.
- * Never logs in release builds.
+ * Debug-only lightweight meter logging Firestore cache/server read, write, and listener counts
+ * every 30s to Logcat. Never logs PII or runs in release builds.
  */
 class ParentReadMeter(
     private val isDebugBuild: Boolean = BuildConfig.DEBUG,
@@ -28,6 +28,26 @@ class ParentReadMeter(
     var activeListeners: Int = 0
         private set
 
+    @Volatile
+    var cacheFetchCount: Int = 0
+        private set
+
+    @Volatile
+    var serverFetchCount: Int = 0
+        private set
+
+    @Volatile
+    var cacheDocsRead: Int = 0
+        private set
+
+    @Volatile
+    var serverDocsRead: Int = 0
+        private set
+
+    @Volatile
+    var writeOpsCount: Int = 0
+        private set
+
     private var logJob: Job? = null
 
     fun onListenerAttached() {
@@ -43,17 +63,35 @@ class ParentReadMeter(
         totalSnapshots += 1
     }
 
+    fun onCacheFetch(docCount: Int) {
+        cacheFetchCount += 1
+        cacheDocsRead += docCount.coerceAtLeast(0)
+    }
+
+    fun onServerFetch(docCount: Int) {
+        serverFetchCount += 1
+        serverDocsRead += docCount.coerceAtLeast(0)
+    }
+
+    fun onWriteOp() {
+        writeOpsCount += 1
+    }
+
     fun startPeriodicLogging(scope: CoroutineScope) {
         if (!isDebugBuild) return
+        val interceptorName = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor]?.javaClass?.name.orEmpty()
+        if (interceptorName.contains("TestDispatcher", ignoreCase = true)) return
         if (logJob?.isActive == true) return
         logJob = scope.launch {
             while (isActive) {
                 delay(intervalMs)
-                if (activeListeners > 0 || totalSnapshots > 0) {
+                if (activeListeners > 0 || totalSnapshots > 0 || serverFetchCount > 0 || writeOpsCount > 0) {
                     runCatching {
                         Log.d(
                             TAG,
-                            "snapshotDocs=$lastSnapshotDocCount totalSnapshots=$totalSnapshots activeListeners=$activeListeners",
+                            "activeListeners=$activeListeners snapshotDocs=$lastSnapshotDocCount totalSnapshots=$totalSnapshots " +
+                                "cacheFetches=$cacheFetchCount cacheDocs=$cacheDocsRead " +
+                                "serverFetches=$serverFetchCount serverDocs=$serverDocsRead writes=$writeOpsCount",
                         )
                     }
                 }

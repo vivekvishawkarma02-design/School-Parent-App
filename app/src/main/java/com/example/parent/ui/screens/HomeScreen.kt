@@ -105,10 +105,20 @@ fun HomeScreen(
     isUsingFirestore: Boolean = false,
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    isOnline: Boolean = true,
+    linkCodeInput: String? = null,
+    onLinkCodeInputChange: ((String) -> Unit)? = null,
+    onSubmitLinkCode: () -> Unit = {},
+    isLinkingChild: Boolean = false,
+    linkCodeError: String? = null,
+    linkCooldownRemainingMinutes: Int = 0,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
     val bottomClearance = LocalFloatingBottomBarClearance.current
+    var fallbackCodeInput by rememberSaveable { mutableStateOf("") }
+    val resolvedCodeInput = linkCodeInput ?: fallbackCodeInput
+    val resolvedCodeChange: (String) -> Unit = onLinkCodeInputChange ?: { fallbackCodeInput = it }
     val activeHeaderChild = (childrenState as? ScreenDataState.Content)?.data?.getOrNull(
         selectedChildIndex.coerceIn(0, (children.size - 1).coerceAtLeast(0)),
     ) ?: children.getOrNull(selectedChildIndex)
@@ -135,12 +145,19 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                val childClassText = activeHeaderChild?.let {
-                    stringResource(
-                        R.string.home_child_class_format,
-                        it.child.displayName(isHindi),
-                        "${it.child.className}-${it.child.section}",
-                    )
+                val childClassText = activeHeaderChild?.let { summary ->
+                    val cls = summary.child.className.trim()
+                    val sec = summary.child.section.trim()
+                    val classLabel = listOf(cls, sec).filter { it.isNotEmpty() }.joinToString("-")
+                    if (classLabel.isNotEmpty()) {
+                        stringResource(
+                            R.string.home_child_class_format,
+                            summary.child.displayName(isHindi),
+                            classLabel,
+                        )
+                    } else {
+                        summary.child.displayName(isHindi).takeIf { it.isNotBlank() }
+                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppTopHeader(
@@ -161,6 +178,9 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (!isOnline && children.isNotEmpty()) {
+                        OfflineCachedDataBanner()
                     }
                 }
             }
@@ -190,7 +210,15 @@ fun HomeScreen(
 
                         ScreenDataState.Empty -> {
                             if (isUsingFirestore && !isDemoSession) {
-                                LinkChildEmptyCard()
+                                LinkChildFormCard(
+                                    codeInput = resolvedCodeInput,
+                                    onCodeInputChange = resolvedCodeChange,
+                                    onSubmitCode = onSubmitLinkCode,
+                                    isSubmitting = isLinkingChild,
+                                    errorMessage = linkCodeError,
+                                    cooldownRemainingMinutes = linkCooldownRemainingMinutes,
+                                    cardTestTag = "link_child_empty_screen",
+                                )
                             } else {
                                 GlassEmptyStateCard(
                                     icon = Icons.Rounded.FamilyRestroom,
@@ -233,12 +261,21 @@ fun HomeScreen(
                                         ) {
                                             itemsIndexed(loadedChildren) { index, summary ->
                                                 val selected = index == selectedChildIndex
+                                                val chipClassLabel = listOf(
+                                                    summary.child.className.trim(),
+                                                    summary.child.section.trim(),
+                                                ).filter { it.isNotEmpty() }.joinToString("-")
+                                                val chipLabel = if (chipClassLabel.isNotEmpty()) {
+                                                    "${summary.child.displayName(isHindi)} • $chipClassLabel"
+                                                } else {
+                                                    summary.child.displayName(isHindi)
+                                                }
                                                 FilterChip(
                                                     selected = selected,
                                                     onClick = { onSelectChild(index) },
                                                     label = {
                                                         Text(
-                                                            text = "${summary.child.displayName(isHindi)} • ${summary.child.className}-${summary.child.section}",
+                                                            text = chipLabel,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
                                                         )
@@ -274,10 +311,12 @@ fun HomeScreen(
                                 if (activeSummary != null) {
                                     if (activeSummary.child.status == ChildEnrollmentStatus.LEFT) {
                                         ChildLeftStatusBanner(
+                                            readOnlyUntilMs = activeSummary.child.readOnlyUntilMs,
                                             leftDateLabel = ParentDisplayFormatters.formatDate(
                                                 raw = activeSummary.child.leftDateLabel,
                                                 isHindi = isHindi,
                                             ),
+                                            isHindi = isHindi,
                                         )
                                     }
 
@@ -319,16 +358,17 @@ fun HomeScreen(
                                     }
 
                                     val fees = activeSummary.feesSummary
+                                    val hasDueFees = fees.effectiveDuePaise > 0L
                                     val formattedFeeDueDate = ParentDisplayFormatters.formatDate(
                                         raw = fees.dueDateLabel,
                                         isHindi = isHindi,
                                     )
-                                    val feeHeadline = if (fees.pendingAmountInr > 0) {
-                                        "₹${fees.pendingAmountInr}"
+                                    val feeHeadline = if (hasDueFees) {
+                                        ParentDisplayFormatters.formatRupeesFromPaise(fees.effectiveDuePaise)
                                     } else {
                                         stringResource(R.string.no_pending_fees)
                                     }
-                                    val feeSubtitle = if (fees.pendingAmountInr > 0) {
+                                    val feeSubtitle = if (hasDueFees && formattedFeeDueDate.isNotBlank() && formattedFeeDueDate != "—") {
                                         stringResource(R.string.due_by_format, formattedFeeDueDate)
                                     } else {
                                         stringResource(R.string.tap_to_view)
@@ -339,7 +379,7 @@ fun HomeScreen(
                                             headline = feeHeadline,
                                             subtitle = feeSubtitle,
                                             icon = Icons.Rounded.AccountBalanceWallet,
-                                            accentColor = if (fees.pendingAmountInr > 0) {
+                                            accentColor = if (hasDueFees) {
                                                 MaterialTheme.colorScheme.tertiary
                                             } else {
                                                 semantics.present
@@ -356,12 +396,13 @@ fun HomeScreen(
                                             raw = it.dateLabel,
                                             isHindi = isHindi,
                                         )
-                                    }
+                                    }?.takeIf { it.isNotBlank() && it != "—" }
                                     StaggeredGlassEntrance(index = 3) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_latest_notice),
                                             headline = if (latestNotice != null) {
-                                                if (isHindi) latestNotice.titleHi else latestNotice.titleEn
+                                                (if (isHindi) latestNotice.titleHi else latestNotice.titleEn)
+                                                    .ifBlank { stringResource(R.string.card_latest_notice) }
                                             } else {
                                                 stringResource(R.string.empty_notices_title)
                                             },
@@ -388,7 +429,7 @@ fun HomeScreen(
                                                     formattedEventDate.takeIf { it.isNotBlank() },
                                                     (if (isHindi) event.subtitleHi else event.subtitleEn)
                                                         .takeIf { it.isNotBlank() },
-                                                ).joinToString(" • "),
+                                                ).joinToString(" • ").ifBlank { stringResource(R.string.tap_to_view) },
                                                 icon = Icons.Rounded.Event,
                                                 accentColor = MaterialTheme.colorScheme.secondary,
                                                 showDemoBadge = isDemoSession && activeSummary.child.isDemo,
@@ -396,6 +437,40 @@ fun HomeScreen(
                                                 onClick = onOpenResults,
                                             )
                                         }
+                                    }
+
+                                    val transportInfo = activeSummary.child.transport
+                                    if (transportInfo != null) {
+                                        StaggeredGlassEntrance(index = 5) {
+                                            TransportSummaryCard(transport = transportInfo)
+                                        }
+                                    }
+
+                                    if (activeSummary.child.updatedAtMs > 0L) {
+                                        val formattedTimestamp = ParentDisplayFormatters.formatDateTimeMs(
+                                            ms = activeSummary.child.updatedAtMs,
+                                            isHindi = isHindi,
+                                        )
+                                        if (formattedTimestamp.isNotBlank()) {
+                                            Text(
+                                                text = stringResource(R.string.last_updated_format, formattedTimestamp),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier
+                                                    .padding(horizontal = 4.dp)
+                                                    .testTag("home_last_updated_text"),
+                                            )
+                                        }
+                                    }
+                                    if (activeSummary.child.truncated) {
+                                        Text(
+                                            text = stringResource(R.string.truncated_list_note),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .padding(horizontal = 4.dp)
+                                                .testTag("home_truncated_note"),
+                                        )
                                     }
                                 }
                             }
@@ -408,78 +483,62 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LinkChildEmptyCard() {
-    var codeInput by rememberSaveable { mutableStateOf("") }
-
+private fun TransportSummaryCard(
+    transport: com.example.parent.model.TransportInfo,
+) {
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("link_child_empty_screen"),
-        elevated = true,
-        cornerRadius = 26.dp,
-        contentPadding = PaddingValues(22.dp),
+            .testTag("home_transport_card"),
+        cornerRadius = 22.dp,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(58.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Link,
-                        contentDescription = stringResource(R.string.link_child_title),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
+        Text(
+            text = stringResource(R.string.home_transport_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        if (transport.busName.isNotBlank()) {
             Text(
-                text = stringResource(R.string.link_child_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.link_child_instruction),
+                text = stringResource(R.string.transport_bus_format, transport.busName),
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        if (transport.stopName.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.transport_stop_format, transport.stopName),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
             )
-            OutlinedTextField(
-                value = codeInput,
-                onValueChange = { codeInput = it },
-                label = { Text(stringResource(R.string.link_child_code_hint)) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_child_code_input"),
+        }
+        if (transport.pickupTime.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.transport_pickup_time_format, transport.pickupTime),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = {},
-                enabled = false,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("link_child_submit_disabled_button"),
-            ) {
-                Text(text = stringResource(R.string.link_child_button_coming_soon))
-            }
         }
     }
 }
 
 @Composable
 private fun ChildLeftStatusBanner(
+    readOnlyUntilMs: Long?,
     leftDateLabel: String,
+    isHindi: Boolean,
 ) {
+    val untilLabel = readOnlyUntilMs
+        ?.takeIf { it > 0L }
+        ?.let { ParentDisplayFormatters.formatDateMs(it, isHindi = isHindi) }
+        .orEmpty()
+    val bannerTitle = if (untilLabel.isNotBlank()) {
+        stringResource(R.string.child_left_view_only_until_format, untilLabel)
+    } else {
+        stringResource(R.string.child_left_banner_title)
+    }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.errorContainer,
@@ -495,17 +554,17 @@ private fun ChildLeftStatusBanner(
         ) {
             Icon(
                 imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = stringResource(R.string.child_left_banner_title),
+                contentDescription = bannerTitle,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.child_left_banner_title),
+                    text = bannerTitle,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
-                if (leftDateLabel.isNotBlank()) {
+                if (untilLabel.isBlank() && leftDateLabel.isNotBlank()) {
                     Text(
                         text = stringResource(R.string.child_left_date_format, leftDateLabel),
                         style = MaterialTheme.typography.bodySmall,
@@ -527,6 +586,12 @@ private fun SingleChildInfoCard(
         child = summary.child,
         isHindi = isHindi,
         emptyFallback = stringResource(R.string.school_fallback_name),
+    )
+    val classRoll = ParentDisplayFormatters.formatClassAndRoll(
+        className = summary.child.className,
+        section = summary.child.section,
+        rollNumber = summary.child.rollNumber,
+        isHindi = isHindi,
     )
 
     LiquidGlassCard(
@@ -568,15 +633,13 @@ private fun SingleChildInfoCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(
-                        R.string.class_section_format,
-                        "${summary.child.className}-${summary.child.section}",
-                        summary.child.rollNumber,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (classRoll.isNotBlank()) {
+                    Text(
+                        text = classRoll,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
@@ -595,6 +658,12 @@ private fun SchoolMetaBannerCard(
         child = summary.child,
         isHindi = isHindi,
         emptyFallback = stringResource(R.string.school_fallback_name),
+    )
+    val classRoll = ParentDisplayFormatters.formatClassAndRoll(
+        className = summary.child.className,
+        section = summary.child.section,
+        rollNumber = summary.child.rollNumber,
+        isHindi = isHindi,
     )
 
     Surface(
@@ -620,15 +689,13 @@ private fun SchoolMetaBannerCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(
-                        R.string.class_section_format,
-                        "${summary.child.className}-${summary.child.section}",
-                        summary.child.rollNumber,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (classRoll.isNotBlank()) {
+                    Text(
+                        text = classRoll,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (isDemoSession && summary.child.isDemo) {
                 Spacer(modifier = Modifier.width(8.dp))
@@ -729,11 +796,7 @@ private fun TodayAtAGlanceCard(
     } else {
         stringResource(R.string.glance_no_event)
     }
-    val duesText = if (summary.feesSummary.pendingAmountInr > 0) {
-        "₹${summary.feesSummary.pendingAmountInr}"
-    } else {
-        "₹0"
-    }
+    val duesText = ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectiveDuePaise)
 
     LiquidGlassCard(
         modifier = Modifier
@@ -773,7 +836,7 @@ private fun TodayAtAGlanceCard(
             GlanceMetricTile(
                 label = stringResource(R.string.glance_dues_label),
                 value = duesText,
-                valueColor = if (summary.feesSummary.pendingAmountInr > 0) {
+                valueColor = if (summary.feesSummary.effectiveDuePaise > 0L) {
                     MaterialTheme.colorScheme.tertiary
                 } else {
                     presentColor

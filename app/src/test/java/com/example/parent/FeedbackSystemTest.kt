@@ -15,6 +15,9 @@ import com.example.parent.auth.AuthGateway
 import com.example.parent.auth.AuthUser
 import com.example.parent.auth.SignInResult
 import com.example.parent.data.FakeParentDataSource
+import com.example.parent.data.ParentChildrenLoadState
+import com.example.parent.data.ParentDataSource
+import com.example.parent.model.ChildSummary
 import com.example.parent.network.ConnectivityMonitor
 import com.example.parent.ui.feedback.AppFeedbackHost
 import com.example.parent.ui.feedback.FeedbackController
@@ -27,8 +30,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -241,9 +246,16 @@ class FeedbackSystemTest {
             override suspend fun signInWithGoogle(activityContext: Context): SignInResult = SignInResult.Success(user)
             override suspend fun signOut() {}
         }
+        val delegate = FakeParentDataSource()
+        val emptyDataSource = object : ParentDataSource by delegate {
+            override fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState> =
+                flowOf(ParentChildrenLoadState.Success(emptyList()))
+
+            override suspend fun children(): List<ChildSummary> = emptyList()
+        }
         val vm = ParentAppViewModel(
             application = app,
-            dataSource = FakeParentDataSource(),
+            dataSource = emptyDataSource,
             authGateway = auth,
             connectivityMonitor = connectivity,
             preferences = null,

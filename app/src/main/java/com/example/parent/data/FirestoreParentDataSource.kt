@@ -1,6 +1,8 @@
 package com.example.parent.data
 
+import android.content.Context
 import com.example.parent.BuildConfig
+import com.example.parent.diagnostics.CrashReporter
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildSummary
@@ -8,10 +10,11 @@ import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeesSummary
 import com.example.parent.model.NoticeItem
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.PersistentCacheSettings
+import com.google.firebase.firestore.Source
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,67 +25,150 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+data class SnapshotDocument(
+    val id: String,
+    val path: String,
+    val data: Map<String, Any?>,
+)
 
 sealed interface SnapshotEvent {
-    data class Documents(val docs: List<Pair<String, Map<String, Any?>>>) : SnapshotEvent
-    data class Failure(val isPermissionDenied: Boolean, val message: String? = null) : SnapshotEvent
+    data class Documents(
+        val docs: List<SnapshotDocument>,
+        val isFromCache: Boolean = false,
+    ) : SnapshotEvent
+
+    data class Failure(
+        val isPermissionDenied: Boolean,
+        val isUnavailableOrOffline: Boolean = false,
+        val message: String? = null,
+    ) : SnapshotEvent
 }
 
-interface ChildSummaryListenerClient {
-    fun attachListener(
-        guardianUid: String,
+interface FirestoreChildClient {
+    suspend fun fetchChildrenFromCache(guardianUid: String): SnapshotEvent
+    suspend fun fetchChildrenFromServer(guardianUid: String): SnapshotEvent
+    fun attachChildDocumentListener(
+        documentPath: String,
         onEvent: (SnapshotEvent) -> Unit,
     ): () -> Unit
 }
 
-class FirebaseChildSummaryListenerClient : ChildSummaryListenerClient {
+class FirebaseChildSummaryClient(
+    private val context: Context? = null,
+    private val firestoreProvider: () -> FirebaseFirestore = {
+        ParentFirestoreProvider.getFirestore(context)
+    },
+) : FirestoreChildClient {
 
-    @Volatile
-    private var cacheConfigured = false
-
-    private fun getConfiguredFirestore(): FirebaseFirestore {
-        val db = FirebaseFirestore.getInstance()
-        if (!cacheConfigured) {
-            synchronized(this) {
-                if (!cacheConfigured) {
-                    runCatching {
-                        val settings = FirebaseFirestoreSettings.Builder()
-                            .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
-                            .build()
-                        db.firestoreSettings = settings
-                    }
-                    cacheConfigured = true
-                }
-            }
-        }
-        return db
+    override suspend fun fetchChildrenFromCache(guardianUid: String): SnapshotEvent {
+        return queryChildren(guardianUid = guardianUid, source = Source.CACHE)
     }
 
-    override fun attachListener(
-        guardianUid: String,
-        onEvent: (SnapshotEvent) -> Unit,
-    ): () -> Unit {
-        val registration = runCatching {
-            val db = getConfiguredFirestore()
+    override suspend fun fetchChildrenFromServer(guardianUid: String): SnapshotEvent {
+        return queryChildren(guardianUid = guardianUid, source = Source.SERVER)
+    }
+
+    private suspend fun queryChildren(guardianUid: String, source: Source): SnapshotEvent {
+        return runCatching {
+            val db = firestoreProvider()
             db.collectionGroup(COLLECTION_GROUP_CHILD_SUMMARIES)
                 .whereArrayContains(FIELD_GUARDIAN_UIDS, guardianUid)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        val isPermDenied =
-                            error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-                        onEvent(SnapshotEvent.Failure(isPermDenied, error.localizedMessage))
-                        return@addSnapshotListener
-                    }
-                    val docs = snapshot?.documents.orEmpty().map { doc ->
-                        doc.id to doc.data.orEmpty()
-                    }
-                    onEvent(SnapshotEvent.Documents(docs))
+                .get(source)
+                .awaitResult()
+        }.fold(
+            onSuccess = { snapshot ->
+                val docs = snapshot.documents.map { doc ->
+                    SnapshotDocument(
+                        id = doc.id,
+                        path = doc.reference.path,
+                        data = doc.data.orEmpty(),
+                    )
                 }
+                SnapshotEvent.Documents(
+                    docs = docs,
+                    isFromCache = source == Source.CACHE || snapshot.metadata.isFromCache,
+                )
+            },
+            onFailure = { err ->
+                val code = (err as? FirebaseFirestoreException)?.code
+                SnapshotEvent.Failure(
+                    isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                    isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                        code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                    message = err.localizedMessage,
+                )
+            },
+        )
+    }
+
+    override fun attachChildDocumentListener(
+        documentPath: String,
+        onEvent: (SnapshotEvent) -> Unit,
+    ): () -> Unit {
+        val cleanPath = documentPath.trim()
+        if (cleanPath.isBlank()) return {}
+        val registration = runCatching {
+            val db = firestoreProvider()
+            db.document(cleanPath).addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    val code = error.code
+                    onEvent(
+                        SnapshotEvent.Failure(
+                            isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                            isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE,
+                            message = error.localizedMessage,
+                        ),
+                    )
+                    return@addSnapshotListener
+                }
+                if (snapshot == null || !snapshot.exists()) {
+                    onEvent(
+                        SnapshotEvent.Documents(
+                            docs = emptyList(),
+                            isFromCache = snapshot?.metadata?.isFromCache == true,
+                        ),
+                    )
+                } else {
+                    onEvent(
+                        SnapshotEvent.Documents(
+                            docs = listOf(
+                                SnapshotDocument(
+                                    id = snapshot.id,
+                                    path = snapshot.reference.path,
+                                    data = snapshot.data.orEmpty(),
+                                ),
+                            ),
+                            isFromCache = snapshot.metadata.isFromCache,
+                        ),
+                    )
+                }
+            }
         }.getOrElse { err ->
-            onEvent(SnapshotEvent.Failure(isPermissionDenied = false, message = err.localizedMessage))
+            onEvent(
+                SnapshotEvent.Failure(
+                    isPermissionDenied = false,
+                    isUnavailableOrOffline = false,
+                    message = err.localizedMessage,
+                ),
+            )
             return {}
         }
         return { registration.remove() }
+    }
+
+    private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
+        addOnCompleteListener { task ->
+            if (!cont.isActive) return@addOnCompleteListener
+            val ex = task.exception
+            if (ex != null) {
+                cont.resumeWith(Result.failure(ex))
+            } else {
+                @Suppress("UNCHECKED_CAST")
+                cont.resume(task.result as T)
+            }
+        }
     }
 
     companion object {
@@ -92,17 +178,22 @@ class FirebaseChildSummaryListenerClient : ChildSummaryListenerClient {
 }
 
 /**
- * Read-only Firestore implementation of [ParentDataSource].
- * Uses ONE shared collectionGroup("childSummaries") snapshot listener active only
- * while the app is in foreground on a data screen (detaching after [detachDelayMs] in background).
- * All child screens read from the single mapped summary document — never extra collections.
+ * Cache-first, read-only Firestore implementation of [ParentDataSource].
+ *
+ * Strategy:
+ * 1. Cold start reads local persistent cache first (`Source.CACHE`) and renders cached children immediately.
+ * 2. Follows up with ONE server fetch (`Source.SERVER`) — no background polling loops.
+ * 3. Pull-to-refresh performs ONE server fetch (`refreshNow`).
+ * 4. Real-time updates attach ONLY ONE document snapshot listener on the currently selected child's
+ *    summary path while foregrounded & unlocked, detaching on background/lock/sign-out/account-switch.
  */
 class FirestoreParentDataSource(
-    private val listenerClient: ChildSummaryListenerClient = FirebaseChildSummaryListenerClient(),
+    private val childClient: FirestoreChildClient = FirebaseChildSummaryClient(),
     private val detachDelayMs: Long = DEFAULT_DETACH_DELAY_MS,
     private val isDebugBuild: Boolean = BuildConfig.DEBUG,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val nowProvider: () -> Long = System::currentTimeMillis,
+    private val crashReporter: CrashReporter? = null,
 ) : ParentDataSource {
 
     override val isFirestoreBacked: Boolean = true
@@ -112,32 +203,36 @@ class FirestoreParentDataSource(
     private val stateFlow = MutableStateFlow<ParentChildrenLoadState>(ParentChildrenLoadState.Loading)
 
     @Volatile
-    private var latestSummariesById: Map<String, ChildSummary> = emptyMap()
+    private var latestSummariesById: LinkedHashMap<String, ChildSummary> = linkedMapOf()
+
+    @Volatile
+    private var lastListFromCache: Boolean = false
 
     @Volatile
     private var currentUid: String = ""
 
     @Volatile
-    private var attachedUid: String? = null
+    private var selectedChildPath: String? = null
+
+    @Volatile
+    private var attachedPath: String? = null
 
     @Volatile
     private var isScreenActive: Boolean = false
 
     private var activeDetachHandle: (() -> Unit)? = null
     private var pendingDetachJob: Job? = null
+    private var loadJob: Job? = null
 
     override fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState> {
         val normalizedUid = guardianUid.trim()
-        if (currentUid != normalizedUid) {
-            detachListenerNow()
+        val userChanged = currentUid != normalizedUid
+        if (userChanged) {
+            clearSession()
             currentUid = normalizedUid
-            latestSummariesById = emptyMap()
-            stateFlow.value = ParentChildrenLoadState.Loading
         }
-        if (normalizedUid.isBlank()) {
-            detachListenerNow()
-        } else if (isScreenActive) {
-            attachListenerIfNeeded()
+        if (normalizedUid.isNotBlank() && (userChanged || loadJob == null && latestSummariesById.isEmpty())) {
+            triggerColdStartLoad(normalizedUid)
         }
         return stateFlow.asStateFlow()
     }
@@ -148,7 +243,7 @@ class FirestoreParentDataSource(
             pendingDetachJob?.cancel()
             pendingDetachJob = null
             if (currentUid.isNotBlank()) {
-                attachListenerIfNeeded()
+                attachSelectedChildListenerIfNeeded()
                 readMeter.startPeriodicLogging(scope)
             }
         } else {
@@ -165,26 +260,197 @@ class FirestoreParentDataSource(
         }
     }
 
-    override fun retry(guardianUid: String) {
-        val normalizedUid = guardianUid.trim()
-        currentUid = normalizedUid
-        detachListenerNow()
-        stateFlow.value = ParentChildrenLoadState.Loading
-        if (isScreenActive && normalizedUid.isNotBlank()) {
-            attachListenerIfNeeded()
+    override fun setSelectedChildPath(documentPath: String?) {
+        val clean = documentPath?.trim()?.takeIf { it.isNotBlank() }
+        if (selectedChildPath == clean) return
+        selectedChildPath = clean
+        if (clean == null) {
+            detachListenerNow()
+        } else if (isScreenActive && currentUid.isNotBlank()) {
+            attachSelectedChildListenerIfNeeded()
         }
     }
 
-    private fun attachListenerIfNeeded() {
+    override fun retry(guardianUid: String) {
+        val normalizedUid = guardianUid.trim()
+        if (normalizedUid.isBlank()) {
+            clearSession()
+            return
+        }
+        if (currentUid != normalizedUid) {
+            clearSession()
+            currentUid = normalizedUid
+        }
+        loadJob?.cancel()
+        if (latestSummariesById.isEmpty()) {
+            stateFlow.value = ParentChildrenLoadState.Loading
+        }
+        loadJob = scope.launch {
+            if (latestSummariesById.isEmpty()) {
+                runCacheFirstThenServer(normalizedUid)
+            } else {
+                performServerFetch(normalizedUid)
+            }
+        }
+    }
+
+    override suspend fun refreshNow(guardianUid: String): Boolean {
+        val normalizedUid = guardianUid.trim()
+        if (normalizedUid.isBlank()) return false
+        if (currentUid != normalizedUid) {
+            clearSession()
+            currentUid = normalizedUid
+        }
+        loadJob?.cancel()
+        return performServerFetch(normalizedUid)
+    }
+
+    override fun clearSession() {
+        loadJob?.cancel()
+        loadJob = null
+        pendingDetachJob?.cancel()
+        pendingDetachJob = null
+        detachListenerNow()
+        latestSummariesById = linkedMapOf()
+        lastListFromCache = false
+        selectedChildPath = null
+        currentUid = ""
+        stateFlow.value = ParentChildrenLoadState.Loading
+    }
+
+    private fun triggerColdStartLoad(uid: String) {
+        loadJob?.cancel()
+        stateFlow.value = ParentChildrenLoadState.Loading
+        loadJob = scope.launch {
+            runCacheFirstThenServer(uid)
+        }
+    }
+
+    private suspend fun runCacheFirstThenServer(uid: String) {
+        // 1. Cold-start persistent cache check for instant startup UI
+        when (val cacheEvent = childClient.fetchChildrenFromCache(uid)) {
+            is SnapshotEvent.Documents -> {
+                readMeter.onCacheFetch(cacheEvent.docs.size)
+                if (cacheEvent.docs.isNotEmpty() && currentUid == uid) {
+                    applyDocumentsList(docs = cacheEvent.docs, isFromCache = true)
+                }
+            }
+            is SnapshotEvent.Failure -> {
+                readMeter.onCacheFetch(0)
+            }
+        }
+
+        if (currentUid != uid) return
+
+        // 2. Single authoritative server fetch
+        performServerFetch(uid)
+    }
+
+    private suspend fun performServerFetch(uid: String): Boolean {
+        val serverEvent = childClient.fetchChildrenFromServer(uid)
+        if (currentUid != uid) return false
+        return when (serverEvent) {
+            is SnapshotEvent.Documents -> {
+                readMeter.onServerFetch(serverEvent.docs.size)
+                applyDocumentsList(docs = serverEvent.docs, isFromCache = serverEvent.isFromCache)
+                if (isScreenActive) {
+                    attachSelectedChildListenerIfNeeded()
+                    readMeter.startPeriodicLogging(scope)
+                }
+                true
+            }
+            is SnapshotEvent.Failure -> {
+                readMeter.onServerFetch(0)
+                handleServerFailure(serverEvent)
+                false
+            }
+        }
+    }
+
+    private fun handleServerFailure(failure: SnapshotEvent.Failure) {
+        if (failure.isPermissionDenied) {
+            detachListenerNow()
+            latestSummariesById = linkedMapOf()
+            stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.PERMISSION_DENIED)
+            return
+        }
+        if (failure.isUnavailableOrOffline && latestSummariesById.isNotEmpty()) {
+            lastListFromCache = true
+            stateFlow.value = ParentChildrenLoadState.Success(
+                children = latestSummariesById.values.toList(),
+                requiresAppUpdate = false,
+                isFromCache = true,
+            )
+            return
+        }
+        if (latestSummariesById.isEmpty()) {
+            stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.GENERIC)
+        } else {
+            lastListFromCache = true
+            stateFlow.value = ParentChildrenLoadState.Success(
+                children = latestSummariesById.values.toList(),
+                requiresAppUpdate = false,
+                isFromCache = true,
+            )
+        }
+    }
+
+    private fun applyDocumentsList(docs: List<SnapshotDocument>, isFromCache: Boolean) {
+        val nowMs = nowProvider()
+        var requiresUpdate = false
+        val nextMap = linkedMapOf<String, ChildSummary>()
+
+        for (doc in docs) {
+            val mappedResult = runCatching {
+                ChildSummaryMapper.map(
+                    data = doc.data,
+                    documentId = doc.id,
+                    documentPath = doc.path,
+                    nowMs = nowMs,
+                )
+            }.onFailure { err ->
+                crashReporter?.recordNonFatal(err, "child_summary_map")
+            }.getOrNull() ?: continue
+
+            when (mappedResult) {
+                is ChildSummaryMapper.MapResult.Success -> {
+                    nextMap[mappedResult.summary.child.id] = mappedResult.summary
+                }
+                ChildSummaryMapper.MapResult.RequiresAppUpdate -> requiresUpdate = true
+                ChildSummaryMapper.MapResult.HiddenMissingStatus,
+                ChildSummaryMapper.MapResult.HiddenExpiredLeft,
+                -> Unit
+            }
+        }
+
+        latestSummariesById = nextMap
+        lastListFromCache = isFromCache
+
+        val candidatePaths = nextMap.values.map { it.child.documentPath }.filter { it.isNotBlank() }
+        if (selectedChildPath != null && selectedChildPath !in candidatePaths) {
+            selectedChildPath = candidatePaths.firstOrNull()
+        } else if (selectedChildPath == null) {
+            selectedChildPath = candidatePaths.firstOrNull()
+        }
+
+        stateFlow.value = ParentChildrenLoadState.Success(
+            children = nextMap.values.toList(),
+            requiresAppUpdate = requiresUpdate,
+            isFromCache = isFromCache,
+        )
+    }
+
+    private fun attachSelectedChildListenerIfNeeded() {
         val uid = currentUid
-        if (uid.isBlank()) return
-        if (activeDetachHandle != null && attachedUid == uid) return
+        val path = selectedChildPath
+        if (uid.isBlank() || path.isNullOrBlank()) return
+        if (activeDetachHandle != null && attachedPath == path) return
 
         detachListenerNow()
-        attachedUid = uid
+        attachedPath = path
         readMeter.onListenerAttached()
-        activeDetachHandle = listenerClient.attachListener(uid) { event ->
-            handleSnapshotEvent(event)
+        activeDetachHandle = childClient.attachChildDocumentListener(path) { event ->
+            handleSelectedChildSnapshot(watchedPath = path, event = event)
         }
     }
 
@@ -194,47 +460,77 @@ class FirestoreParentDataSource(
             readMeter.onListenerDetached()
         }
         activeDetachHandle = null
-        attachedUid = null
+        attachedPath = null
     }
 
-    private fun handleSnapshotEvent(event: SnapshotEvent) {
+    private fun handleSelectedChildSnapshot(watchedPath: String, event: SnapshotEvent) {
+        if (currentUid.isBlank()) return
         when (event) {
             is SnapshotEvent.Failure -> {
-                val kind = if (event.isPermissionDenied) {
-                    DataErrorKind.PERMISSION_DENIED
-                } else {
-                    DataErrorKind.GENERIC
+                if (event.isPermissionDenied) {
+                    latestSummariesById.entries.removeAll { it.value.child.documentPath == watchedPath }
+                    if (latestSummariesById.isEmpty()) {
+                        detachListenerNow()
+                        stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.PERMISSION_DENIED)
+                    } else {
+                        stateFlow.value = ParentChildrenLoadState.Success(
+                            children = latestSummariesById.values.toList(),
+                            isFromCache = lastListFromCache,
+                        )
+                    }
                 }
-                stateFlow.value = ParentChildrenLoadState.Error(kind)
             }
 
             is SnapshotEvent.Documents -> {
                 readMeter.onSnapshotReceived(event.docs.size)
                 val nowMs = nowProvider()
+                val updatedMap = LinkedHashMap(latestSummariesById)
                 var requiresUpdate = false
-                val mapped = ArrayList<ChildSummary>(event.docs.size)
 
-                for ((docId, rawData) in event.docs) {
-                    when (val result = ChildSummaryMapper.map(rawData, documentId = docId, nowMs = nowMs)) {
-                        is ChildSummaryMapper.MapResult.Success -> mapped.add(result.summary)
-                        ChildSummaryMapper.MapResult.RequiresAppUpdate -> requiresUpdate = true
-                        ChildSummaryMapper.MapResult.HiddenExpiredLeft -> Unit
+                if (event.docs.isEmpty()) {
+                    updatedMap.entries.removeAll { it.value.child.documentPath == watchedPath }
+                } else {
+                    for (doc in event.docs) {
+                        val mappedResult = runCatching {
+                            ChildSummaryMapper.map(
+                                data = doc.data,
+                                documentId = doc.id,
+                                documentPath = doc.path.ifBlank { watchedPath },
+                                nowMs = nowMs,
+                            )
+                        }.onFailure { err ->
+                            crashReporter?.recordNonFatal(err, "child_summary_map")
+                        }.getOrNull() ?: continue
+
+                        when (mappedResult) {
+                            is ChildSummaryMapper.MapResult.Success -> {
+                                updatedMap[mappedResult.summary.child.id] = mappedResult.summary
+                            }
+                            ChildSummaryMapper.MapResult.RequiresAppUpdate -> requiresUpdate = true
+                            ChildSummaryMapper.MapResult.HiddenMissingStatus,
+                            ChildSummaryMapper.MapResult.HiddenExpiredLeft,
+                            -> {
+                                updatedMap.entries.removeAll {
+                                    it.key == doc.id || it.value.child.documentPath == watchedPath
+                                }
+                            }
+                        }
                     }
                 }
 
-                latestSummariesById = mapped.associateBy { it.child.id }
+                latestSummariesById = updatedMap
+                lastListFromCache = event.isFromCache
                 stateFlow.value = ParentChildrenLoadState.Success(
-                    children = mapped,
+                    children = updatedMap.values.toList(),
                     requiresAppUpdate = requiresUpdate,
+                    isFromCache = event.isFromCache,
                 )
             }
         }
     }
 
     fun close() {
-        pendingDetachJob?.cancel()
-        pendingDetachJob = null
-        detachListenerNow()
+        clearSession()
         readMeter.stopPeriodicLogging()
         scope.cancel()
     }

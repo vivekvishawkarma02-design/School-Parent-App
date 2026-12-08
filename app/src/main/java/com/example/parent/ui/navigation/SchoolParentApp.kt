@@ -72,9 +72,12 @@ import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.feedback.AppFeedbackHost
+import com.example.parent.ui.screens.AddChildDialog
 import com.example.parent.ui.screens.AppLockScreen
 import com.example.parent.ui.screens.AttendanceScreen
 import com.example.parent.ui.screens.DetailPayload
@@ -82,6 +85,7 @@ import com.example.parent.ui.screens.FeesScreen
 import com.example.parent.ui.screens.HomeScreen
 import com.example.parent.ui.screens.InfoPlaceholderScreen
 import com.example.parent.ui.screens.InfoPlaceholderType
+import com.example.parent.ui.screens.LinkChildConfirmationDialog
 import com.example.parent.ui.screens.NoticeDiaryDetailScreen
 import com.example.parent.ui.screens.NoticesAndDiaryScreen
 import com.example.parent.ui.screens.OfflineBlockingDialog
@@ -135,6 +139,8 @@ fun SchoolParentApp(
     val signOutMessage = stringResource(R.string.feedback_sign_out_message)
     val signOutConfirm = stringResource(R.string.sign_out_button)
     val signOutCancel = stringResource(R.string.cancel_label)
+    val removeChildTitle = stringResource(R.string.remove_child_confirm_title)
+    val removeChildConfirmLabel = stringResource(R.string.remove_child_access_button)
 
     LaunchedEffect(showBannerOnCurrentDestination) {
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
@@ -265,6 +271,23 @@ fun SchoolParentApp(
                             onAppLockGraceDelayChange = viewModel::setAppLockGraceDelay,
                             onCrashReportsToggle = viewModel::setCrashReportsEnabled,
                             onDebugTestCrash = viewModel::triggerDebugTestCrash,
+                            onLinkCodeInputChange = viewModel::onLinkCodeInputChange,
+                            onSubmitLinkCode = viewModel::submitLinkChildCode,
+                            onOpenAddChildDialog = viewModel::openAddChildDialog,
+                            onRemoveChildAccess = { summary ->
+                                viewModel.feedbackController.showConfirm(
+                                    title = removeChildTitle,
+                                    message = context.getString(
+                                        R.string.remove_child_confirm_message,
+                                        summary.child.displayName(isHindi),
+                                    ),
+                                    confirmLabel = removeChildConfirmLabel,
+                                    cancelLabel = signOutCancel,
+                                    isDestructive = true,
+                                    onConfirm = { viewModel.removeChildAccess(summary) },
+                                )
+                            },
+                            onDebugDataSourceOverrideChange = viewModel::setDebugDataSourceOverride,
                             onSignOut = {
                                 viewModel.feedbackController.showConfirm(
                                     title = signOutTitle,
@@ -301,11 +324,38 @@ fun SchoolParentApp(
             testTag = "first_load_fullscreen_loading",
         )
 
+        if (uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked && uiState.showAddChildDialog) {
+            AddChildDialog(
+                codeInput = uiState.linkCodeInput,
+                onCodeInputChange = viewModel::onLinkCodeInputChange,
+                onSubmitCode = viewModel::submitLinkChildCode,
+                onDismiss = viewModel::dismissAddChildDialog,
+                isSubmitting = uiState.isLinkingChild,
+                errorMessage = uiState.linkCodeError,
+                cooldownRemainingMinutes = uiState.linkCooldownRemainingMinutes,
+            )
+        }
+
+        val pendingConfirmation = uiState.pendingLinkConfirmation
+        if (uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked && pendingConfirmation != null) {
+            LinkChildConfirmationDialog(
+                prepared = pendingConfirmation,
+                isSubmitting = uiState.isLinkingChild,
+                onConfirm = viewModel::confirmPendingLink,
+                onDismiss = viewModel::dismissPendingLinkConfirmation,
+            )
+        }
+
         // Top banner, centered confirm dialog, centered loading card
         AppFeedbackHost(controller = viewModel.feedbackController)
 
-        // Online-only blocking dialog ALWAYS renders above AppFeedbackHost
-        if (!uiState.isOnline) {
+        // Allow browsing cached records offline once unlocked in MAIN when children are cached;
+        // block everywhere else when offline.
+        val canBrowseCachedOffline =
+            uiState.currentScreen == AppScreen.MAIN &&
+                !uiState.appLock.isLocked &&
+                uiState.children.isNotEmpty()
+        if (!uiState.isOnline && !canBrowseCachedOffline) {
             OfflineBlockingDialog(
                 onRetry = { viewModel.refreshConnectivity() },
             )
@@ -342,6 +392,11 @@ private fun MainPortalShell(
     onAppLockGraceDelayChange: (AppLockGraceDelay) -> Unit,
     onCrashReportsToggle: (Boolean) -> Unit,
     onDebugTestCrash: () -> Unit,
+    onLinkCodeInputChange: (String) -> Unit,
+    onSubmitLinkCode: () -> Unit,
+    onOpenAddChildDialog: () -> Unit,
+    onRemoveChildAccess: (ChildSummary) -> Unit,
+    onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit,
     onSignOut: () -> Unit,
 ) {
     val glass = LocalGlassColors.current
@@ -521,6 +576,12 @@ private fun MainPortalShell(
                                         onCrashReportsToggle = onCrashReportsToggle,
                                         onDebugTestCrash = onDebugTestCrash,
                                         isDemoSession = uiState.isDemoSession,
+                                        isUsingFirestore = uiState.isUsingFirestore,
+                                        onOpenAddChildDialog = onOpenAddChildDialog,
+                                        onRemoveChildAccess = onRemoveChildAccess,
+                                        selfUnlinkSupported = uiState.selfUnlinkSupported,
+                                        debugDataSourceOverride = uiState.debugDataSourceOverride,
+                                        onDebugDataSourceOverrideChange = onDebugDataSourceOverrideChange,
                                         modifier = contentModifier,
                                     )
 
@@ -550,6 +611,13 @@ private fun MainPortalShell(
                                                 isUsingFirestore = uiState.isUsingFirestore,
                                                 requiresAppUpdate = uiState.requiresAppUpdate,
                                                 dataErrorKind = uiState.dataErrorKind,
+                                                isOnline = uiState.isOnline,
+                                                linkCodeInput = uiState.linkCodeInput,
+                                                onLinkCodeInputChange = onLinkCodeInputChange,
+                                                onSubmitLinkCode = onSubmitLinkCode,
+                                                isLinkingChild = uiState.isLinkingChild,
+                                                linkCodeError = uiState.linkCodeError,
+                                                linkCooldownRemainingMinutes = uiState.linkCooldownRemainingMinutes,
                                                 modifier = contentModifier,
                                             )
 

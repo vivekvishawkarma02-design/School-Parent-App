@@ -68,7 +68,7 @@ class FirebaseRemoteAdsConfigGateway(
                 .setMinimumFetchIntervalInSeconds(AdsConfig.MIN_FETCH_INTERVAL_SECONDS)
                 .build()
             remoteConfig.setConfigSettingsAsync(settings).awaitCompletion()
-            remoteConfig.setDefaultsAsync(AdsConfig.defaultMap()).awaitCompletion()
+            remoteConfig.setDefaultsAsync(com.example.parent.data.RemoteConfigDefaults.allDefaults()).awaitCompletion()
             remoteConfig.fetchAndActivate().awaitCompletion()
             readConfig(remoteConfig)
         }.getOrDefault(defaults)

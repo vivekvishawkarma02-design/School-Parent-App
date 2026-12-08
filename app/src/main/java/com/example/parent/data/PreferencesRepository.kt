@@ -5,11 +5,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.parent.BuildConfig
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
+import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,14 +34,24 @@ interface ParentPreferences {
         get() = MutableStateFlow(BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT)
     val lastTabKeyFlow: Flow<String?>
         get() = MutableStateFlow(null)
+    val linkWrongAttemptsFlow: Flow<Int>
+        get() = MutableStateFlow(0)
+    val linkCooldownUntilMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
+    val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride>
+        get() = MutableStateFlow(DebugDataSourceOverride.AUTO)
 
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setSelectedChildId(childId: String)
+    suspend fun clearSelectedChildId() {}
     suspend fun setAppLockEnabled(enabled: Boolean) {}
     suspend fun setAppLockGraceDelay(delay: AppLockGraceDelay) {}
     suspend fun setCrashReportsEnabled(enabled: Boolean) {}
     suspend fun setLastTabKey(tabKey: String) {}
+    suspend fun setLinkWrongAttempts(attempts: Int) {}
+    suspend fun setLinkCooldownUntilMs(untilMs: Long) {}
+    suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {}
 }
 
 class PreferencesRepository(
@@ -54,6 +67,9 @@ class PreferencesRepository(
         val APP_LOCK_GRACE_DELAY = stringPreferencesKey("app_lock_grace_delay")
         val CRASH_REPORTS_ENABLED = booleanPreferencesKey("crash_reports_enabled")
         val LAST_TAB_KEY = stringPreferencesKey("last_tab_key")
+        val LINK_WRONG_ATTEMPTS = intPreferencesKey("link_wrong_attempts")
+        val LINK_COOLDOWN_UNTIL_MS = longPreferencesKey("link_cooldown_until_ms")
+        val DEBUG_DATA_SOURCE_OVERRIDE = stringPreferencesKey("debug_data_source_override")
     }
 
     override val languageFlow: Flow<AppLanguage> = context.parentPrefsDataStore.data.map { prefs ->
@@ -93,6 +109,21 @@ class PreferencesRepository(
         prefs[Keys.LAST_TAB_KEY]
     }
 
+    override val linkWrongAttemptsFlow: Flow<Int> = context.parentPrefsDataStore.data.map { prefs ->
+        prefs[Keys.LINK_WRONG_ATTEMPTS] ?: 0
+    }
+
+    override val linkCooldownUntilMsFlow: Flow<Long> = context.parentPrefsDataStore.data.map { prefs ->
+        prefs[Keys.LINK_COOLDOWN_UNTIL_MS] ?: 0L
+    }
+
+    override val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride> =
+        context.parentPrefsDataStore.data.map { prefs ->
+            val raw = prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE]
+            DebugDataSourceOverride.entries.firstOrNull { it.name == raw }
+                ?: DebugDataSourceOverride.AUTO
+        }
+
     override suspend fun setLanguage(language: AppLanguage) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.code
@@ -108,6 +139,12 @@ class PreferencesRepository(
     override suspend fun setSelectedChildId(childId: String) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.SELECTED_CHILD_ID] = childId
+        }
+    }
+
+    override suspend fun clearSelectedChildId() {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs.remove(Keys.SELECTED_CHILD_ID)
         }
     }
 
@@ -132,6 +169,24 @@ class PreferencesRepository(
     override suspend fun setLastTabKey(tabKey: String) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.LAST_TAB_KEY] = tabKey
+        }
+    }
+
+    override suspend fun setLinkWrongAttempts(attempts: Int) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.LINK_WRONG_ATTEMPTS] = attempts.coerceAtLeast(0)
+        }
+    }
+
+    override suspend fun setLinkCooldownUntilMs(untilMs: Long) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.LINK_COOLDOWN_UNTIL_MS] = untilMs.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE] = override.name
         }
     }
 }

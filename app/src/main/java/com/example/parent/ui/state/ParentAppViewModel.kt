@@ -25,29 +25,36 @@ import com.example.parent.auth.SignInResult
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.DataSourceProvider
 import com.example.parent.data.FakeParentDataSource
+import com.example.parent.data.FeatureFlagsGateway
+import com.example.parent.data.FirebaseFeatureFlagsGateway
+import com.example.parent.data.FirebaseParentLinkCodeClient
 import com.example.parent.data.FirestoreParentDataSource
+import com.example.parent.data.LinkChildOutcome
+import com.example.parent.data.LinkCodeRateLimiter
+import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.ParentChildrenLoadState
 import com.example.parent.data.ParentDataSource
+import com.example.parent.data.ParentLinkCodeClient
+import com.example.parent.data.ParentLinkCoordinator
 import com.example.parent.data.ParentPreferences
+import com.example.parent.data.PrepareLinkOutcome
+import com.example.parent.data.PreparedLinkConfirmation
 import com.example.parent.data.PreferencesRepository
+import com.example.parent.data.SwitchableParentDataSource
+import com.example.parent.data.UnlinkWriteResult
 import com.example.parent.diagnostics.CrashCustomKey
 import com.example.parent.diagnostics.CrashReporter
 import com.example.parent.diagnostics.FirebaseCrashReporter
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
-import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
-import com.example.parent.model.DiaryEntry
-import com.example.parent.model.ExamResult
-import com.example.parent.model.FeesSummary
-import com.example.parent.model.NoticeItem
 import com.example.parent.model.ThemeMode
 import com.example.parent.network.AndroidConnectivityMonitor
 import com.example.parent.network.ConnectivityMonitor
 import com.example.parent.security.AndroidBiometricAuthenticator
 import com.example.parent.security.AppLockStateMachine
-import com.example.parent.security.AppLockUiState
 import com.example.parent.security.BiometricAuthResult
 import com.example.parent.security.BiometricAvailability
 import com.example.parent.security.BiometricAuthenticator
@@ -62,89 +69,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import java.util.Locale
-
-enum class AppScreen {
-    SPLASH,
-    SIGN_IN,
-    MAIN,
-}
-
-enum class MainTab {
-    HOME,
-    ATTENDANCE,
-    FEES,
-    RESULTS,
-    NOTICES,
-}
-
-enum class SignInMessageType {
-    NOT_CONFIGURED,
-    NO_INTERNET,
-    CANCELLED,
-    NO_ACCOUNT,
-    CONFIG_OR_SHA1,
-    UNKNOWN,
-}
-
-sealed interface ScreenDataState<out T> {
-    data object Loading : ScreenDataState<Nothing>
-    data object Empty : ScreenDataState<Nothing>
-    data class Content<T>(val data: T) : ScreenDataState<T>
-    data object Error : ScreenDataState<Nothing>
-}
-
-data class ParentUiState(
-    val currentScreen: AppScreen = AppScreen.SPLASH,
-    val currentTab: MainTab = MainTab.HOME,
-    val isOnline: Boolean = true,
-    val language: AppLanguage = AppLanguage.HINDI,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val isFirebaseConfigured: Boolean = false,
-    val isSigningIn: Boolean = false,
-    val signInMessage: SignInMessageType? = null,
-    val currentUser: AuthUser? = null,
-    val children: List<ChildSummary> = emptyList(),
-    val selectedChildIndex: Int = 0,
-    val availableAttendanceMonths: List<String> = AVAILABLE_MONTHS,
-    val selectedAttendanceMonth: String = AVAILABLE_MONTHS.last(),
-    val attendanceByMonth: AttendanceSummary? = null,
-    val fees: FeesSummary? = null,
-    val results: List<ExamResult> = emptyList(),
-    val notices: List<NoticeItem> = emptyList(),
-    val diaryEntries: List<DiaryEntry> = emptyList(),
-    val childrenState: ScreenDataState<List<ChildSummary>> = ScreenDataState.Loading,
-    val attendanceState: ScreenDataState<AttendanceSummary> = ScreenDataState.Loading,
-    val feesState: ScreenDataState<FeesSummary> = ScreenDataState.Loading,
-    val resultsState: ScreenDataState<List<ExamResult>> = ScreenDataState.Loading,
-    val noticesState: ScreenDataState<List<NoticeItem>> = ScreenDataState.Loading,
-    val diaryState: ScreenDataState<List<DiaryEntry>> = ScreenDataState.Loading,
-    val dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
-    val requiresAppUpdate: Boolean = false,
-    val isUsingFirestore: Boolean = false,
-    val isRefreshing: Boolean = false,
-    val isFirstLoadPending: Boolean = false,
-    val isDebugBuild: Boolean = false,
-    val demoDataMode: DemoDataMode = DemoDataMode.NORMAL,
-    val adsEnabled: Boolean = true,
-    val bannerAdsEnabled: Boolean = true,
-    val canRequestAds: Boolean = true,
-    val isPrivacyOptionsRequired: Boolean = false,
-    val debugConsentGeography: DebugConsentGeography = DebugConsentGeography.DISABLED,
-    val bannerRefreshTick: Int = 0,
-    val appLock: AppLockUiState = AppLockUiState(),
-    val appLockEnrollmentHelpVisible: Boolean = false,
-    val crashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
-) {
-    val selectedChild: ChildSummary?
-        get() = children.getOrNull(selectedChildIndex)
-
-    val isDemoSession: Boolean
-        get() = !isUsingFirestore || currentUser?.isDemoMode == true
-
-    companion object {
-        val AVAILABLE_MONTHS = listOf("2026-10", "2026-11", "2026-12")
-    }
-}
 
 class ParentAppViewModel(
     application: Application,
@@ -162,6 +86,9 @@ class ParentAppViewModel(
     private val biometricAuthenticator: BiometricAuthenticator? = null,
     private val appLockStateMachine: AppLockStateMachine = AppLockStateMachine(),
     private val crashReporter: CrashReporter? = null,
+    private val featureFlagsGateway: FeatureFlagsGateway? = null,
+    private val linkCodeClient: ParentLinkCodeClient? = null,
+    private val nowProvider: () -> Long = System::currentTimeMillis,
 ) : AndroidViewModel(application) {
 
     constructor(
@@ -169,7 +96,10 @@ class ParentAppViewModel(
         savedStateHandle: SavedStateHandle,
     ) : this(
         application = application,
-        dataSource = DataSourceProvider.create(),
+        dataSource = DataSourceProvider.createSwitchable(
+            context = application,
+            crashReporter = FirebaseCrashReporter(BuildConfig.DEBUG),
+        ),
         authGateway = AuthManager(application),
         connectivityMonitor = AndroidConnectivityMonitor(application),
         preferences = PreferencesRepository(application),
@@ -186,6 +116,8 @@ class ParentAppViewModel(
         biometricAuthenticator = AndroidBiometricAuthenticator(application),
         appLockStateMachine = AppLockStateMachine(),
         crashReporter = FirebaseCrashReporter(BuildConfig.DEBUG),
+        featureFlagsGateway = FirebaseFeatureFlagsGateway(application),
+        linkCodeClient = FirebaseParentLinkCodeClient(context = application),
     )
 
     constructor(application: Application) : this(
@@ -212,10 +144,26 @@ class ParentAppViewModel(
     val feedbackController: FeedbackController = FeedbackController(scope = viewModelScope)
 
     private val signInMutex = Mutex()
+    private val linkMutex = Mutex()
     private var isBannerRouteVisible = false
     private var isAppInForeground = true
     private var persistedChildId: String? = savedStateHandle.get<String>(KEY_SELECTED_CHILD_ID)
+    private var activeSessionUid: String? = null
+    private var remoteUseFirestoreFlag: Boolean = BuildConfig.USE_FIRESTORE_DATA_SOURCE
+    private var debugOverride: DebugDataSourceOverride = DebugDataSourceOverride.AUTO
     private var observationJob: Job? = null
+
+    private val linkCoordinator: ParentLinkCoordinator? by lazy {
+        linkCodeClient?.let { client ->
+            ParentLinkCoordinator(
+                client = client,
+                readMeter = (dataSource as? FirestoreParentDataSource)?.readMeter
+                    ?: (dataSource as? SwitchableParentDataSource)?.firestoreDataSource?.readMeter,
+                crashReporter = crashReporter,
+                nowProvider = nowProvider,
+            )
+        }
+    }
 
     init {
         connectivityMonitor.start()
@@ -269,6 +217,15 @@ class ParentAppViewModel(
         }
 
         viewModelScope.launch {
+            featureFlagsGateway?.let { flags ->
+                remoteUseFirestoreFlag = runCatching { flags.fetchUseFirestoreDataSource() }
+                    .onFailure { err -> crashReporter?.recordNonFatal(err, "remote_feature_flags") }
+                    .getOrDefault(BuildConfig.USE_FIRESTORE_DATA_SOURCE)
+                reconcileDataSource()
+            }
+        }
+
+        viewModelScope.launch {
             connectivityMonitor.isOnline.collect { online ->
                 _uiState.update { it.copy(isOnline = online) }
             }
@@ -304,6 +261,33 @@ class ParentAppViewModel(
                     if (!savedId.isNullOrBlank()) {
                         persistedChildId = savedId
                         savedStateHandle[KEY_SELECTED_CHILD_ID] = savedId
+                    }
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.debugDataSourceOverrideFlow.collect { override ->
+                    if (isDebugBuild) {
+                        debugOverride = override
+                        reconcileDataSource()
+                    }
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.linkWrongAttemptsFlow.collect { attempts ->
+                    _uiState.update { it.copy(linkWrongAttempts = attempts) }
+                }
+            }
+
+            viewModelScope.launch {
+                prefs.linkCooldownUntilMsFlow.collect { cooldownUntil ->
+                    val remaining = LinkCodeRateLimiter.remainingMinutesCeil(nowProvider(), cooldownUntil)
+                    _uiState.update {
+                        it.copy(
+                            linkCooldownUntilMs = cooldownUntil,
+                            linkCooldownRemainingMinutes = remaining,
+                        )
                     }
                 }
             }
@@ -393,6 +377,7 @@ class ParentAppViewModel(
             val lockAfterReady = appLockStateMachine.state.value
 
             if (existingUser != null) {
+                activeSessionUid = existingUser.uid
                 _uiState.update {
                     it.copy(
                         currentUser = existingUser,
@@ -402,9 +387,11 @@ class ParentAppViewModel(
                         appLock = lockAfterReady,
                     )
                 }
+                reconcileDataSource()
                 if (!lockAfterReady.isLocked) {
                     startObservingChildren(existingUser.uid)
                 } else {
+                    dataSource.setSelectedChildPath(null)
                     dataSource.setDataScreenActive(false)
                 }
             } else {
@@ -436,7 +423,16 @@ class ParentAppViewModel(
         val lockState = appLockStateMachine.state.value
         _uiState.update { it.copy(appLock = lockState) }
         val isDataScreenVisible = state.currentScreen == AppScreen.MAIN && !lockState.isLocked
-        dataSource.setDataScreenActive(inForeground && isDataScreenVisible)
+        if (!inForeground || lockState.isLocked) {
+            if (lockState.isLocked) {
+                dataSource.setSelectedChildPath(null)
+            }
+            dataSource.setDataScreenActive(false)
+        } else {
+            val activePath = _uiState.value.selectedChild?.child?.documentPath?.takeIf { it.isNotBlank() }
+            dataSource.setSelectedChildPath(activePath)
+            dataSource.setDataScreenActive(isDataScreenVisible)
+        }
     }
 
     fun refreshConnectivity(): Boolean {
@@ -461,6 +457,13 @@ class ParentAppViewModel(
                 _uiState.update { it.copy(isSigningIn = true, signInMessage = null) }
                 when (val result = authGateway.signInWithGoogle(activityContext)) {
                     is SignInResult.Success -> {
+                        if (activeSessionUid != null && activeSessionUid != result.user.uid) {
+                            persistedChildId = null
+                            savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+                            preferences?.clearSelectedChildId()
+                            dataSource.clearSession()
+                        }
+                        activeSessionUid = result.user.uid
                         appLockStateMachine.onSessionReady(
                             isAuthenticatedSession = true,
                             justCompletedInteractiveSignIn = true,
@@ -476,8 +479,11 @@ class ParentAppViewModel(
                                 signInMessage = null,
                                 isFirstLoadPending = it.demoDataMode == DemoDataMode.NORMAL,
                                 appLock = appLockStateMachine.state.value,
+                                pendingLinkConfirmation = null,
+                                selfUnlinkSupported = true,
                             )
                         }
+                        reconcileDataSource()
                         startObservingChildren(result.user.uid)
                     }
                     SignInResult.NotConfigured -> {
@@ -549,6 +555,12 @@ class ParentAppViewModel(
             email = "demo.parent@example.com",
             isDemoMode = true,
         )
+        if (activeSessionUid != null && activeSessionUid != demoUser.uid) {
+            persistedChildId = null
+            savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+            dataSource.clearSession()
+        }
+        activeSessionUid = demoUser.uid
         appLockStateMachine.onSessionReady(
             isAuthenticatedSession = true,
             justCompletedInteractiveSignIn = true,
@@ -562,19 +574,26 @@ class ParentAppViewModel(
                 appLock = appLockStateMachine.state.value,
             )
         }
+        reconcileDataSource()
         startObservingChildren(demoUser.uid)
     }
 
     fun signOut() {
         observationJob?.cancel()
         observationJob = null
+        activeSessionUid = null
+        persistedChildId = null
+        dataSource.setSelectedChildPath(null)
         dataSource.setDataScreenActive(false)
+        dataSource.clearSession()
         appLockStateMachine.onSignedOut()
         savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
         savedStateHandle.remove<String>(KEY_LAST_TAB)
         viewModelScope.launch {
+            preferences?.clearSelectedChildId()
             authGateway.signOut()
-            (dataSource as? FakeParentDataSource)?.debugDataMode = DemoDataMode.NORMAL
+            ((dataSource as? SwitchableParentDataSource)?.fakeDataSource ?: (dataSource as? FakeParentDataSource))
+                ?.debugDataMode = DemoDataMode.NORMAL
             _uiState.update {
                 it.copy(
                     currentUser = null,
@@ -598,9 +617,16 @@ class ParentAppViewModel(
                     diaryState = ScreenDataState.Loading,
                     dataErrorKind = DataErrorKind.GENERIC,
                     requiresAppUpdate = false,
+                    isFromCache = false,
                     isRefreshing = false,
                     isFirstLoadPending = false,
                     demoDataMode = DemoDataMode.NORMAL,
+                    showAddChildDialog = false,
+                    linkCodeInput = "",
+                    isLinkingChild = false,
+                    linkCodeError = null,
+                    pendingLinkConfirmation = null,
+                    selfUnlinkSupported = true,
                     appLock = appLockStateMachine.state.value,
                     appLockEnrollmentHelpVisible = false,
                     signInMessage = if (!it.isFirebaseConfigured) {
@@ -610,6 +636,7 @@ class ParentAppViewModel(
                     },
                 )
             }
+            reconcileDataSource()
         }
     }
 
@@ -670,7 +697,7 @@ class ParentAppViewModel(
             _uiState.update {
                 it.copy(
                     attendanceByMonth = cachedMonth,
-                    attendanceState = if (cachedMonth.days.isEmpty()) {
+                    attendanceState = if (cachedMonth.days.isEmpty() && !cachedMonth.has30DaySummary) {
                         ScreenDataState.Empty
                     } else {
                         ScreenDataState.Content(cachedMonth)
@@ -701,14 +728,30 @@ class ParentAppViewModel(
     fun setDemoDataMode(mode: DemoDataMode) {
         if (!isDebugBuild) return
         _uiState.update { it.copy(demoDataMode = mode) }
-        (dataSource as? FakeParentDataSource)?.debugDataMode = mode
+        ((dataSource as? SwitchableParentDataSource)?.fakeDataSource ?: (dataSource as? FakeParentDataSource))
+            ?.debugDataMode = mode
         if (mode == DemoDataMode.LOADING) {
             setAllSectionsLoading()
         }
     }
 
+    fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {
+        if (!isDebugBuild) return
+        debugOverride = override
+        _uiState.update { it.copy(debugDataSourceOverride = override) }
+        viewModelScope.launch {
+            preferences?.setDebugDataSourceOverride(override)
+        }
+        reconcileDataSource()
+    }
+
     fun refreshData() {
         val uid = _uiState.value.currentUser?.uid ?: return
+        if (!_uiState.value.isOnline) {
+            _uiState.update { it.copy(isRefreshing = false) }
+            feedbackController.showError(localizedString(R.string.link_child_error_offline))
+            return
+        }
         if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
             setAllSectionsLoading()
             _uiState.update { it.copy(isRefreshing = false) }
@@ -716,16 +759,16 @@ class ParentAppViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
-            try {
+            val refreshedOk = try {
                 feedbackController.withLoading(
                     message = localizedString(R.string.loading_refreshing_data),
                 ) {
-                    dataSource.retry(uid)
+                    dataSource.refreshNow(uid)
                 }
             } finally {
                 _uiState.update { it.copy(isRefreshing = false) }
             }
-            if (_uiState.value.demoDataMode == DemoDataMode.ERROR || _uiState.value.childrenState is ScreenDataState.Error) {
+            if (!refreshedOk || _uiState.value.demoDataMode == DemoDataMode.ERROR || _uiState.value.childrenState is ScreenDataState.Error) {
                 feedbackController.showError(localizedString(R.string.feedback_generic_error))
             } else {
                 feedbackController.showSuccess(localizedString(R.string.feedback_refreshed))
@@ -741,6 +784,221 @@ class ParentAppViewModel(
         }
         setAllSectionsLoading()
         dataSource.retry(uid)
+    }
+
+    fun openAddChildDialog() {
+        val cooldownMinutes = LinkCodeRateLimiter.remainingMinutesCeil(
+            nowMs = nowProvider(),
+            cooldownUntilMs = _uiState.value.linkCooldownUntilMs,
+        )
+        _uiState.update {
+            it.copy(
+                showAddChildDialog = true,
+                linkCodeError = null,
+                linkCooldownRemainingMinutes = cooldownMinutes,
+            )
+        }
+    }
+
+    fun dismissAddChildDialog() {
+        _uiState.update {
+            it.copy(
+                showAddChildDialog = false,
+                linkCodeError = null,
+                linkCodeInput = "",
+                pendingLinkConfirmation = null,
+            )
+        }
+    }
+
+    fun onLinkCodeInputChange(raw: String) {
+        val normalized = LinkCodeValidator.normalizeInput(raw)
+        val cooldownMinutes = LinkCodeRateLimiter.remainingMinutesCeil(
+            nowMs = nowProvider(),
+            cooldownUntilMs = _uiState.value.linkCooldownUntilMs,
+        )
+        _uiState.update {
+            it.copy(
+                linkCodeInput = normalized,
+                linkCodeError = null,
+                pendingLinkConfirmation = null,
+                linkCooldownRemainingMinutes = cooldownMinutes,
+            )
+        }
+    }
+
+    fun submitLinkChildCode() {
+        val coordinator = linkCoordinator
+        val uid = _uiState.value.currentUser?.uid.orEmpty()
+        if (coordinator == null || uid.isBlank()) {
+            _uiState.update { it.copy(linkCodeError = localizedString(R.string.link_child_error_permission)) }
+            return
+        }
+        if (_uiState.value.isLinkingChild || !linkMutex.tryLock()) return
+
+        viewModelScope.launch {
+            try {
+                _uiState.update {
+                    it.copy(
+                        isLinkingChild = true,
+                        linkCodeError = null,
+                        pendingLinkConfirmation = null,
+                    )
+                }
+                val alreadyLinkedKeys = _uiState.value.children.map { it.child.id }.toSet()
+                val outcome = coordinator.prepareLinkConfirmation(
+                    rawToken = _uiState.value.linkCodeInput,
+                    guardianUid = uid,
+                    isOnline = _uiState.value.isOnline,
+                    alreadyLinkedChildKeys = alreadyLinkedKeys,
+                    currentAttempts = _uiState.value.linkWrongAttempts,
+                    cooldownUntilMs = _uiState.value.linkCooldownUntilMs,
+                    onRateLimitStateChanged = { nextAttempts, nextCooldown ->
+                        preferences?.setLinkWrongAttempts(nextAttempts)
+                        preferences?.setLinkCooldownUntilMs(nextCooldown)
+                        val remaining = LinkCodeRateLimiter.remainingMinutesCeil(nowProvider(), nextCooldown)
+                        _uiState.update {
+                            it.copy(
+                                linkWrongAttempts = nextAttempts,
+                                linkCooldownUntilMs = nextCooldown,
+                                linkCooldownRemainingMinutes = remaining,
+                            )
+                        }
+                    },
+                )
+                when (outcome) {
+                    is PrepareLinkOutcome.ReadyToConfirm -> {
+                        _uiState.update {
+                            it.copy(
+                                isLinkingChild = false,
+                                linkCodeError = null,
+                                pendingLinkConfirmation = outcome.prepared,
+                            )
+                        }
+                    }
+                    is PrepareLinkOutcome.RateLimited -> {
+                        _uiState.update { it.copy(linkCooldownRemainingMinutes = outcome.remainingMinutes) }
+                        setLinkError(localizedFormattedString(R.string.link_child_error_rate_limited, outcome.remainingMinutes))
+                    }
+                    else -> setLinkError(localizedString(prepareOutcomeErrorRes(outcome)))
+                }
+            } finally {
+                if (linkMutex.isLocked) {
+                    linkMutex.unlock()
+                }
+            }
+        }
+    }
+
+    fun confirmPendingLink() {
+        val prepared: PreparedLinkConfirmation = _uiState.value.pendingLinkConfirmation ?: return
+        val coordinator = linkCoordinator ?: return
+        val uid = _uiState.value.currentUser?.uid.orEmpty()
+        if (uid.isBlank() || _uiState.value.isLinkingChild || !linkMutex.tryLock()) return
+
+        viewModelScope.launch {
+            try {
+                _uiState.update {
+                    it.copy(
+                        isLinkingChild = true,
+                        linkCodeError = null,
+                        pendingLinkConfirmation = null,
+                    )
+                }
+                val outcome = coordinator.confirmAndRedeemLink(
+                    prepared = prepared,
+                    guardianUid = uid,
+                    isOnline = _uiState.value.isOnline,
+                    onResetRateLimit = {
+                        preferences?.setLinkWrongAttempts(0)
+                        preferences?.setLinkCooldownUntilMs(0L)
+                    },
+                )
+                when (outcome) {
+                    is LinkChildOutcome.Success -> {
+                        val linkedId = outcome.linkedSummary?.child?.id ?: prepared.childKey
+                        persistedChildId = linkedId
+                        savedStateHandle[KEY_SELECTED_CHILD_ID] = linkedId
+                        preferences?.setSelectedChildId(linkedId)
+                        _uiState.update {
+                            it.copy(
+                                isLinkingChild = false,
+                                showAddChildDialog = false,
+                                linkCodeInput = "",
+                                linkCodeError = null,
+                                pendingLinkConfirmation = null,
+                                linkWrongAttempts = 0,
+                                linkCooldownUntilMs = 0L,
+                                linkCooldownRemainingMinutes = 0,
+                            )
+                        }
+                        dataSource.refreshNow(uid)
+                        selectTab(MainTab.HOME)
+                        feedbackController.showSuccess(localizedString(R.string.link_child_success_banner))
+                    }
+                    LinkChildOutcome.TooManyGuardians,
+                    LinkChildOutcome.Offline,
+                    LinkChildOutcome.PermissionDenied,
+                    LinkChildOutcome.GenericError,
+                    -> setLinkError(localizedString(redeemOutcomeErrorRes(outcome)))
+                }
+            } finally {
+                if (linkMutex.isLocked) {
+                    linkMutex.unlock()
+                }
+            }
+        }
+    }
+
+    fun dismissPendingLinkConfirmation() {
+        _uiState.update { it.copy(pendingLinkConfirmation = null) }
+    }
+
+    private fun setLinkError(message: String) {
+        _uiState.update {
+            it.copy(
+                isLinkingChild = false,
+                pendingLinkConfirmation = null,
+                linkCodeError = message,
+            )
+        }
+    }
+
+    fun removeChildAccess(summary: ChildSummary) {
+        val coordinator = linkCoordinator ?: return
+        val uid = _uiState.value.currentUser?.uid ?: return
+        viewModelScope.launch {
+            val result = feedbackController.withLoading(
+                message = localizedString(R.string.loading_refreshing_data),
+            ) {
+                coordinator.removeMyAccess(
+                    documentPath = summary.child.documentPath,
+                    guardianUid = uid,
+                    isOnline = _uiState.value.isOnline,
+                )
+            }
+            when (result) {
+                UnlinkWriteResult.Success -> {
+                    if (persistedChildId == summary.child.id) {
+                        persistedChildId = null
+                        savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+                        preferences?.clearSelectedChildId()
+                    }
+                    dataSource.refreshNow(uid)
+                    feedbackController.showSuccess(localizedString(R.string.remove_child_success_banner))
+                }
+                UnlinkWriteResult.PermissionDenied -> {
+                    _uiState.update { it.copy(selfUnlinkSupported = false) }
+                    feedbackController.showError(localizedString(R.string.remove_child_denied_banner))
+                }
+                UnlinkWriteResult.Offline -> {
+                    feedbackController.showError(localizedString(R.string.link_child_error_offline))
+                }
+                UnlinkWriteResult.Error -> {
+                    feedbackController.showError(localizedString(R.string.feedback_generic_error))
+                }
+            }
+        }
     }
 
     fun requestAdConsentOnLaunch(activity: Activity) {
@@ -890,6 +1148,8 @@ class ParentAppViewModel(
             _uiState.update { it.copy(appLock = nextLock) }
             if (result == BiometricAuthResult.Success) {
                 val uid = _uiState.value.currentUser?.uid
+                val activePath = _uiState.value.selectedChild?.child?.documentPath?.takeIf { it.isNotBlank() }
+                dataSource.setSelectedChildPath(activePath)
                 if (uid != null && observationJob == null) {
                     startObservingChildren(uid)
                 }
@@ -940,6 +1200,46 @@ class ParentAppViewModel(
         }
     }
 
+    private fun reconcileDataSource() {
+        val user = _uiState.value.currentUser
+        val isDemoUser = user?.isDemoMode == true
+        val targetUseFirestore = if (isDemoUser) {
+            false
+        } else {
+            when (dataSource) {
+                is SwitchableParentDataSource -> {
+                    val base = BuildConfig.USE_FIRESTORE_DATA_SOURCE || remoteUseFirestoreFlag
+                    if (isDebugBuild) {
+                        when (debugOverride) {
+                            DebugDataSourceOverride.AUTO -> base
+                            DebugDataSourceOverride.FAKE -> false
+                            DebugDataSourceOverride.FIRESTORE -> true
+                        }
+                    } else {
+                        base
+                    }
+                }
+                else -> dataSource.isFirestoreBacked
+            }
+        }
+        (dataSource as? SwitchableParentDataSource)?.setUseFirestore(targetUseFirestore)
+        _uiState.update {
+            it.copy(
+                isUsingFirestore = targetUseFirestore,
+                debugDataSourceOverride = debugOverride,
+            )
+        }
+        crashReporter?.setCustomKey(
+            CrashCustomKey.DATA_SOURCE_TYPE,
+            if (targetUseFirestore) "FIRESTORE" else "FAKE",
+        )
+        if (user != null && _uiState.value.currentScreen == AppScreen.MAIN && !_uiState.value.appLock.isLocked) {
+            val activePath = _uiState.value.selectedChild?.child?.documentPath?.takeIf { it.isNotBlank() }
+            dataSource.setSelectedChildPath(activePath)
+            dataSource.setDataScreenActive(isAppInForeground)
+        }
+    }
+
     private fun startObservingChildren(uid: String) {
         observationJob?.cancel()
         dataSource.setDataScreenActive(isAppInForeground)
@@ -959,6 +1259,7 @@ class ParentAppViewModel(
                 _uiState.update {
                     it.copy(
                         requiresAppUpdate = false,
+                        isFromCache = false,
                         dataErrorKind = DataErrorKind.GENERIC,
                     )
                 }
@@ -966,67 +1267,21 @@ class ParentAppViewModel(
             }
 
             is ParentChildrenLoadState.Error -> {
-                _uiState.update {
-                    it.copy(
-                        children = emptyList(),
-                        requiresAppUpdate = false,
-                        isFirstLoadPending = false,
-                        dataErrorKind = loadState.kind,
-                        childrenState = ScreenDataState.Error,
-                        attendanceByMonth = null,
-                        attendanceState = ScreenDataState.Error,
-                        fees = null,
-                        feesState = ScreenDataState.Error,
-                        results = emptyList(),
-                        resultsState = ScreenDataState.Error,
-                        notices = emptyList(),
-                        noticesState = ScreenDataState.Error,
-                        diaryEntries = emptyList(),
-                        diaryState = ScreenDataState.Error,
-                    )
-                }
+                dataSource.setSelectedChildPath(null)
+                _uiState.update { it.withChildrenErrorState(loadState.kind) }
             }
 
             is ParentChildrenLoadState.Success -> {
                 if (loadState.requiresAppUpdate) {
-                    _uiState.update {
-                        it.copy(
-                            children = emptyList(),
-                            requiresAppUpdate = true,
-                            isFirstLoadPending = false,
-                            dataErrorKind = DataErrorKind.GENERIC,
-                            attendanceByMonth = null,
-                            fees = null,
-                            results = emptyList(),
-                            notices = emptyList(),
-                            diaryEntries = emptyList(),
-                        )
-                    }
+                    dataSource.setSelectedChildPath(null)
+                    _uiState.update { it.withRequiresUpdateState(loadState.isFromCache) }
                     return
                 }
 
                 val list = loadState.children
                 if (list.isEmpty()) {
-                    _uiState.update {
-                        it.copy(
-                            children = emptyList(),
-                            selectedChildIndex = 0,
-                            requiresAppUpdate = false,
-                            isFirstLoadPending = false,
-                            dataErrorKind = DataErrorKind.GENERIC,
-                            childrenState = ScreenDataState.Empty,
-                            attendanceByMonth = null,
-                            attendanceState = ScreenDataState.Empty,
-                            fees = null,
-                            feesState = ScreenDataState.Empty,
-                            results = emptyList(),
-                            resultsState = ScreenDataState.Empty,
-                            notices = emptyList(),
-                            noticesState = ScreenDataState.Empty,
-                            diaryEntries = emptyList(),
-                            diaryState = ScreenDataState.Empty,
-                        )
-                    }
+                    dataSource.setSelectedChildPath(null)
+                    _uiState.update { it.withEmptyChildrenState(loadState.isFromCache) }
                     return
                 }
 
@@ -1047,6 +1302,7 @@ class ParentAppViewModel(
                     selectedIndex = selectedIdx,
                     availableMonths = months,
                     monthKey = targetMonth,
+                    isFromCache = loadState.isFromCache,
                 )
             }
         }
@@ -1057,54 +1313,17 @@ class ParentAppViewModel(
         selectedIndex: Int,
         availableMonths: List<String>,
         monthKey: String,
+        isFromCache: Boolean = _uiState.value.isFromCache,
     ) {
         val chosen = children[selectedIndex]
-        val attendance = chosen.monthlyAttendance[monthKey] ?: chosen.attendanceSummary
-        val fees = chosen.feesSummary
-        val results = chosen.results
-        val notices = chosen.latestNotices
-        val diary = chosen.diaryEntries
-
+        dataSource.setSelectedChildPath(chosen.child.documentPath.takeIf { it.isNotBlank() })
         _uiState.update {
-            it.copy(
+            it.withAppliedChildSelection(
                 children = children,
-                selectedChildIndex = selectedIndex,
-                availableAttendanceMonths = availableMonths,
-                selectedAttendanceMonth = monthKey,
-                requiresAppUpdate = false,
-                isFirstLoadPending = false,
-                dataErrorKind = DataErrorKind.GENERIC,
-                childrenState = ScreenDataState.Content(children),
-                attendanceByMonth = attendance,
-                attendanceState = if (attendance.days.isEmpty()) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(attendance)
-                },
-                fees = fees,
-                feesState = if (fees.receipts.isEmpty() && fees.pendingAmountInr == 0 && fees.paidTotalInr == 0 && fees.dueItems.isEmpty()) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(fees)
-                },
-                results = results,
-                resultsState = if (results.isEmpty()) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(results)
-                },
-                notices = notices,
-                noticesState = if (notices.isEmpty()) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(notices)
-                },
-                diaryEntries = diary,
-                diaryState = if (diary.isEmpty()) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(diary)
-                },
+                selectedIndex = selectedIndex,
+                availableMonths = availableMonths,
+                monthKey = monthKey,
+                isFromCache = isFromCache,
             )
         }
     }
@@ -1121,7 +1340,11 @@ class ParentAppViewModel(
         }
         val state = result.fold(
             onSuccess = { summary ->
-                if (summary.days.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(summary)
+                if (summary.days.isEmpty() && !summary.has30DaySummary) {
+                    ScreenDataState.Empty
+                } else {
+                    ScreenDataState.Content(summary)
+                }
             },
             onFailure = { ScreenDataState.Error },
         )
@@ -1134,16 +1357,7 @@ class ParentAppViewModel(
     }
 
     private fun setAllSectionsLoading() {
-        _uiState.update {
-            it.copy(
-                childrenState = ScreenDataState.Loading,
-                attendanceState = ScreenDataState.Loading,
-                feesState = ScreenDataState.Loading,
-                resultsState = ScreenDataState.Loading,
-                noticesState = ScreenDataState.Loading,
-                diaryState = ScreenDataState.Loading,
-            )
-        }
+        _uiState.update { it.withAllSectionsLoading() }
     }
 
     private fun localizedString(@StringRes resId: Int): String {
@@ -1155,6 +1369,15 @@ class ParentAppViewModel(
         return app.createConfigurationContext(config).getString(resId)
     }
 
+    private fun localizedFormattedString(@StringRes resId: Int, vararg args: Any): String {
+        val app = getApplication<Application>()
+        val locale = Locale.forLanguageTag(_uiState.value.language.code)
+        val config = Configuration(app.resources.configuration).apply {
+            setLocale(locale)
+        }
+        return app.createConfigurationContext(config).getString(resId, *args)
+    }
+
     override fun onCleared() {
         super.onCleared()
         observationJob?.cancel()
@@ -1162,6 +1385,7 @@ class ParentAppViewModel(
         connectivityMonitor.stop()
         adsController.stopBannerRefreshLoop()
         (dataSource as? FirestoreParentDataSource)?.close()
+        (dataSource as? SwitchableParentDataSource)?.close()
     }
 
     companion object {

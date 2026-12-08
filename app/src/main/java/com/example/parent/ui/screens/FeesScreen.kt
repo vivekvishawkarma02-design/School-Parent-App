@@ -79,8 +79,7 @@ fun FeesScreen(
     modifier: Modifier = Modifier,
     feesState: ScreenDataState<FeesSummary> = when {
         feesSummary == null -> ScreenDataState.Empty
-        feesSummary.receipts.isEmpty() && feesSummary.pendingAmountInr == 0 && feesSummary.paidTotalInr == 0 ->
-            ScreenDataState.Empty
+        !feesSummary.hasAnyFeeData -> ScreenDataState.Empty
         else -> ScreenDataState.Content(feesSummary)
     },
     isRefreshing: Boolean = false,
@@ -310,6 +309,60 @@ fun FeesScreen(
                                     modifier = Modifier.semantics { heading() },
                                 )
 
+                                if (data.receipts.isEmpty() && data.lastReceiptNo.isNotBlank()) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_last_receipt_card"),
+                                        cornerRadius = 20.dp,
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.fees_last_receipt_title),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.fees_last_receipt_number_format,
+                                                        data.lastReceiptNo,
+                                                    ),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else if (data.receipts.isEmpty()) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_no_receipts_card"),
+                                        cornerRadius = 20.dp,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.fees_no_receipts_hint),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+
                                 data.receipts.forEachIndexed { index, receipt ->
                                     StaggeredGlassEntrance(index = index) {
                                         LiquidGlassCard(
@@ -492,27 +545,30 @@ private fun PendingFeesCard(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "₹${summary.pendingAmountInr}",
+            text = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectiveDuePaise),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = if (summary.pendingAmountInr > 0) {
+            color = if (summary.effectiveDuePaise > 0L) {
                 MaterialTheme.colorScheme.tertiary
             } else {
                 presentColor
             },
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(
-                R.string.due_by_format,
-                ParentDisplayFormatters.formatDate(
-                    raw = summary.dueDateLabel,
-                    isHindi = isHindi,
-                ),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        val formattedDue = ParentDisplayFormatters.formatDate(
+            raw = summary.dueDateLabel,
+            isHindi = isHindi,
         )
+        if (formattedDue.isNotBlank() && formattedDue != "—") {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(
+                    R.string.due_by_format,
+                    formattedDue,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -534,7 +590,7 @@ private fun PaidFeesCard(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "₹${summary.paidTotalInr}",
+            text = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectivePaidPaise),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = presentColor,

@@ -211,9 +211,10 @@
     <string name="permission_denied_body">आपका अकाउंट इस बच्चे से जुड़ा नहीं है। कृपया स्कूल से संपर्क करें।\n\nYour account is not linked to this child.</string>
     <string name="child_left_banner_title">यह बच्चा अब इस स्कूल में नहीं है</string>
     <string name="child_left_date_format">छोड़ने की तिथि: %1$s</string>
+    <string name="child_left_view_only_until_format">छात्र ने स्कूल छोड़ दिया है — %1$s तक केवल देखने के लिए उपलब्ध</string>
     <string name="link_child_title">बच्चा जोड़ें</string>
-    <string name="link_child_instruction">अपने बच्चे के स्कूल से जुड़ने का कोड/लिंक माँगें</string>
-    <string name="link_child_code_hint">जुड़ने का कोड लिखें</string>
+    <string name="link_child_instruction">अपने बच्चे के स्कूल से मिला कोड (जैसे org123~AB23CD45) दर्ज या पेस्ट करें</string>
+    <string name="link_child_code_hint">स्कूल लिंक कोड (orgId~ABCD2345)</string>
     <string name="link_child_button_coming_soon">जल्द उपलब्ध</string>
     <string name="fees_due_items_title">बकाया शुल्क मदें</string>
     <string name="fees_for_months_format">अवधि: %1$s</string>
@@ -274,4 +275,59 @@
     <string name="loading_refreshing_data">जानकारी अपडेट हो रही है…</string>
     <string name="loading_progress_count">%1$d / %2$d</string>
     <string name="school_fallback_name">स्कूल</string>
+
+    <!-- Live Data, Link Code, Self-Unlink & Cached States -->
+    <string name="link_child_submit_button">बच्चा जोड़ें</string>
+    <string name="link_child_paste_button">कोड पेस्ट करें</string>
+    <string name="link_child_paste_empty">क्लिपबोर्ड में कोई कोड नहीं मिला।</string>
+    <string name="link_child_helper_text">फ़ॉर्मैट: orgId~8 अक्षर (I, L, O, U नहीं होते)</string>
+    <string name="link_child_error_invalid_format">कृपया सही फ़ॉर्मैट में कोड दर्ज करें (जैसे orgId~ABCD2345)।</string>
+    <string name="link_child_error_bare_legacy">कृपया स्कूल से पूरा कोड माँगें (जिसमें ~ शामिल हो)।</string>
+    <string name="link_child_error_ambiguous">कोड में I, L, O या U अक्षर नहीं होते। कृपया कोड दोबारा जांचें।</string>
+    <string name="link_child_error_not_found">कोड मान्य नहीं है या उपलब्ध नहीं है। कृपया स्कूल से जाँच करें।</string>
+    <string name="link_child_error_expired">इस कोड की समय-सीमा समाप्त हो गई है। कृपया स्कूल से नया कोड लें।</string>
+    <string name="link_child_error_revoked">यह कोड स्कूल द्वारा रद्द कर दिया गया है। कृपया नया कोड माँगें।</string>
+    <string name="link_child_error_used">यह कोड पहले ही उपयोग हो चुका है। कृपया स्कूल से नया कोड लें।</string>
+    <string name="link_child_error_already_linked">यह बच्चा आपके खाते से पहले से जुड़ा हुआ है।</string>
+    <string name="link_child_error_child_left">यह छात्र स्कूल रिकॉर्ड में सक्रिय नहीं है। कृपया स्कूल कार्यालय से संपर्क करें।</string>
+    <string name="link_child_error_too_many_guardians">इस बच्चे के लिए अधिकतम अभिभावक सीमा पूरी हो चुकी है। कृपया स्कूल से संपर्क करें।</string>
+    <string name="link_child_error_offline">बच्चा जोड़ने के लिए इंटरनेट कनेक्शन आवश्यक है।</string>
+    <string name="link_child_error_permission">अभी इस खाते से बच्चा नहीं जुड़ सका। कृपया स्कूल से संपर्क करें।</string>
+    <string name="link_child_error_rate_limited">बहुत अधिक गलत प्रयास। कृपया %1$d मिनट बाद पुनः प्रयास करें।</string>
+    <string name="link_child_loading_message">बच्चे से जोड़ा जा रहा है…</string>
+    <string name="link_child_success_banner">बच्चा सफलतापूर्वक जुड़ गया</string>
+    <string name="link_child_confirm_title">बच्चा जोड़ें?</string>
+    <string name="link_child_confirm_message">क्या आप %2$s के छात्र %1$s को अपने खाते से जोड़ना चाहते हैं?</string>
+    <string name="link_child_confirm_cta">हाँ, जोड़ें</string>
+
+    <string name="add_child_button">बच्चा जोड़ें</string>
+    <string name="remove_child_access_button">मेरा एक्सेस हटाएँ</string>
+    <string name="remove_child_confirm_title">बच्चे से एक्सेस हटाएँ?</string>
+    <string name="remove_child_confirm_message">क्या आप अपने खाते से %1$s की जानकारी हटाना चाहते हैं? आप बाद में स्कूल के नए कोड से फिर जुड़ सकते हैं।</string>
+    <string name="remove_child_success_banner">बच्चे का एक्सेस हटाया गया</string>
+    <string name="remove_child_denied_banner">स्कूल नीति के अनुसार एक्सेस केवल स्कूल कार्यालय द्वारा हटाया जा सकता है।</string>
+
+    <string name="last_updated_format">अंतिम अपडेट %1$s</string>
+    <string name="offline_cached_banner_title">ऑफ़लाइन — सहेजी गई जानकारी</string>
+    <string name="offline_cached_banner_subtitle">लाइव अपडेट देखने के लिए इंटरनेट जोड़ें।</string>
+    <string name="home_transport_title">स्कूल ट्रांसपोर्ट</string>
+    <string name="transport_bus_format">बस / रूट: %1$s</string>
+    <string name="transport_stop_format">स्टॉप: %1$s</string>
+    <string name="transport_pickup_time_format">पिकअप समय: %1$s</string>
+    <string name="attendance_30d_summary_label">पिछले 30 दिनों का सारांश</string>
+    <string name="attendance_total_days_format">कुल कार्यदिवस: %1$d</string>
+    <string name="attendance_last_marked_format">अंतिम हाज़िरी: %1$s</string>
+    <string name="fees_last_receipt_title">अंतिम भुगतान रसीद</string>
+    <string name="fees_last_receipt_number_format">अंतिम रसीद क्रमांक: #%1$s</string>
+    <string name="fees_no_receipts_hint">अभी कोई भुगतान रसीद दर्ज नहीं है।</string>
+    <string name="results_status_passed">उत्तीर्ण</string>
+    <string name="results_status_needs_improvement">उत्तीर्ण नहीं</string>
+    <string name="results_no_remarks">कोई टिप्पणी दर्ज नहीं है।</string>
+    <string name="diary_assigned_date_format">तिथि: %1$s</string>
+    <string name="truncated_list_note">केवल हाल की प्रविष्टियाँ दिखाई जा रही हैं।</string>
+
+    <string name="dev_data_source_label">डेटा स्रोत (Debug)</string>
+    <string name="dev_data_source_auto">ऑटो (Remote)</string>
+    <string name="dev_data_source_demo">डेमो</string>
+    <string name="dev_data_source_firestore">लाइव Firestore</string>
 </resources>

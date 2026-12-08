@@ -18,13 +18,14 @@ sealed interface ParentChildrenLoadState {
     data class Success(
         val children: List<ChildSummary>,
         val requiresAppUpdate: Boolean = false,
+        val isFromCache: Boolean = false,
     ) : ParentChildrenLoadState
     data class Error(val kind: DataErrorKind) : ParentChildrenLoadState
 }
 
 /**
  * Abstraction for parent-facing school data.
- * Implementations switch between local demo data and live read-only Firestore without altering UI.
+ * Implementations switch between local demo data and live Firestore without altering UI.
  */
 interface ParentDataSource {
     val isFirestoreBacked: Boolean
@@ -32,6 +33,13 @@ interface ParentDataSource {
     fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState>
     fun setDataScreenActive(active: Boolean)
     fun retry(guardianUid: String)
+    suspend fun refreshNow(guardianUid: String): Boolean {
+        retry(guardianUid)
+        return true
+    }
+
+    fun setSelectedChildPath(documentPath: String?) {}
+    fun clearSession() {}
 
     suspend fun children(): List<ChildSummary>
     suspend fun attendance(childId: String, month: String): AttendanceSummary

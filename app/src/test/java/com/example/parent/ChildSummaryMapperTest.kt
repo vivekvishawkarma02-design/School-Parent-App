@@ -4,8 +4,11 @@ import com.example.parent.data.ChildSummaryMapper
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.NextEventKind
+import com.example.parent.ui.theme.ParentDisplayFormatters
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -140,12 +143,17 @@ class ChildSummaryMapperTest {
     }
 
     @Test
-    fun `missing and null fields fall back to safe defaults without crashing`() {
-        val result = ChildSummaryMapper.map(emptyMap(), documentId = "doc_empty")
+    fun `missing and null fields with ACTIVE status fall back to safe defaults without crashing`() {
+        val result = ChildSummaryMapper.map(
+            data = mapOf("status" to "ACTIVE"),
+            documentId = "doc_empty",
+            documentPath = "organisations/org1/childSummaries/doc_empty",
+        )
         assertTrue(result is ChildSummaryMapper.MapResult.Success)
         val summary = (result as ChildSummaryMapper.MapResult.Success).summary
 
         assertEquals("doc_empty", summary.child.id)
+        assertEquals("organisations/org1/childSummaries/doc_empty", summary.child.documentPath)
         assertEquals("", summary.child.nameEn)
         assertEquals(0, summary.attendanceSummary.days.size)
         assertEquals(0, summary.feesSummary.pendingAmountInr)
@@ -154,13 +162,35 @@ class ChildSummaryMapperTest {
         assertTrue(summary.latestNotices.isEmpty())
         assertTrue(summary.diaryEntries.isEmpty())
         assertEquals("", summary.upcomingEvent.titleEn)
+        assertNull(summary.child.transport)
+        assertFalse(summary.child.truncated)
     }
 
     @Test
-    fun `wrong field types do not crash mapper`() {
+    fun `missing blank or unknown status hides document as HiddenMissingStatus`() {
+        assertEquals(
+            ChildSummaryMapper.MapResult.HiddenMissingStatus,
+            ChildSummaryMapper.map(emptyMap(), documentId = "no_status"),
+        )
+        assertEquals(
+            ChildSummaryMapper.MapResult.HiddenMissingStatus,
+            ChildSummaryMapper.map(mapOf("status" to ""), documentId = "blank_status"),
+        )
+        assertEquals(
+            ChildSummaryMapper.MapResult.HiddenMissingStatus,
+            ChildSummaryMapper.map(mapOf("status" to "PENDING"), documentId = "unknown_status"),
+        )
+        assertEquals(
+            ChildSummaryMapper.MapResult.HiddenMissingStatus,
+            ChildSummaryMapper.map(mapOf("status" to 999), documentId = "numeric_status"),
+        )
+    }
+
+    @Test
+    fun `wrong sub-field types do not crash mapper`() {
         val corrupted = mapOf<String, Any?>(
             "schemaVersion" to "not-a-number",
-            "status" to 999,
+            "status" to "ACTIVE",
             "child" to "should-be-a-map",
             "attendance" to mapOf(
                 "percent" to "abc",
@@ -194,6 +224,7 @@ class ChildSummaryMapperTest {
         val diary = (1..35).map { mapOf("id" to "D-$it", "subject" to "Sub $it") }
 
         val doc = mapOf<String, Any?>(
+            "status" to "ACTIVE",
             "fees" to mapOf("receipts" to receipts),
             "results" to results,
             "notices" to notices,
@@ -211,6 +242,7 @@ class ChildSummaryMapperTest {
     fun `schemaVersion greater than 1 returns RequiresAppUpdate`() {
         val futureDoc = mapOf<String, Any?>(
             "schemaVersion" to 2,
+            "status" to "ACTIVE",
             "child" to mapOf("name" to "Future Kid"),
         )
         val result = ChildSummaryMapper.map(futureDoc)
@@ -242,6 +274,7 @@ class ChildSummaryMapperTest {
         val longHindiName = "अभिमन्यु कुमार विश्वकर्मा ".repeat(6).trim()
         val longSchool = "सर्वोदय मॉडल उच्चतर माध्यमिक विद्यालय ".repeat(4).trim()
         val doc = mapOf<String, Any?>(
+            "status" to "ACTIVE",
             "schoolDisplayName" to longSchool,
             "child" to mapOf("name" to longHindiName),
         )
@@ -249,5 +282,216 @@ class ChildSummaryMapperTest {
         assertEquals(longHindiName, summary.child.nameHi)
         assertEquals(longSchool, summary.child.schoolLabelHi)
         assertTrue(summary.child.nameHi.length > 120)
+    }
+
+    @Test
+    fun `nested blocks map transport schoolId photoUrl and truncated flag cleanly`() {
+        val doc = mapOf<String, Any?>(
+            "schemaVersion" to 1,
+            "orgId" to "org_99",
+            "schoolId" to "sch_77",
+            "childKey" to "ck_1",
+            "status" to "ACTIVE",
+            "truncated" to true,
+            "child" to mapOf(
+                "name" to "Kavya",
+                "photoUrl" to "https://example.com/photo.jpg",
+            ),
+            "blocks" to mapOf(
+                "attendance" to mapOf(
+                    "percent" to 92,
+                    "months" to mapOf("2026-12" to "PPPP"),
+                ),
+                "fees" to mapOf("totalDue" to 750),
+                "results" to listOf(mapOf("examName" to "Unit 1", "totalObtained" to 45, "totalMax" to 50)),
+                "notices" to listOf(mapOf("id" to "n1", "title" to "Holiday")),
+                "diary" to listOf(mapOf("id" to "d1", "subject" to "Hindi", "text" to "Page 4")),
+                "transport" to mapOf("busName" to "Route 3", "stopName" to "Main Square"),
+            ),
+        )
+
+        val result = ChildSummaryMapper.map(
+            data = doc,
+            documentId = "ck_1",
+            documentPath = "organisations/org_99/childSummaries/ck_1",
+        )
+        assertTrue(result is ChildSummaryMapper.MapResult.Success)
+        val summary = (result as ChildSummaryMapper.MapResult.Success).summary
+        assertEquals("sch_77", summary.child.schoolId)
+        assertEquals("https://example.com/photo.jpg", summary.child.photoUrl)
+        assertTrue(summary.child.truncated)
+        assertEquals("Route 3", summary.child.transport?.busName)
+        assertEquals("Main Square", summary.child.transport?.stopName)
+        assertEquals(92, summary.attendanceSummary.percentage)
+        assertEquals(750, summary.feesSummary.pendingAmountInr)
+        assertEquals(1, summary.results.size)
+        assertEquals(1, summary.latestNotices.size)
+        assertEquals(1, summary.diaryEntries.size)
+    }
+
+    @Test
+    fun `formatDateTimeMs and formatClassAndRoll handle partial fields cleanly`() {
+        val ist = TimeZone.getTimeZone("Asia/Kolkata")
+        // 2026-12-14T16:10:00+05:30 = 2026-12-14T10:40:00Z = 1797244800000L
+        val ms = 1797244800000L
+        assertEquals(
+            "14 Dec 2026, 4:10 pm",
+            ParentDisplayFormatters.formatDateTimeMs(ms, isHindi = false, timeZone = ist),
+        )
+        assertEquals(
+            "14 दिसंबर 2026, 4:10 pm",
+            ParentDisplayFormatters.formatDateTimeMs(ms, isHindi = true, timeZone = ist),
+        )
+        assertEquals("", ParentDisplayFormatters.formatDateTimeMs(0L, isHindi = false, timeZone = ist))
+
+        assertEquals(
+            "Class 6-A • Roll No. 12",
+            ParentDisplayFormatters.formatClassAndRoll("6", "A", "12", isHindi = false),
+        )
+        assertEquals(
+            "Class 6",
+            ParentDisplayFormatters.formatClassAndRoll("6", "", "", isHindi = false),
+        )
+        assertEquals(
+            "Roll No. 12",
+            ParentDisplayFormatters.formatClassAndRoll("", "", "12", isHindi = false),
+        )
+        assertEquals(
+            "",
+            ParentDisplayFormatters.formatClassAndRoll("", "", "", isHindi = true),
+        )
+    }
+
+    @Test
+    fun `maps top-level real Contract v1 document with paise 30d attendance HTTPS photoUrl and optional fields`() {
+        val realDoc = mapOf<String, Any?>(
+            "schemaVersion" to 1,
+            "orgId" to "Org_Real_1",
+            "schoolId" to "sch_1",
+            "childKey" to "stu_real_1",
+            "session" to "2026-27",
+            "schoolDisplayName" to "Nehru Model School",
+            "childName" to "Ishaan Tiwari",
+            "className" to "9",
+            "section" to "C",
+            "rollNo" to "04",
+            "admissionNo" to "ADM-901",
+            "photoUrl" to "http://insecure.example.com/p.jpg",
+            "guardianUids" to listOf("uid_parent"),
+            "lastLinkCode" to "AB23CD45",
+            "summaryHash" to "sha256:abc",
+            "status" to "ACTIVE",
+            "truncated" to true,
+            "unknownFutureField" to mapOf("nested" to 123),
+            "attendance" to mapOf(
+                "percent" to 85,
+                "present30d" to 17,
+                "absent30d" to 2,
+                "leave30d" to 1,
+                "totalDays30d" to 20,
+                "lastMarkedDate" to "2026-12-10",
+            ),
+            "fees" to mapOf(
+                "totalDuePaise" to 12550L,
+                "totalPaidPaise" to 285000L,
+                "nextDueDate" to "2026-12-20",
+                "lastReceiptNo" to "REC-2026-88",
+            ),
+            "results" to listOf(
+                mapOf(
+                    "examName" to "Half Yearly",
+                    "examDate" to "2026-10-15",
+                    "totalObtained" to 380,
+                    "totalMax" to 500,
+                    "percentage" to 76.0,
+                    "grade" to "B+",
+                    "passed" to false,
+                ),
+            ),
+            "notices" to listOf(
+                mapOf(
+                    "id" to "n_1",
+                    "title" to "PTM Notice",
+                    "date" to "2026-12-11",
+                    "category" to "PTM",
+                ),
+            ),
+            "diary" to listOf(
+                mapOf(
+                    "id" to "d_1",
+                    "date" to "2026-12-11",
+                    "subject" to "English",
+                    "homeworkText" to "Write essay on winter morning",
+                ),
+            ),
+            "nextEvent" to mapOf(
+                "title" to "Annual Sports",
+                "date" to "2026-12-22",
+                "category" to "EVENT",
+            ),
+            "transport" to mapOf(
+                "routeName" to "Route 5",
+                "stopName" to "Park Chowk",
+                "pickupTime" to "07:35 AM",
+            ),
+            "updatedAtMs" to 1797244800000L,
+        )
+
+        val result = ChildSummaryMapper.map(realDoc, documentId = "stu_real_1")
+        assertTrue(result is ChildSummaryMapper.MapResult.Success)
+        val summary = (result as ChildSummaryMapper.MapResult.Success).summary
+
+        assertEquals("Org_Real_1", summary.child.orgId)
+        assertEquals("Ishaan Tiwari", summary.child.nameEn)
+        assertEquals("9", summary.child.className)
+        assertEquals("C", summary.child.section)
+        assertEquals("04", summary.child.rollNumber)
+        assertEquals("ADM-901", summary.child.admissionNo)
+        assertEquals("AB23CD45", summary.child.lastLinkCode)
+        assertEquals("sha256:abc", summary.child.summaryHash)
+        assertNull("http:// photoUrl must be rejected", summary.child.photoUrl)
+        assertEquals("Route 5", summary.child.transport?.busName)
+        assertEquals("Park Chowk", summary.child.transport?.stopName)
+        assertEquals("07:35 AM", summary.child.transport?.pickupTime)
+
+        assertTrue(summary.attendanceSummary.days.isEmpty())
+        assertTrue(summary.attendanceSummary.has30DaySummary)
+        assertEquals(85, summary.attendanceSummary.percentage)
+        assertEquals(17, summary.attendanceSummary.presentCount)
+        assertEquals(2, summary.attendanceSummary.absentCount)
+        assertEquals(1, summary.attendanceSummary.leaveCount)
+        assertEquals(20, summary.attendanceSummary.totalDays30d)
+        assertEquals("2026-12-10", summary.attendanceSummary.lastMarkedDate)
+
+        assertEquals(12550L, summary.feesSummary.effectiveDuePaise)
+        assertEquals(285000L, summary.feesSummary.effectivePaidPaise)
+        assertEquals("2026-12-20", summary.feesSummary.dueDateLabel)
+        assertEquals("REC-2026-88", summary.feesSummary.lastReceiptNo)
+        assertTrue(summary.feesSummary.hasAnyFeeData)
+        assertEquals("₹125.50", ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectiveDuePaise))
+        assertEquals("₹2850", ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectivePaidPaise))
+
+        assertEquals(1, summary.results.size)
+        assertEquals(false, summary.results.first().passed)
+        assertEquals("2026-10-15", summary.results.first().termLabel)
+
+        assertEquals(1, summary.latestNotices.size)
+        assertEquals("", summary.latestNotices.first().bodyEn)
+        assertEquals("2026-12-11", summary.latestNotices.first().dateLabel)
+
+        assertEquals(1, summary.diaryEntries.size)
+        assertEquals("2026-12-11", summary.diaryEntries.first().assignedDate)
+        assertEquals("", summary.diaryEntries.first().dueDate)
+        assertEquals("Write essay on winter morning", summary.diaryEntries.first().descriptionEn)
+    }
+
+    @Test
+    fun `accepts https photoUrl cleanly`() {
+        val doc = mapOf<String, Any?>(
+            "status" to "ACTIVE",
+            "photoUrl" to "https://cdn.example.com/avatar.png",
+        )
+        val summary = (ChildSummaryMapper.map(doc) as ChildSummaryMapper.MapResult.Success).summary
+        assertEquals("https://cdn.example.com/avatar.png", summary.child.photoUrl)
     }
 }

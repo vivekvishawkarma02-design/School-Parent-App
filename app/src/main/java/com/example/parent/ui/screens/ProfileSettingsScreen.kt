@@ -20,10 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Person
@@ -66,6 +68,7 @@ import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
@@ -108,6 +111,12 @@ fun ProfileSettingsScreen(
     onCrashReportsToggle: (Boolean) -> Unit = {},
     onDebugTestCrash: () -> Unit = {},
     isDemoSession: Boolean = true,
+    isUsingFirestore: Boolean = false,
+    onOpenAddChildDialog: () -> Unit = {},
+    onRemoveChildAccess: (ChildSummary) -> Unit = {},
+    selfUnlinkSupported: Boolean = true,
+    debugDataSourceOverride: DebugDataSourceOverride = DebugDataSourceOverride.AUTO,
+    onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val bottomClearance = LocalFloatingBottomBarClearance.current
@@ -198,6 +207,12 @@ fun ProfileSettingsScreen(
                 isHindi = isHindi,
                 emptyFallback = stringResource(R.string.school_fallback_name),
             )
+            val classRoll = ParentDisplayFormatters.formatClassAndRoll(
+                className = summary.child.className,
+                section = summary.child.section,
+                rollNumber = summary.child.rollNumber,
+                isHindi = isHindi,
+            )
             LiquidGlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
@@ -225,23 +240,30 @@ fun ProfileSettingsScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            text = stringResource(
-                                R.string.class_section_format,
-                                "${summary.child.className}-${summary.child.section}",
-                                summary.child.rollNumber,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (classRoll.isNotBlank()) {
+                            Text(
+                                text = classRoll,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         if (summary.child.status == ChildEnrollmentStatus.LEFT) {
                             Spacer(modifier = Modifier.height(4.dp))
+                            val untilText = summary.child.readOnlyUntilMs
+                                ?.takeIf { it > 0L }
+                                ?.let { ParentDisplayFormatters.formatDateMs(it, isHindi = isHindi) }
+                                .orEmpty()
+                            val leftBadgeText = if (untilText.isNotBlank()) {
+                                stringResource(R.string.child_left_view_only_until_format, untilText)
+                            } else {
+                                stringResource(R.string.child_left_banner_title)
+                            }
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.errorContainer,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.child_left_banner_title),
+                                    text = leftBadgeText,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     fontWeight = FontWeight.SemiBold,
@@ -253,6 +275,55 @@ fun ProfileSettingsScreen(
                     if (summary.child.isDemo && isDemoSession) {
                         DemoBadge()
                     }
+                }
+                if (isUsingFirestore &&
+                    !isDemoSession &&
+                    !summary.child.isDemo &&
+                    summary.child.documentPath.isNotBlank() &&
+                    selfUnlinkSupported
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { onRemoveChildAccess(summary) },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("remove_child_access_${summary.child.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LinkOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.remove_child_access_button))
+                    }
+                }
+            }
+        }
+
+        if (isUsingFirestore && !isDemoSession) {
+            item {
+                OutlinedButton(
+                    onClick = onOpenAddChildDialog,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("profile_add_child_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.add_child_button))
                 }
             }
         }
@@ -646,6 +717,45 @@ fun ProfileSettingsScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("dev_mode_error_chip"),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.dev_data_source_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = debugDataSourceOverride == DebugDataSourceOverride.AUTO,
+                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.AUTO) },
+                            label = { Text(stringResource(R.string.dev_data_source_auto)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_source_auto_chip"),
+                        )
+                        FilterChip(
+                            selected = debugDataSourceOverride == DebugDataSourceOverride.FAKE,
+                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FAKE) },
+                            label = { Text(stringResource(R.string.dev_data_source_demo)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_source_demo_chip"),
+                        )
+                        FilterChip(
+                            selected = debugDataSourceOverride == DebugDataSourceOverride.FIRESTORE,
+                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FIRESTORE) },
+                            label = { Text(stringResource(R.string.dev_data_source_firestore)) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("dev_source_firestore_chip"),
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))

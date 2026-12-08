@@ -192,46 +192,54 @@ fun NoticesAndDiaryScreen(
                                                 cornerRadius = 24.dp,
                                                 onClick = { onOpenNoticeDetail(notice) },
                                             ) {
-                                                FlowRow(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    Surface(
-                                                        shape = RoundedCornerShape(10.dp),
-                                                        color = if (notice.isImportant) {
-                                                            MaterialTheme.colorScheme.errorContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.primaryContainer
-                                                        },
+                                                val noticeCategoryLabel = if (notice.isImportant) {
+                                                    stringResource(R.string.priority_important)
+                                                } else {
+                                                    if (isHindi) notice.categoryHi else notice.categoryEn
+                                                }
+                                                val formattedNoticeDate = ParentDisplayFormatters.formatDate(
+                                                    raw = notice.dateLabel,
+                                                    isHindi = isHindi,
+                                                ).takeIf { it.isNotBlank() && it != "—" }
+                                                if (noticeCategoryLabel.isNotBlank() || formattedNoticeDate != null) {
+                                                    FlowRow(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
-                                                        Text(
-                                                            text = if (notice.isImportant) {
-                                                                stringResource(R.string.priority_important)
-                                                            } else {
-                                                                if (isHindi) notice.categoryHi else notice.categoryEn
-                                                            },
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = if (notice.isImportant) {
-                                                                MaterialTheme.colorScheme.onErrorContainer
-                                                            } else {
-                                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                                            },
-                                                            modifier = Modifier.padding(
-                                                                horizontal = 8.dp,
-                                                                vertical = 4.dp,
-                                                            ),
-                                                        )
+                                                        if (noticeCategoryLabel.isNotBlank()) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(10.dp),
+                                                                color = if (notice.isImportant) {
+                                                                    MaterialTheme.colorScheme.errorContainer
+                                                                } else {
+                                                                    MaterialTheme.colorScheme.primaryContainer
+                                                                },
+                                                            ) {
+                                                                Text(
+                                                                    text = noticeCategoryLabel,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                    color = if (notice.isImportant) {
+                                                                        MaterialTheme.colorScheme.onErrorContainer
+                                                                    } else {
+                                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                                    },
+                                                                    modifier = Modifier.padding(
+                                                                        horizontal = 8.dp,
+                                                                        vertical = 4.dp,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        }
+                                                        if (formattedNoticeDate != null) {
+                                                            Text(
+                                                                text = formattedNoticeDate,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            )
+                                                        }
                                                     }
-                                                    Text(
-                                                        text = ParentDisplayFormatters.formatDate(
-                                                            raw = notice.dateLabel,
-                                                            isHindi = isHindi,
-                                                        ),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
                                                 }
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 Text(
@@ -240,14 +248,17 @@ fun NoticesAndDiaryScreen(
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                 )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = if (isHindi) notice.bodyHi else notice.bodyEn,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
+                                                val noticeBody = (if (isHindi) notice.bodyHi else notice.bodyEn).trim()
+                                                if (noticeBody.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(
+                                                        text = noticeBody,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 FlowRow(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -314,38 +325,60 @@ fun NoticesAndDiaryScreen(
                                                 cornerRadius = 24.dp,
                                                 onClick = { onOpenDiaryDetail(entry) },
                                             ) {
-                                                FlowRow(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    Surface(
-                                                        shape = RoundedCornerShape(10.dp),
-                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                val diarySubject = if (isHindi) entry.subjectHi else entry.subjectEn
+                                                val formattedDiaryDue = ParentDisplayFormatters.formatDate(
+                                                    raw = entry.dueDate,
+                                                    isHindi = isHindi,
+                                                ).takeIf { it.isNotBlank() && it != "—" }
+                                                val formattedAssigned = ParentDisplayFormatters.formatDate(
+                                                    raw = entry.assignedDate,
+                                                    isHindi = isHindi,
+                                                ).takeIf { it.isNotBlank() && it != "—" }
+                                                if (diarySubject.isNotBlank() || formattedDiaryDue != null || formattedAssigned != null) {
+                                                    FlowRow(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
-                                                        Text(
-                                                            text = if (isHindi) entry.subjectHi else entry.subjectEn,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                            modifier = Modifier.padding(
-                                                                horizontal = 8.dp,
-                                                                vertical = 4.dp,
-                                                            ),
-                                                        )
+                                                        if (diarySubject.isNotBlank()) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(10.dp),
+                                                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                                            ) {
+                                                                Text(
+                                                                    text = diarySubject,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                                    modifier = Modifier.padding(
+                                                                        horizontal = 8.dp,
+                                                                        vertical = 4.dp,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        }
+                                                        if (formattedDiaryDue != null) {
+                                                            Text(
+                                                                text = stringResource(
+                                                                    R.string.diary_due_date_format,
+                                                                    formattedDiaryDue,
+                                                                ),
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.tertiary,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                            )
+                                                        } else if (formattedAssigned != null) {
+                                                            Text(
+                                                                text = stringResource(
+                                                                    R.string.diary_assigned_date_format,
+                                                                    formattedAssigned,
+                                                                ),
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                fontWeight = FontWeight.Medium,
+                                                            )
+                                                        }
                                                     }
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.diary_due_date_format,
-                                                            ParentDisplayFormatters.formatDate(
-                                                                raw = entry.dueDate,
-                                                                isHindi = isHindi,
-                                                            ),
-                                                        ),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.tertiary,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                    )
                                                 }
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 Text(
@@ -354,14 +387,17 @@ fun NoticesAndDiaryScreen(
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                 )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = if (isHindi) entry.descriptionHi else entry.descriptionEn,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
+                                                val diaryDescription = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
+                                                if (diaryDescription.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(
+                                                        text = diaryDescription,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 FlowRow(
                                                     modifier = Modifier.fillMaxWidth(),

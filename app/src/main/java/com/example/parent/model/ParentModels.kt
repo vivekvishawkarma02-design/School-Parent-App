@@ -32,6 +32,12 @@ enum class DemoDataMode {
     ERROR,
 }
 
+enum class DebugDataSourceOverride {
+    AUTO,
+    FAKE,
+    FIRESTORE,
+}
+
 enum class AttendanceStatus {
     PRESENT,
     ABSENT,
@@ -51,6 +57,12 @@ enum class NextEventKind {
     EVENT,
 }
 
+data class TransportInfo(
+    val busName: String = "",
+    val stopName: String = "",
+    val pickupTime: String = "",
+)
+
 data class ChildProfile(
     val id: String,
     val nameHi: String,
@@ -63,6 +75,11 @@ data class ChildProfile(
     val isDemo: Boolean = true,
     val admissionNo: String = "",
     val orgId: String = "",
+    val schoolId: String = "",
+    val photoUrl: String? = null,
+    val documentPath: String = "",
+    val transport: TransportInfo? = null,
+    val truncated: Boolean = false,
     val session: String = "",
     val status: ChildEnrollmentStatus = ChildEnrollmentStatus.ACTIVE,
     val leftDateMs: Long? = null,
@@ -70,6 +87,8 @@ data class ChildProfile(
     val readOnlyUntilMs: Long? = null,
     val updatedAtMs: Long = 0L,
     val schemaVersion: Int = 1,
+    val summaryHash: String = "",
+    val lastLinkCode: String = "",
 ) {
     fun displayName(isHindi: Boolean): String = if (isHindi) nameHi else nameEn
     fun displaySchool(isHindi: Boolean): String = if (isHindi) schoolLabelHi else schoolLabelEn
@@ -94,8 +113,12 @@ data class AttendanceSummary(
     val firstDayOffset: Int,
     val days: List<AttendanceDay>,
     val noDataCount: Int = 0,
+    val totalDays30d: Int = 0,
+    val lastMarkedDate: String = "",
 ) {
     fun displayMonth(isHindi: Boolean): String = if (isHindi) monthLabelHi else monthLabelEn
+    val has30DaySummary: Boolean
+        get() = totalDays30d > 0 || presentCount > 0 || absentCount > 0 || leaveCount > 0 || lastMarkedDate.isNotBlank()
 }
 
 data class FeeDueItem(
@@ -123,7 +146,23 @@ data class FeesSummary(
     val dueDateLabel: String,
     val receipts: List<FeeReceipt>,
     val dueItems: List<FeeDueItem> = emptyList(),
-)
+    val totalDuePaise: Long = pendingAmountInr.toLong() * 100L,
+    val totalPaidPaise: Long = paidTotalInr.toLong() * 100L,
+    val lastReceiptNo: String = "",
+) {
+    val effectiveDuePaise: Long
+        get() = if (totalDuePaise > 0L) totalDuePaise else pendingAmountInr.toLong() * 100L
+
+    val effectivePaidPaise: Long
+        get() = if (totalPaidPaise > 0L) totalPaidPaise else paidTotalInr.toLong() * 100L
+
+    val hasAnyFeeData: Boolean
+        get() = effectiveDuePaise > 0L ||
+            effectivePaidPaise > 0L ||
+            receipts.isNotEmpty() ||
+            dueItems.isNotEmpty() ||
+            lastReceiptNo.isNotBlank()
+}
 
 data class SubjectMark(
     val subjectHi: String,
@@ -145,6 +184,7 @@ data class ExamResult(
     val subjects: List<SubjectMark>,
     val totalObtained: Int = 0,
     val totalMax: Int = 0,
+    val passed: Boolean? = null,
 )
 
 data class NoticeItem(

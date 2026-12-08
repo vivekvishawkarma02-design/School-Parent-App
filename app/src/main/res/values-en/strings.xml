@@ -211,9 +211,10 @@
     <string name="permission_denied_body">Your account is not linked to this child. Please contact the school office.\n\nआपका अकाउंट इस बच्चे से जुड़ा नहीं है।</string>
     <string name="child_left_banner_title">This child is no longer enrolled at this school</string>
     <string name="child_left_date_format">Left on: %1$s</string>
+    <string name="child_left_view_only_until_format">Student has left — view only until %1$s</string>
     <string name="link_child_title">Link Child</string>
-    <string name="link_child_instruction">अपने बच्चे के स्कूल से जुड़ने का कोड/लिंक माँगें\nAsk your child\'s school for a linking code or link</string>
-    <string name="link_child_code_hint">Enter school linking code</string>
+    <string name="link_child_instruction">Enter or paste the code from your child\'s school (e.g. org123~AB23CD45)</string>
+    <string name="link_child_code_hint">School link code (orgId~ABCD2345)</string>
     <string name="link_child_button_coming_soon">Coming soon</string>
     <string name="fees_due_items_title">Pending Fee Breakdown</string>
     <string name="fees_for_months_format">Period: %1$s</string>
@@ -274,4 +275,59 @@
     <string name="loading_refreshing_data">Updating records…</string>
     <string name="loading_progress_count">%1$d / %2$d</string>
     <string name="school_fallback_name">School</string>
+
+    <!-- Live Data, Link Code, Self-Unlink & Cached States -->
+    <string name="link_child_submit_button">Link Child</string>
+    <string name="link_child_paste_button">Paste code</string>
+    <string name="link_child_paste_empty">Nothing to paste from clipboard.</string>
+    <string name="link_child_helper_text">Format: orgId~8 characters (I, L, O, U never used)</string>
+    <string name="link_child_error_invalid_format">Please enter a valid code (e.g. orgId~ABCD2345).</string>
+    <string name="link_child_error_bare_legacy">Ask the school for the full code.</string>
+    <string name="link_child_error_ambiguous">Codes never use I, L, O, or U. Please check the code.</string>
+    <string name="link_child_error_not_found">Code is invalid or unavailable. Please check with your school.</string>
+    <string name="link_child_error_expired">This linking code has expired. Please ask school for a new code.</string>
+    <string name="link_child_error_revoked">This linking code has been revoked. Please ask school for a new code.</string>
+    <string name="link_child_error_used">This linking code has already been used. Please request a new code.</string>
+    <string name="link_child_error_already_linked">This child is already linked to your account.</string>
+    <string name="link_child_error_child_left">This student is no longer active at school. Please contact school.</string>
+    <string name="link_child_error_too_many_guardians">Maximum guardian limit reached for this child. Please contact school.</string>
+    <string name="link_child_error_offline">An internet connection is required to link a child.</string>
+    <string name="link_child_error_permission">Could not link with this account right now. Please contact school.</string>
+    <string name="link_child_error_rate_limited">Too many wrong attempts. Please try again in %1$d min.</string>
+    <string name="link_child_loading_message">Linking child…</string>
+    <string name="link_child_success_banner">Child linked successfully</string>
+    <string name="link_child_confirm_title">Link child?</string>
+    <string name="link_child_confirm_message">Link %1$s of %2$s?</string>
+    <string name="link_child_confirm_cta">Link Child</string>
+
+    <string name="add_child_button">Add child</string>
+    <string name="remove_child_access_button">Remove my access</string>
+    <string name="remove_child_confirm_title">Remove child access?</string>
+    <string name="remove_child_confirm_message">Remove %1$s from your account on this app? You can link again later with a new school code.</string>
+    <string name="remove_child_success_banner">Child access removed</string>
+    <string name="remove_child_denied_banner">Only the school office can unlink access for this account.</string>
+
+    <string name="last_updated_format">Last updated %1$s</string>
+    <string name="offline_cached_banner_title">Offline — showing saved records</string>
+    <string name="offline_cached_banner_subtitle">Connect to the internet for live updates.</string>
+    <string name="home_transport_title">School Transport</string>
+    <string name="transport_bus_format">Bus / Route: %1$s</string>
+    <string name="transport_stop_format">Stop: %1$s</string>
+    <string name="transport_pickup_time_format">Pickup time: %1$s</string>
+    <string name="attendance_30d_summary_label">Last 30 days summary</string>
+    <string name="attendance_total_days_format">Total days: %1$d</string>
+    <string name="attendance_last_marked_format">Last marked: %1$s</string>
+    <string name="fees_last_receipt_title">Latest Payment Receipt</string>
+    <string name="fees_last_receipt_number_format">Last receipt no.: #%1$s</string>
+    <string name="fees_no_receipts_hint">No payment receipts recorded yet.</string>
+    <string name="results_status_passed">Passed</string>
+    <string name="results_status_needs_improvement">Not Passed</string>
+    <string name="results_no_remarks">No remarks recorded.</string>
+    <string name="diary_assigned_date_format">Date: %1$s</string>
+    <string name="truncated_list_note">Showing recent records only.</string>
+
+    <string name="dev_data_source_label">Data Source (Debug)</string>
+    <string name="dev_data_source_auto">Auto (Remote)</string>
+    <string name="dev_data_source_demo">Demo</string>
+    <string name="dev_data_source_firestore">Live Firestore</string>
 </resources>

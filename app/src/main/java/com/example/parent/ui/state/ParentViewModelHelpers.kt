@@ -1,0 +1,139 @@
+package com.example.parent.ui.state
+
+import androidx.annotation.StringRes
+import com.example.parent.R
+import com.example.parent.data.DataErrorKind
+import com.example.parent.data.LinkChildOutcome
+import com.example.parent.data.PrepareLinkOutcome
+import com.example.parent.model.ChildSummary
+
+@StringRes
+internal fun prepareOutcomeErrorRes(outcome: PrepareLinkOutcome): Int = when (outcome) {
+    PrepareLinkOutcome.BareLegacyCode -> R.string.link_child_error_bare_legacy
+    PrepareLinkOutcome.InvalidFormat -> R.string.link_child_error_invalid_format
+    PrepareLinkOutcome.AmbiguousCharacters -> R.string.link_child_error_ambiguous
+    PrepareLinkOutcome.NotFound -> R.string.link_child_error_not_found
+    PrepareLinkOutcome.Expired -> R.string.link_child_error_expired
+    PrepareLinkOutcome.Revoked -> R.string.link_child_error_revoked
+    PrepareLinkOutcome.AlreadyUsed -> R.string.link_child_error_used
+    PrepareLinkOutcome.AlreadyLinked -> R.string.link_child_error_already_linked
+    PrepareLinkOutcome.TooManyGuardians -> R.string.link_child_error_too_many_guardians
+    PrepareLinkOutcome.ChildLeftOrInactive -> R.string.link_child_error_child_left
+    PrepareLinkOutcome.Offline -> R.string.link_child_error_offline
+    PrepareLinkOutcome.PermissionDenied -> R.string.link_child_error_permission
+    PrepareLinkOutcome.GenericError,
+    is PrepareLinkOutcome.ReadyToConfirm,
+    is PrepareLinkOutcome.RateLimited,
+    -> R.string.feedback_generic_error
+}
+
+@StringRes
+internal fun redeemOutcomeErrorRes(outcome: LinkChildOutcome): Int = when (outcome) {
+    LinkChildOutcome.TooManyGuardians -> R.string.link_child_error_too_many_guardians
+    LinkChildOutcome.Offline -> R.string.link_child_error_offline
+    LinkChildOutcome.PermissionDenied -> R.string.link_child_error_permission
+    LinkChildOutcome.GenericError,
+    is LinkChildOutcome.Success,
+    -> R.string.feedback_generic_error
+}
+
+internal fun ParentUiState.withAllSectionsLoading(): ParentUiState = copy(
+    childrenState = ScreenDataState.Loading,
+    attendanceState = ScreenDataState.Loading,
+    feesState = ScreenDataState.Loading,
+    resultsState = ScreenDataState.Loading,
+    noticesState = ScreenDataState.Loading,
+    diaryState = ScreenDataState.Loading,
+)
+
+internal fun ParentUiState.withChildrenErrorState(kind: DataErrorKind): ParentUiState = copy(
+    children = emptyList(),
+    requiresAppUpdate = false,
+    isFromCache = false,
+    isFirstLoadPending = false,
+    dataErrorKind = kind,
+    childrenState = ScreenDataState.Error,
+    attendanceByMonth = null,
+    attendanceState = ScreenDataState.Error,
+    fees = null,
+    feesState = ScreenDataState.Error,
+    results = emptyList(),
+    resultsState = ScreenDataState.Error,
+    notices = emptyList(),
+    noticesState = ScreenDataState.Error,
+    diaryEntries = emptyList(),
+    diaryState = ScreenDataState.Error,
+)
+
+internal fun ParentUiState.withRequiresUpdateState(isFromCache: Boolean): ParentUiState = copy(
+    children = emptyList(),
+    requiresAppUpdate = true,
+    isFromCache = isFromCache,
+    isFirstLoadPending = false,
+    dataErrorKind = DataErrorKind.GENERIC,
+    attendanceByMonth = null,
+    fees = null,
+    results = emptyList(),
+    notices = emptyList(),
+    diaryEntries = emptyList(),
+)
+
+internal fun ParentUiState.withEmptyChildrenState(isFromCache: Boolean): ParentUiState = copy(
+    children = emptyList(),
+    selectedChildIndex = 0,
+    requiresAppUpdate = false,
+    isFromCache = isFromCache,
+    isFirstLoadPending = false,
+    dataErrorKind = DataErrorKind.GENERIC,
+    childrenState = ScreenDataState.Empty,
+    attendanceByMonth = null,
+    attendanceState = ScreenDataState.Empty,
+    fees = null,
+    feesState = ScreenDataState.Empty,
+    results = emptyList(),
+    resultsState = ScreenDataState.Empty,
+    notices = emptyList(),
+    noticesState = ScreenDataState.Empty,
+    diaryEntries = emptyList(),
+    diaryState = ScreenDataState.Empty,
+)
+
+internal fun ParentUiState.withAppliedChildSelection(
+    children: List<ChildSummary>,
+    selectedIndex: Int,
+    availableMonths: List<String>,
+    monthKey: String,
+    isFromCache: Boolean,
+): ParentUiState {
+    val chosen = children[selectedIndex]
+    val attendance = chosen.monthlyAttendance[monthKey] ?: chosen.attendanceSummary
+    val fees = chosen.feesSummary
+    val results = chosen.results
+    val notices = chosen.latestNotices
+    val diary = chosen.diaryEntries
+    return copy(
+        children = children,
+        selectedChildIndex = selectedIndex,
+        availableAttendanceMonths = availableMonths,
+        selectedAttendanceMonth = monthKey,
+        requiresAppUpdate = false,
+        isFromCache = isFromCache,
+        isFirstLoadPending = false,
+        dataErrorKind = DataErrorKind.GENERIC,
+        childrenState = ScreenDataState.Content(children),
+        attendanceByMonth = attendance,
+        attendanceState = if (attendance.days.isEmpty() && !attendance.has30DaySummary) {
+            ScreenDataState.Empty
+        } else {
+            ScreenDataState.Content(attendance)
+        },
+        fees = fees,
+        feesState = if (!fees.hasAnyFeeData) ScreenDataState.Empty else ScreenDataState.Content(fees),
+        results = results,
+        resultsState = if (results.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(results),
+        notices = notices,
+        noticesState = if (notices.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(notices),
+        diaryEntries = diary,
+        diaryState = if (diary.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(diary),
+    )
+}
