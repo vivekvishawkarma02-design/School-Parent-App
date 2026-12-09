@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
 
 /**
- * Total height currently occupied by the rounded banner ad card when visible/loading (0dp when collapsed).
+ * Height currently occupied by the frameless banner ad creative when loaded (`0.dp` when collapsed).
  */
 val LocalAdBannerHeightDp = compositionLocalOf { 0.dp }
 

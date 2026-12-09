@@ -323,13 +323,14 @@ class GlassFallbackAndClearanceTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("floating_bottom_bar").assertIsDisplayed()
-        composeRule.onNodeWithTag("ad_banner_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertIsDisplayed()
 
         val barTop = composeRule.onNodeWithTag("floating_bottom_bar").getBoundsInRoot().top
-        val cardBottom = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot().bottom
-        val gap = barTop - cardBottom
+        val frameBottom = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot().bottom
+        val gap = barTop - frameBottom
         assertTrue(
-            "Ad card bottom ($cardBottom) must sit ~4dp above floating bar top ($barTop), gap=$gap",
+            "Frameless ad bottom ($frameBottom) must sit ~4dp above floating bar top ($barTop), gap=$gap",
             gap in 3.5.dp..4.5.dp,
         )
 

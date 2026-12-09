@@ -194,7 +194,7 @@ class FormattingNoiseAndBottomBarTest {
     }
 
     @Test
-    fun `ad banner card reserves at least 12dp top clearance above ad frame`() {
+    fun `frameless ad banner reserves transparent 12dp top clearance above creative with exact adSize height`() {
         var reportedSlotHeight = 0.dp
 
         composeRule.setContent {
@@ -217,14 +217,16 @@ class FormattingNoiseAndBottomBarTest {
         }
 
         composeRule.waitForIdle()
-        val cardBounds = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        val containerBounds = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot()
         val frameBounds = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
-        val topMargin = frameBounds.top - cardBounds.top
+        val topMargin = frameBounds.top - containerBounds.top
         assertTrue(
-            "Ad frame top margin ($topMargin) must be >= 12dp for Test Ad label",
+            "Ad frame top clearance ($topMargin) must be >= 12dp for Test Ad label",
             topMargin >= 11.5.dp,
         )
-        assertTrue("Reported slot height ($reportedSlotHeight) should include >= 18dp vertical chrome", reportedSlotHeight >= 68.dp)
+        assertEquals(frameBounds.bottom - frameBounds.top, reportedSlotHeight)
+        assertTrue("Reported slot height ($reportedSlotHeight) should be >= 50dp", reportedSlotHeight >= 50.dp)
     }
 
     @Test

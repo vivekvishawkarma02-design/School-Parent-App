@@ -25,11 +25,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
-import com.example.parent.ads.AdBannerCardMetrics
 import com.example.parent.ads.BannerAdLoadState
+import com.example.parent.ads.BannerAdSlotMetrics
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.ads.LocalBannerAdTestState
 import com.example.parent.ads.computeAdaptiveBannerAdSize
+import com.example.parent.ads.resolveBannerCreativeHeightDp
 import com.example.parent.auth.AuthUser
 import com.example.parent.data.FakeParentDataSource
 import com.example.parent.model.AppLanguage
@@ -69,7 +70,7 @@ class AdCardAndScrollExtentParityTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `ad card shares left and right edges with floating bar and maintains 4dp gap at 320dp and 411dp`() {
+    fun `frameless ad creative shares left and right edges with floating bar and maintains 4dp gap at 320dp and 411dp`() {
         var hostWidth by mutableStateOf(320.dp)
         var reportedAdHeight by mutableStateOf(0.dp)
 
@@ -108,39 +109,42 @@ class AdCardAndScrollExtentParityTest {
             }
         }
 
-        // Verify 320dp alignment + 4dp gap + >= 12dp inner top margin
+        // Verify 320dp alignment + 4dp gap + transparent >= 12dp top clearance + zero card wrapper
         composeRule.waitForIdle()
-        val card320 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        val container320 = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot()
         val bar320 = composeRule.onNodeWithTag("floating_bottom_bar").getBoundsInRoot()
         val frame320 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
 
-        assertEquals(bar320.left, card320.left)
-        assertEquals(bar320.right, card320.right)
-        assertEquals(12.dp, card320.left)
-        assertTrue("Expected 4dp ad-to-bar gap at 320dp", (bar320.top - card320.bottom) in 3.5.dp..4.5.dp)
+        assertEquals(bar320.left, frame320.left)
+        assertEquals(bar320.right, frame320.right)
+        assertEquals(12.dp, frame320.left)
+        assertTrue("Expected 4dp ad-to-bar gap at 320dp", (bar320.top - frame320.bottom) in 3.5.dp..4.5.dp)
         assertTrue(
-            "Expected >= 12dp inner top margin for Test Ad badge",
-            (frame320.top - card320.top) >= AdBannerCardMetrics.INNER_TOP_MARGIN - 0.5.dp,
+            "Expected >= 12dp transparent top margin for Test Ad badge",
+            (frame320.top - container320.top) >= BannerAdSlotMetrics.TOP_BADGE_CLEARANCE - 0.5.dp,
         )
 
         // Verify 411dp alignment + 4dp gap
         composeRule.runOnUiThread { hostWidth = 411.dp }
         composeRule.waitForIdle()
-        val card411 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
+        val frame411 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
         val bar411 = composeRule.onNodeWithTag("floating_bottom_bar").getBoundsInRoot()
 
-        assertEquals(bar411.left, card411.left)
-        assertEquals(bar411.right, card411.right)
-        assertEquals(16.dp, card411.left)
-        assertTrue("Expected 4dp ad-to-bar gap at 411dp", (bar411.top - card411.bottom) in 3.5.dp..4.5.dp)
+        assertEquals(bar411.left, frame411.left)
+        assertEquals(bar411.right, frame411.right)
+        assertEquals(16.dp, frame411.left)
+        assertTrue("Expected 4dp ad-to-bar gap at 411dp", (bar411.top - frame411.bottom) in 3.5.dp..4.5.dp)
     }
 
     @Test
-    fun `ad card holds steady height during loading and collapses cleanly when failed offline or disabled`() {
+    fun `frameless ad collapses completely to 0dp when loading failed offline no-consent or disabled and matches adSize height when loaded`() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
         var adsEnabled by mutableStateOf(true)
+        var canRequestAds by mutableStateOf(true)
         var isOnline by mutableStateOf(true)
         var loadState by mutableStateOf(BannerAdLoadState.LOADING)
-        var reportedHeight by mutableStateOf(0.dp)
+        var reportedHeight by mutableStateOf(999.dp)
 
         composeRule.setContent {
             SchoolParentTheme(darkTheme = false, isHindi = false, reduceMotion = true) {
@@ -153,6 +157,7 @@ class AdCardAndScrollExtentParityTest {
                             adUnitId = "ca-app-pub-3940256099942544/9214589741",
                             refreshTick = 0,
                             adsEnabled = adsEnabled,
+                            canRequestAds = canRequestAds,
                             isOnline = isOnline,
                             onSlotHeightChanged = { reportedHeight = it },
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -162,37 +167,55 @@ class AdCardAndScrollExtentParityTest {
             }
         }
 
+        // LOADING (not ready) -> collapses to 0dp, nothing drawn
         composeRule.waitForIdle()
-        val loadingBounds = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
-        assertEquals(loadingBounds.bottom - loadingBounds.top, reportedHeight)
-        assertTrue("Reserved height ($reportedHeight) must be >= 68dp", reportedHeight >= 68.dp)
+        assertEquals(0.dp, reportedHeight)
+        composeRule.onNodeWithTag("ad_banner_container").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
 
+        // LOADED -> exact creative height from adaptive AdSize, zero card wrapper
+        val expectedCreativeHeight = resolveBannerCreativeHeightDp(
+            computeAdaptiveBannerAdSize(context, 380).height,
+        )
         composeRule.runOnUiThread { loadState = BannerAdLoadState.LOADED }
         composeRule.waitForIdle()
-        val loadedBounds = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
-        assertEquals(loadingBounds.top, loadedBounds.top)
-        assertEquals(loadingBounds.bottom, loadedBounds.bottom)
+        val loadedFrame = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
+        assertEquals(expectedCreativeHeight, loadedFrame.bottom - loadedFrame.top)
+        assertEquals(expectedCreativeHeight, reportedHeight)
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
 
+        // FAILED -> collapses to 0dp
         composeRule.runOnUiThread { loadState = BannerAdLoadState.FAILED }
         composeRule.waitForIdle()
         assertEquals(0.dp, reportedHeight)
-        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
 
+        // OFFLINE -> collapses to 0dp
         composeRule.runOnUiThread {
             loadState = BannerAdLoadState.LOADED
             isOnline = false
         }
         composeRule.waitForIdle()
         assertEquals(0.dp, reportedHeight)
-        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
 
+        // NO CONSENT -> collapses to 0dp
         composeRule.runOnUiThread {
             isOnline = true
+            canRequestAds = false
+        }
+        composeRule.waitForIdle()
+        assertEquals(0.dp, reportedHeight)
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
+
+        // ADS DISABLED -> collapses to 0dp
+        composeRule.runOnUiThread {
+            canRequestAds = true
             adsEnabled = false
         }
         composeRule.waitForIdle()
         assertEquals(0.dp, reportedHeight)
-        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
     }
 
     @Test

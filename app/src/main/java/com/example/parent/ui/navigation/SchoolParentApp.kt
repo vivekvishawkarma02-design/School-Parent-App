@@ -420,7 +420,12 @@ private fun MainPortalShell(
             val showRail = useNavigationRail && subScreen is SubScreen.None
             val showFloatingBottomBar = !useNavigationRail && subScreen is SubScreen.None && !isImeVisible
             val bottomBarClearance = if (showFloatingBottomBar) FLOATING_BOTTOM_BAR_CLEARANCE else 0.dp
-            val isAdBannerVisible = uiState.bannerAdsEnabled && showBanner && uiState.isOnline && !isImeVisible && bannerAdUnitId.isNotBlank()
+            val isAdBannerVisible = uiState.bannerAdsEnabled &&
+                uiState.canRequestAds &&
+                showBanner &&
+                uiState.isOnline &&
+                !isImeVisible &&
+                bannerAdUnitId.isNotBlank()
             var loadedAdSlotHeight by remember { mutableStateOf(0.dp) }
             LaunchedEffect(isAdBannerVisible) {
                 if (!isAdBannerVisible) {
@@ -726,7 +731,7 @@ private fun MainPortalShell(
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
 
-                        // Rounded ad card sits 4dp above floating pill with matching left/right edges
+                        // Frameless banner ad sits 4dp above floating pill with matching left/right edges when loaded
                         val overlayBottomInsets = rememberNavigationAndCutoutBottomInsets(
                             excludeStart = showRail,
                         )
@@ -740,6 +745,7 @@ private fun MainPortalShell(
                                 adUnitId = bannerAdUnitId,
                                 refreshTick = uiState.bannerRefreshTick,
                                 adsEnabled = uiState.bannerAdsEnabled && showBanner,
+                                canRequestAds = uiState.canRequestAds,
                                 isOnline = uiState.isOnline,
                                 onSlotHeightChanged = { loadedAdSlotHeight = it },
                             )

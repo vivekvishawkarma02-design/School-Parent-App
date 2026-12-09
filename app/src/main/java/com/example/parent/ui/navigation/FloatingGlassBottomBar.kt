@@ -165,7 +165,7 @@ fun BottomClusterScrim(
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
                         0f to Color.Transparent,
-                        0.42f to bgColor.copy(alpha = 0.65f),
+                        0.48f to bgColor.copy(alpha = 0.52f),
                         1f to bgColor,
                     ),
                 ),

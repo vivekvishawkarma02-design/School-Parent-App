@@ -327,18 +327,19 @@ class ContrastAndAdSlotTest {
     }
 
     @Test
-    fun `ad banner renders inside rounded card frame matching bar edges, reserves fixed height while loading, collapses on fail, and adapts 320dp and 411dp`() {
+    fun `frameless ad banner matches bar edges with zero background or border, collapses to 0dp when loading or failed, and adapts 320dp and 411dp`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         var loadState by mutableStateOf(BannerAdLoadState.LOADING)
         var slotWidth by mutableStateOf(320.dp)
         var recordedSlotHeight by mutableStateOf(999.dp)
 
-        assertEquals(280, resolveAdaptiveBannerWidthDp(320))
-        assertEquals(363, resolveAdaptiveBannerWidthDp(411))
+        assertEquals(296, resolveAdaptiveBannerWidthDp(320))
+        assertEquals(328, resolveAdaptiveBannerWidthDp(360))
+        assertEquals(379, resolveAdaptiveBannerWidthDp(411))
         val size320 = computeAdaptiveBannerAdSize(context, 320)
         val size411 = computeAdaptiveBannerAdSize(context, 411)
-        assertTrue(size320.width in 280..320)
-        assertTrue(size411.width in 350..363)
+        assertTrue(size320.width in 296..320)
+        assertTrue(size411.width in 360..411)
         assertTrue(size320.height >= 50)
         assertTrue(size411.height >= 50)
 
@@ -366,49 +367,50 @@ class ContrastAndAdSlotTest {
             }
         }
 
-        // 1. While LOADING at 320dp -> fixed height already reserved inside rounded ad card
+        // 1. While LOADING (not ready) at 320dp -> completely collapsed (0dp, nothing drawn)
         composeRule.waitForIdle()
-        val expectedHeight320 = size320.height.coerceAtLeast(50).dp + 18.dp
-        assertEquals(expectedHeight320, recordedSlotHeight)
-        val loadingCard320 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
-        assertEquals(12.dp, loadingCard320.left)
-        assertEquals(308.dp, loadingCard320.right)
-        assertEquals(expectedHeight320, loadingCard320.bottom - loadingCard320.top)
+        assertEquals(0.dp, recordedSlotHeight)
+        composeRule.onNodeWithTag("ad_banner_container").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
 
-        // 2. When LOADED at 320dp -> zero layout jump (exact same card bounds as LOADING)
+        // 2. When LOADED at 320dp -> frameless creative with 12dp horizontal margins and exact adSize height
         composeRule.runOnUiThread { loadState = BannerAdLoadState.LOADED }
         composeRule.waitForIdle()
-        val loadedCard320 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
-        assertEquals(loadingCard320.top, loadedCard320.top)
-        assertEquals(loadingCard320.bottom, loadedCard320.bottom)
+        val expectedHeight320 = size320.height.coerceAtLeast(50).dp
+        assertEquals(expectedHeight320, recordedSlotHeight)
+        val container320 = composeRule.onNodeWithTag("ad_banner_container").getBoundsInRoot()
         val frame320 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
-        assertTrue("Inner top margin must be >= 12dp for Test Ad label", frame320.top - loadedCard320.top >= 11.5.dp)
+        assertEquals(12.dp, frame320.left)
+        assertEquals(308.dp, frame320.right)
+        assertEquals(expectedHeight320, frame320.bottom - frame320.top)
+        assertTrue("Transparent top margin must be >= 12dp for Test Ad label", frame320.top - container320.top >= 11.5.dp)
 
-        // Verify outer container stays transparent, while ad_banner_card carries surfaceContainer + 1dp border + clip
+        // Verify ZERO Background, ZERO Border on both container and frame, and ZERO ad_banner_card
+        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
         val containerMods = composeRule.onNodeWithTag("ad_banner_container").fetchSemanticsNode()
             .layoutInfo.getModifierInfo().map { it.modifier.toString() }
-        val cardMods = composeRule.onNodeWithTag("ad_banner_card").fetchSemanticsNode()
+        val frameMods = composeRule.onNodeWithTag("ad_banner_frame").fetchSemanticsNode()
             .layoutInfo.getModifierInfo().map { it.modifier.toString() }
         assertFalse(
-            "ad_banner_container must stay transparent",
-            containerMods.any { it.contains("Background") },
+            "ad_banner_container must have zero Background fill: $containerMods",
+            containerMods.any { it.contains("Background") || it.contains("Border") },
         )
-        assertTrue(
-            "ad_banner_card must provide opaque theme surface + border + clip",
-            cardMods.any { it.contains("Background") } && cardMods.any { it.contains("Border") },
+        assertFalse(
+            "ad_banner_frame must have zero Background fill or Border: $frameMods",
+            frameMods.any { it.contains("Background") || it.contains("Border") },
         )
 
-        // 3. Resize container to 411dp -> card aligns to 16dp horizontal edges
+        // 3. Resize container to 411dp -> creative aligns to 16dp horizontal edges
         composeRule.runOnUiThread { slotWidth = 411.dp }
         composeRule.waitForIdle()
-        val loadedCard411 = composeRule.onNodeWithTag("ad_banner_card").getBoundsInRoot()
-        assertEquals(16.dp, loadedCard411.left)
-        assertEquals(395.dp, loadedCard411.right)
+        val frame411 = composeRule.onNodeWithTag("ad_banner_frame").getBoundsInRoot()
+        assertEquals(16.dp, frame411.left)
+        assertEquals(395.dp, frame411.right)
 
         // 4. When FAILED -> slot collapses cleanly to 0dp
         composeRule.runOnUiThread { loadState = BannerAdLoadState.FAILED }
         composeRule.waitForIdle()
         assertEquals(0.dp, recordedSlotHeight)
-        composeRule.onNodeWithTag("ad_banner_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("ad_banner_frame").assertDoesNotExist()
     }
 }
