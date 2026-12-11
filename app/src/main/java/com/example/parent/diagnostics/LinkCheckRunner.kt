@@ -2,8 +2,11 @@ package com.example.parent.diagnostics
 
 import android.content.Context
 import com.example.parent.BuildConfig
+import com.example.parent.data.AppCheckRuntimeStatus
+import com.example.parent.data.AppCheckStatusSnapshot
 import com.example.parent.data.FeatureFlagsGateway
 import com.example.parent.data.LinkCodeValidator
+import com.example.parent.data.ParentAppCheckManager
 import com.example.parent.data.ParentFirestoreProvider
 import com.example.parent.model.RichFieldsPresence
 import com.google.android.gms.tasks.Task
@@ -14,6 +17,7 @@ import com.google.firebase.firestore.Source
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class LinkCheckStepId {
     AUTH_UID,
@@ -21,6 +25,7 @@ enum class LinkCheckStepId {
     CHILD_SUMMARIES_QUERY,
     SELECTED_CHILD_DOC,
     LINK_CODE_LOOKUP,
+    APP_CHECK,
 }
 
 enum class LinkCheckStepStatus {
@@ -53,6 +58,7 @@ data class LinkCheckReport(
     val maxReads: Int,
     val steps: List<LinkCheckStepResult>,
     val richFields: RichFieldsPresence? = null,
+    val appCheckStatus: AppCheckStatusSnapshot = AppCheckStatusSnapshot(),
 ) {
     val firstFailure: LinkCheckFailureDetail?
         get() = steps.firstOrNull { it.status == LinkCheckStepStatus.FAIL }?.failure
@@ -72,6 +78,7 @@ data class LinkCheckReport(
         appendLine("Version: ${CrashLogScrubber.scrub(appVersion)}")
         appendLine("FirestoreDB: ${LinkCheckMasking.maskToken(databaseId)}")
         appendLine("ServerReads: $readsUsed/$maxReads")
+        appendLine("AppCheck: ${appCheckStatus.status.name} (${appCheckStatus.providerLabel})")
         richFields?.let {
             appendLine("RichFields: ${it.toSummaryLine()}")
         }
@@ -124,11 +131,13 @@ interface LinkCheckGateway {
     suspend fun queryChildSummariesCount(uid: String, limit: Int): LinkCheckChildQueryOutcome
     suspend fun getSelectedChildDoc(documentPath: String): LinkCheckDocGetOutcome
     suspend fun getLinkCodeDocNonRedeeming(orgId: String, code: String): LinkCheckCodeGetOutcome
+    fun getAppCheckStatus(): AppCheckStatusSnapshot = ParentAppCheckManager.currentStatus()
 }
 
 class FirebaseLinkCheckGateway(
     private val context: Context,
     private val featureFlagsGateway: FeatureFlagsGateway? = null,
+    private val operationTimeoutMs: Long = DEFAULT_DIAGNOSTIC_TIMEOUT_MS,
     private val firestoreProvider: () -> FirebaseFirestore = {
         ParentFirestoreProvider.getFirestore(context)
     },
@@ -232,17 +241,27 @@ class FirebaseLinkCheckGateway(
         )
     }
 
-    private suspend fun <T> Task<T>.awaitTaskResult(): T = suspendCancellableCoroutine { cont ->
-        addOnCompleteListener { task ->
-            if (!cont.isActive) return@addOnCompleteListener
-            val ex = task.exception
-            if (ex != null) {
-                cont.resumeWith(Result.failure(ex))
-            } else {
-                @Suppress("UNCHECKED_CAST")
-                cont.resume(task.result as T)
+    private class DiagnosticTimeoutException : RuntimeException("DEADLINE_EXCEEDED")
+
+    private suspend fun <T> Task<T>.awaitTaskResult(): T {
+        return withTimeoutOrNull(operationTimeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                addOnCompleteListener { task ->
+                    if (!cont.isActive) return@addOnCompleteListener
+                    val ex = task.exception
+                    if (ex != null) {
+                        cont.resumeWith(Result.failure(ex))
+                    } else {
+                        @Suppress("UNCHECKED_CAST")
+                        cont.resume(task.result as T)
+                    }
+                }
             }
-        }
+        } ?: throw DiagnosticTimeoutException()
+    }
+
+    companion object {
+        const val DEFAULT_DIAGNOSTIC_TIMEOUT_MS = 12_000L
     }
 }
 
@@ -558,6 +577,34 @@ class LinkCheckRunner(
         }
         steps += codeStep
 
+        // Step 6: App Check readiness (0 Firestore reads)
+        val appCheck = gateway.getAppCheckStatus()
+        val appCheckStep = when (appCheck.status) {
+            AppCheckRuntimeStatus.OFF -> LinkCheckStepResult(
+                id = LinkCheckStepId.APP_CHECK,
+                status = LinkCheckStepStatus.PASS,
+                summary = "OFF (app_check_enabled=false; enforcement disabled)",
+            )
+            AppCheckRuntimeStatus.ON -> LinkCheckStepResult(
+                id = LinkCheckStepId.APP_CHECK,
+                status = LinkCheckStepStatus.PASS,
+                summary = "ON (${appCheck.providerLabel})",
+            )
+            AppCheckRuntimeStatus.ERROR -> LinkCheckStepResult(
+                id = LinkCheckStepId.APP_CHECK,
+                status = LinkCheckStepStatus.WARN,
+                summary = "ERROR (${appCheck.errorSummary ?: "initialization failed"})",
+                failure = LinkCheckFailureDetail(
+                    stepName = "APP_CHECK",
+                    operation = "FirebaseAppCheck.installAppCheckProviderFactory",
+                    maskedPath = "appCheck/${appCheck.providerLabel}",
+                    exceptionCode = "APP_CHECK_INIT_ERROR",
+                    fixHint = "Check SHA-256 Play Integrity registration in Firebase Console or keep app_check_enabled=false until Play Store rollout completes.",
+                ),
+            )
+        }
+        steps += appCheckStep
+
         return LinkCheckReport(
             executedAtMs = nowMs,
             appVersion = appVersion,
@@ -566,6 +613,7 @@ class LinkCheckRunner(
             maxReads = MAX_READS,
             steps = steps,
             richFields = inspectedRichFields,
+            appCheckStatus = appCheck,
         )
     }
 

@@ -53,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.AppCheckRuntimeStatus
 import com.example.parent.data.LinkCodeValidator
 import com.example.parent.diagnostics.LinkCheckMasking
 import com.example.parent.diagnostics.LinkCheckReport
@@ -196,6 +197,22 @@ fun LinkCheckScreen(
                         tone = if (isUsingFirestore) StatusTone.INFO else StatusTone.NEUTRAL,
                         cornerRadius = 10.dp,
                     )
+                    report?.appCheckStatus?.let { appCheck ->
+                        val chipTone = when (appCheck.status) {
+                            AppCheckRuntimeStatus.ON -> StatusTone.SUCCESS
+                            AppCheckRuntimeStatus.OFF -> StatusTone.NEUTRAL
+                            AppCheckRuntimeStatus.ERROR -> StatusTone.WARNING
+                        }
+                        StatusChip(
+                            text = stringResource(
+                                R.string.link_check_app_check_chip_format,
+                                appCheck.status.name,
+                            ),
+                            tone = chipTone,
+                            cornerRadius = 10.dp,
+                            modifier = Modifier.testTag("link_check_app_check_chip"),
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -303,6 +320,7 @@ fun LinkCheckScreen(
                     LinkCheckStepId.CHILD_SUMMARIES_QUERY -> R.string.link_check_step_query
                     LinkCheckStepId.SELECTED_CHILD_DOC -> R.string.link_check_step_child_doc
                     LinkCheckStepId.LINK_CODE_LOOKUP -> R.string.link_check_step_code_lookup
+                    LinkCheckStepId.APP_CHECK -> R.string.link_check_step_app_check
                 }
                 val (statusTone, statusLabelRes, statusIcon) = when (step.status) {
                     LinkCheckStepStatus.PASS -> Triple(

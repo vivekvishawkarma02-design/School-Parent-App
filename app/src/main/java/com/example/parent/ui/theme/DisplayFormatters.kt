@@ -33,22 +33,28 @@ object ParentDisplayFormatters {
         "जुल", "अग", "सित", "अक्टू", "नवं", "दिसं",
     )
 
-    private val ISO_DATE_REGEX = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$""")
+    val IST_TIME_ZONE: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
+
+    private val ISO_DATE_ONLY_REGEX = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})$""")
+    private val ISO_INSTANT_REGEX = Regex("""^\d{4}-\d{1,2}-\d{1,2}[T\s]\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?$""")
+    private val ISO_PREFIX_REGEX = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$""")
     private val MONTH_KEY_REGEX = Regex("""^(\d{4})-(\d{1,2})$""")
     private val EN_TEXT_DATE_REGEX = Regex("""^0?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$""")
     private val MONTH_YEAR_NAME_REGEX = Regex("""^([A-Za-z]+)\s+(\d{4})$""")
     private val EPOCH_MS_REGEX = Regex("""^\d{10,14}$""")
 
     /**
-     * Formats an epoch timestamp (ms) into `"14 Dec 2026"` (EN) or `"14 दिसंबर 2026"` (HI).
-     * When [compact] is true, Hindi uses concise month forms (`"14 दिसं 2026"`) for tight metric tiles.
+     * Formats an epoch timestamp (ms) into `"14 Dec 2026"` (EN) or `"14 दिसंबर 2026"` (HI)
+     * in Asia/Kolkata (IST) calendar day.
      */
     fun formatDateMs(
         ms: Long,
         isHindi: Boolean,
         compact: Boolean = false,
+        timeZone: TimeZone = IST_TIME_ZONE,
     ): String {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        if (ms <= 0L) return ""
+        val cal = Calendar.getInstance(timeZone).apply {
             timeInMillis = ms
         }
         val day = cal.get(Calendar.DAY_OF_MONTH)
@@ -66,7 +72,7 @@ object ParentDisplayFormatters {
     /**
      * Formats any incoming date string (`YYYY-MM-DD`, ISO timestamp, epoch ms string,
      * or `"05 Dec 2026"` / `"14 Dec 2026"`) into the unified bilingual display format.
-     * Blank strings or `"—"` pass through unchanged.
+     * Blank strings or `"—"` pass through; impossible calendar dates (e.g. `2026-02-31`) are rejected.
      */
     fun formatDate(
         raw: String?,
@@ -78,26 +84,49 @@ object ParentDisplayFormatters {
         if (trimmed.isEmpty()) return emptyPlaceholder
         if (trimmed == "—" || trimmed == "-") return "—"
 
-        ISO_DATE_REGEX.matchEntire(trimmed)?.let { match ->
+        ISO_DATE_ONLY_REGEX.matchEntire(trimmed)?.let { match ->
             val year = match.groupValues[1].toIntOrNull()
             val month = match.groupValues[2].toIntOrNull()
             val day = match.groupValues[3].toIntOrNull()
-            if (year != null && month in 1..12 && day in 1..31) {
+            if (year != null && month != null && day != null && isValidCalendarDate(year, month, day)) {
                 return formatParts(
-                    day = day!!,
-                    monthOneBased = month!!,
+                    day = day,
+                    monthOneBased = month,
                     year = year,
                     isHindi = isHindi,
                     compact = compact,
                 )
             }
+            return trimmed
+        }
+
+        if (ISO_INSTANT_REGEX.matches(trimmed)) {
+            parseIsoTimestampMs(trimmed)?.let { ms ->
+                return formatDateMs(ms, isHindi = isHindi, compact = compact, timeZone = IST_TIME_ZONE)
+            }
+        }
+
+        ISO_PREFIX_REGEX.matchEntire(trimmed)?.let { match ->
+            val year = match.groupValues[1].toIntOrNull()
+            val month = match.groupValues[2].toIntOrNull()
+            val day = match.groupValues[3].toIntOrNull()
+            if (year != null && month != null && day != null && isValidCalendarDate(year, month, day)) {
+                return formatParts(
+                    day = day,
+                    monthOneBased = month,
+                    year = year,
+                    isHindi = isHindi,
+                    compact = compact,
+                )
+            }
+            return trimmed
         }
 
         if (EPOCH_MS_REGEX.matches(trimmed)) {
             val ms = trimmed.toLongOrNull()
-            if (ms != null) {
+            if (ms != null && ms > 0L) {
                 val epochMs = if (trimmed.length <= 10) ms * 1000L else ms
-                return formatDateMs(epochMs, isHindi = isHindi, compact = compact)
+                return formatDateMs(epochMs, isHindi = isHindi, compact = compact, timeZone = IST_TIME_ZONE)
             }
         }
 
@@ -105,7 +134,7 @@ object ParentDisplayFormatters {
             val day = match.groupValues[1].toIntOrNull()
             val monthIdx = resolveMonthIndex(match.groupValues[2])
             val year = match.groupValues[3].toIntOrNull()
-            if (day != null && day in 1..31 && monthIdx != null && year != null) {
+            if (day != null && monthIdx != null && year != null && isValidCalendarDate(year, monthIdx + 1, day)) {
                 return formatParts(
                     day = day,
                     monthOneBased = monthIdx + 1,
@@ -123,7 +152,7 @@ object ParentDisplayFormatters {
             if (trimmed.contains(" $hiFull ") || trimmed.contains(" $hiCompact ")) {
                 val day = trimmed.substringBefore(" ").toIntOrNull()
                 val year = trimmed.substringAfterLast(" ").toIntOrNull()
-                if (day != null && year != null) {
+                if (day != null && year != null && isValidCalendarDate(year, idx + 1, day)) {
                     return formatParts(
                         day = day,
                         monthOneBased = idx + 1,
@@ -139,12 +168,12 @@ object ParentDisplayFormatters {
         for (pattern in listOf("yyyy/MM/dd", "dd/MM/yyyy", "dd-MM-yyyy")) {
             val parsed: Date? = runCatching {
                 SimpleDateFormat(pattern, Locale.ENGLISH).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
+                    timeZone = IST_TIME_ZONE
                     isLenient = false
                 }.parse(trimmed)
             }.getOrNull()
             if (parsed != null) {
-                return formatDateMs(parsed.time, isHindi = isHindi, compact = compact)
+                return formatDateMs(parsed.time, isHindi = isHindi, compact = compact, timeZone = IST_TIME_ZONE)
             }
         }
 
@@ -192,7 +221,7 @@ object ParentDisplayFormatters {
     fun formatTermOrDate(raw: String?, isHindi: Boolean): String {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) return ""
-        if (ISO_DATE_REGEX.matches(trimmed) ||
+        if (ISO_PREFIX_REGEX.matches(trimmed) ||
             EN_TEXT_DATE_REGEX.matches(trimmed) ||
             EPOCH_MS_REGEX.matches(trimmed)
         ) {
@@ -210,12 +239,12 @@ object ParentDisplayFormatters {
 
     /**
      * Formats an epoch timestamp (ms) into `"14 Dec 2026, 4:10 pm"` (EN) or
-     * `"14 दिसंबर 2026, 4:10 pm"` (HI) using the supplied time zone.
+     * `"14 दिसंबर 2026, 4:10 pm"` (HI) using Asia/Kolkata (IST) by default.
      */
     fun formatDateTimeMs(
         ms: Long,
         isHindi: Boolean,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = IST_TIME_ZONE,
     ): String {
         if (ms <= 0L) return ""
         val cal = Calendar.getInstance(timeZone).apply {
@@ -346,15 +375,22 @@ object ParentDisplayFormatters {
 
     /**
      * Formats decimal exam scores cleanly: `442.5 -> "442.5"`, `430.0 -> "430"`.
+     * Rejects NaN / Infinity safely.
      */
     fun formatScoreNumber(score: Double): String {
+        if (!score.isFinite()) return "0"
         val safe = score.coerceAtLeast(0.0)
+        if (safe >= Long.MAX_VALUE.toDouble()) return Long.MAX_VALUE.toString()
         val rounded = safe.toLong()
         if (kotlin.math.abs(safe - rounded.toDouble()) < 1e-6) {
             return rounded.toString()
         }
         val fixed = String.format(Locale.ENGLISH, "%.2f", safe)
         return fixed.trimEnd('0').trimEnd('.')
+    }
+
+    fun safePercentage(percent: Double): Double {
+        return if (percent.isFinite()) percent.coerceIn(0.0, 100.0) else 0.0
     }
 
     data class DiarySegment(
@@ -412,6 +448,48 @@ object ParentDisplayFormatters {
             if (lower == full.lowercase(Locale.ENGLISH)) return idx
         }
         if (lower == "sept") return 8
+        return null
+    }
+
+    fun isValidCalendarDate(year: Int, monthOneBased: Int, day: Int): Boolean {
+        if (year !in 1900..2100 || monthOneBased !in 1..12 || day !in 1..31) return false
+        return runCatching {
+            Calendar.getInstance(IST_TIME_ZONE).apply {
+                isLenient = false
+                clear()
+                set(year, monthOneBased - 1, day)
+                get(Calendar.DAY_OF_MONTH)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun parseIsoTimestampMs(raw: String): Long? {
+        val normalized = raw.trim().replace(' ', 'T')
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSX",
+            "yyyy-MM-dd'T'HH:mm:ssX",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm",
+        )
+        for (pattern in patterns) {
+            val parsed = runCatching {
+                SimpleDateFormat(pattern, Locale.ENGLISH).apply {
+                    isLenient = false
+                    timeZone = if (pattern.endsWith("'Z'")) {
+                        TimeZone.getTimeZone("UTC")
+                    } else {
+                        IST_TIME_ZONE
+                    }
+                }.parse(normalized)?.time
+            }.getOrNull()
+            if (parsed != null) return parsed
+        }
         return null
     }
 }

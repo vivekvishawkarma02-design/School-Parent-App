@@ -153,7 +153,9 @@ fun SchoolParentApp(
     val showBannerOnCurrentDestination =
         uiState.currentScreen == AppScreen.MAIN &&
             !uiState.appLock.isLocked &&
-            subScreen is SubScreen.None
+            subScreen is SubScreen.None &&
+            !uiState.showAddChildDialog &&
+            uiState.pendingLinkConfirmation == null
 
     val signOutTitle = stringResource(R.string.feedback_sign_out_title)
     val signOutMessage = stringResource(R.string.feedback_sign_out_message)
@@ -275,6 +277,7 @@ fun SchoolParentApp(
                             readNoticeIds = readNoticeIds,
                             unreadNoticeCount = unreadNoticeCount,
                             selectedChildRichFields = selectedChildRichFields,
+                            nowMsProvider = viewModel::currentTimeMs,
                             onSelectTab = { tab ->
                                 requestedNoticesSegment = 0
                                 detailReturnSubScreen = SubScreen.None
@@ -490,6 +493,7 @@ private fun MainPortalShell(
     onRemoveChildAccess: (ChildSummary) -> Unit,
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit,
     onSignOut: () -> Unit,
+    nowMsProvider: () -> Long,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val isImeVisible = rememberIsImeVisible()
@@ -730,6 +734,8 @@ private fun MainPortalShell(
                                                 requiresAppUpdate = uiState.requiresAppUpdate,
                                                 dataErrorKind = uiState.dataErrorKind,
                                                 isOnline = uiState.isOnline,
+                                                isFromCache = uiState.isFromCache,
+                                                nowMsProvider = nowMsProvider,
                                                 linkCodeInput = uiState.linkCodeInput,
                                                 onLinkCodeInputChange = onLinkCodeInputChange,
                                                 onSubmitLinkCode = onSubmitLinkCode,

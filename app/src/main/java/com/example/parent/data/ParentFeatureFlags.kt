@@ -9,6 +9,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shared Firebase Remote Config defaults so AdMob and data-source feature flags never overwrite
@@ -17,26 +18,53 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 object RemoteConfigDefaults {
     const val KEY_USE_FIRESTORE_DATA_SOURCE = "use_firestore_data_source"
     const val DEFAULT_USE_FIRESTORE_DATA_SOURCE = false
+    const val KEY_APP_CHECK_ENABLED = "app_check_enabled"
+    val DEFAULT_APP_CHECK_ENABLED: Boolean
+        get() = BuildConfig.APP_CHECK_ENABLED_DEFAULT
 
     fun allDefaults(): Map<String, Any> = buildMap {
         putAll(AdsConfig.defaultMap())
         put(KEY_USE_FIRESTORE_DATA_SOURCE, DEFAULT_USE_FIRESTORE_DATA_SOURCE)
+        put(KEY_APP_CHECK_ENABLED, DEFAULT_APP_CHECK_ENABLED)
     }
 }
 
+data class FeatureFlagsSnapshot(
+    val useFirestore: Boolean,
+    val appCheckEnabled: Boolean,
+    val fetchSucceeded: Boolean = true,
+    val errorMessage: String? = null,
+)
+
 interface FeatureFlagsGateway {
     suspend fun fetchUseFirestoreDataSource(): Boolean
+
+    suspend fun fetchFlagsSnapshot(): FeatureFlagsSnapshot = FeatureFlagsSnapshot(
+        useFirestore = fetchUseFirestoreDataSource(),
+        appCheckEnabled = RemoteConfigDefaults.DEFAULT_APP_CHECK_ENABLED,
+        fetchSucceeded = true,
+    )
 }
 
 class FirebaseFeatureFlagsGateway(
     private val context: Context,
+    private val operationTimeoutMs: Long = DEFAULT_RC_TIMEOUT_MS,
 ) : FeatureFlagsGateway {
 
     override suspend fun fetchUseFirestoreDataSource(): Boolean {
-        val fallback = BuildConfig.USE_FIRESTORE_DATA_SOURCE
+        return fetchFlagsSnapshot().useFirestore
+    }
+
+    override suspend fun fetchFlagsSnapshot(): FeatureFlagsSnapshot {
+        val fallbackFirestore = BuildConfig.USE_FIRESTORE_DATA_SOURCE
+        val fallbackAppCheck = RemoteConfigDefaults.DEFAULT_APP_CHECK_ENABLED
         val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
         if (!hasFirebase) {
-            return fallback
+            return FeatureFlagsSnapshot(
+                useFirestore = fallbackFirestore,
+                appCheckEnabled = fallbackAppCheck,
+                fetchSucceeded = true,
+            )
         }
 
         return runCatching {
@@ -44,22 +72,43 @@ class FirebaseFeatureFlagsGateway(
             val settings = FirebaseRemoteConfigSettings.Builder()
                 .setMinimumFetchIntervalInSeconds(AdsConfig.MIN_FETCH_INTERVAL_SECONDS)
                 .build()
-            remoteConfig.setConfigSettingsAsync(settings).awaitCompletion()
-            remoteConfig.setDefaultsAsync(RemoteConfigDefaults.allDefaults()).awaitCompletion()
-            remoteConfig.fetchAndActivate().awaitCompletion()
-            val remoteEnabled = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
-            fallback || remoteEnabled
-        }.getOrDefault(fallback)
+            withTimeoutOrNull(operationTimeoutMs) {
+                remoteConfig.setConfigSettingsAsync(settings).awaitResultOrThrow()
+                remoteConfig.setDefaultsAsync(RemoteConfigDefaults.allDefaults()).awaitResultOrThrow()
+                remoteConfig.fetchAndActivate().awaitResultOrThrow()
+            } ?: throw IllegalStateException("remote_config_timeout")
+
+            val remoteFirestore = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
+            val remoteAppCheck = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_APP_CHECK_ENABLED)
+            FeatureFlagsSnapshot(
+                useFirestore = fallbackFirestore || remoteFirestore,
+                appCheckEnabled = remoteAppCheck,
+                fetchSucceeded = true,
+            )
+        }.getOrElse { err ->
+            FeatureFlagsSnapshot(
+                useFirestore = fallbackFirestore,
+                appCheckEnabled = fallbackAppCheck,
+                fetchSucceeded = false,
+                errorMessage = err.localizedMessage ?: err::class.java.simpleName,
+            )
+        }
     }
 
-    private suspend fun <T> Task<T>.awaitCompletion(): T? = suspendCancellableCoroutine { cont ->
+    private suspend fun <T> Task<T>.awaitResultOrThrow(): T = suspendCancellableCoroutine { cont ->
         addOnCompleteListener { task ->
             if (!cont.isActive) return@addOnCompleteListener
-            if (task.isSuccessful) {
-                cont.resume(task.result)
+            val ex = task.exception
+            if (ex != null) {
+                cont.resumeWith(Result.failure(ex))
             } else {
-                cont.resume(null)
+                @Suppress("UNCHECKED_CAST")
+                cont.resume(task.result as T)
             }
         }
+    }
+
+    companion object {
+        const val DEFAULT_RC_TIMEOUT_MS = 10_000L
     }
 }

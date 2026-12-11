@@ -92,7 +92,9 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
-        viewModel.onAppForegroundChanged(false)
+        if (!isChangingConfigurations) {
+            viewModel.onAppForegroundChanged(false)
+        }
         super.onStop()
     }
 }

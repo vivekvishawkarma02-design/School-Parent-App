@@ -473,7 +473,7 @@ fun FeesScreen(
                                                     }
                                                 }
                                                 Text(
-                                                    text = ParentDisplayFormatters.formatRupees(due.amountInr.toLong()),
+                                                    text = ParentDisplayFormatters.formatRupeesFromPaise(due.amountPaise),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.tertiary,
@@ -586,7 +586,7 @@ fun FeesScreen(
                                                         raw = receipt.dateLabel,
                                                         isHindi = isHindi,
                                                     )
-                                                    val formattedAmt = ParentDisplayFormatters.formatRupees(receipt.amountInr.toLong())
+                                                    val formattedAmt = ParentDisplayFormatters.formatRupeesFromPaise(receipt.amountPaise)
                                                     Text(
                                                         text = "$formattedReceiptDate • $formattedAmt",
                                                         style = MaterialTheme.typography.bodySmall,
@@ -676,7 +676,7 @@ fun FeesScreen(
                     )
                     ReceiptDetailRow(
                         label = stringResource(R.string.fees_amount_label),
-                        value = ParentDisplayFormatters.formatRupees(receiptToShow.amountInr.toLong()),
+                        value = ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise),
                     )
                     ReceiptDetailRow(
                         label = stringResource(R.string.fees_date_label),

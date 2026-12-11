@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class SnapshotDocument(
     val id: String,
@@ -58,6 +59,7 @@ interface FirestoreChildClient {
 
 class FirebaseChildSummaryClient(
     private val context: Context? = null,
+    private val operationTimeoutMs: Long = DEFAULT_OPERATION_TIMEOUT_MS,
     private val firestoreProvider: () -> FirebaseFirestore = {
         ParentFirestoreProvider.getFirestore(context)
     },
@@ -74,10 +76,11 @@ class FirebaseChildSummaryClient(
     private suspend fun queryChildren(guardianUid: String, source: Source): SnapshotEvent {
         return runCatching {
             val db = firestoreProvider()
-            db.collectionGroup(COLLECTION_GROUP_CHILD_SUMMARIES)
+            val task = db.collectionGroup(COLLECTION_GROUP_CHILD_SUMMARIES)
                 .whereArrayContains(FIELD_GUARDIAN_UIDS, guardianUid)
                 .get(source)
-                .awaitResult()
+            withTimeoutOrNull(operationTimeoutMs) { task.awaitResult() }
+                ?: throw OperationTimeoutException()
         }.fold(
             onSuccess = { snapshot ->
                 val docs = snapshot.documents.map { doc ->
@@ -93,20 +96,31 @@ class FirebaseChildSummaryClient(
                 )
             },
             onFailure = { err ->
-                val ffe = err as? FirebaseFirestoreException
-                val code = ffe?.code
-                val msg = ffe?.message.orEmpty()
-                SnapshotEvent.Failure(
-                    isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
-                    isMissingIndex = code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
-                        msg.contains("requires an index", ignoreCase = true),
-                    isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE ||
-                        code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                    message = err.localizedMessage,
-                )
+                if (err is OperationTimeoutException) {
+                    SnapshotEvent.Failure(
+                        isPermissionDenied = false,
+                        isMissingIndex = false,
+                        isUnavailableOrOffline = true,
+                        message = "operation_timeout",
+                    )
+                } else {
+                    val ffe = err as? FirebaseFirestoreException
+                    val code = ffe?.code
+                    val msg = ffe?.message.orEmpty()
+                    SnapshotEvent.Failure(
+                        isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                        isMissingIndex = code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
+                            msg.contains("requires an index", ignoreCase = true),
+                        isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                            code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                        message = err.localizedMessage,
+                    )
+                }
             },
         )
     }
+
+    private class OperationTimeoutException : RuntimeException("operation_timeout")
 
     override fun attachChildDocumentListener(
         documentPath: String,
@@ -122,7 +136,8 @@ class FirebaseChildSummaryClient(
                     onEvent(
                         SnapshotEvent.Failure(
                             isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
-                            isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE,
+                            isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                                code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
                             message = error.localizedMessage,
                         ),
                     )
@@ -179,6 +194,7 @@ class FirebaseChildSummaryClient(
     companion object {
         const val COLLECTION_GROUP_CHILD_SUMMARIES = "childSummaries"
         const val FIELD_GUARDIAN_UIDS = "guardianUids"
+        const val DEFAULT_OPERATION_TIMEOUT_MS = 12_000L
     }
 }
 
@@ -396,13 +412,17 @@ class FirestoreParentDataSource(
             }
             return
         }
-        if (failure.isUnavailableOrOffline && latestSummariesById.isNotEmpty()) {
-            lastListFromCache = true
-            stateFlow.value = ParentChildrenLoadState.Success(
-                children = latestSummariesById.values.toList(),
-                requiresAppUpdate = false,
-                isFromCache = true,
-            )
+        if (failure.isUnavailableOrOffline) {
+            if (latestSummariesById.isEmpty()) {
+                stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.TIMEOUT_OR_OFFLINE)
+            } else {
+                lastListFromCache = true
+                stateFlow.value = ParentChildrenLoadState.Success(
+                    children = latestSummariesById.values.toList(),
+                    requiresAppUpdate = false,
+                    isFromCache = true,
+                )
+            }
             return
         }
         if (latestSummariesById.isEmpty()) {
@@ -490,14 +510,27 @@ class FirestoreParentDataSource(
         when (event) {
             is SnapshotEvent.Failure -> {
                 if (event.isPermissionDenied) {
-                    latestSummariesById.entries.removeAll { it.value.child.documentPath == watchedPath }
-                    if (latestSummariesById.isEmpty()) {
+                    val updatedMap = LinkedHashMap(latestSummariesById)
+                    val before = updatedMap.size
+                    updatedMap.entries.removeAll { it.value.child.documentPath == watchedPath }
+                    latestSummariesById = updatedMap
+                    val removed = (before - updatedMap.size).coerceAtLeast(if (before > 0) 1 else 0)
+                    if (updatedMap.isEmpty()) {
+                        selectedChildPath = null
                         detachListenerNow()
                         stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.PERMISSION_DENIED)
                     } else {
+                        val nextPath = updatedMap.values.firstOrNull()?.child?.documentPath?.takeIf { it.isNotBlank() }
+                        selectedChildPath = nextPath
+                        if (nextPath == null) {
+                            detachListenerNow()
+                        } else if (isScreenActive) {
+                            attachSelectedChildListenerIfNeeded()
+                        }
                         stateFlow.value = ParentChildrenLoadState.Success(
-                            children = latestSummariesById.values.toList(),
+                            children = updatedMap.values.toList(),
                             isFromCache = lastListFromCache,
+                            removedChildCount = removed,
                         )
                     }
                 }
@@ -507,12 +540,28 @@ class FirestoreParentDataSource(
                 readMeter.onSnapshotReceived(event.docs.size)
                 val nowMs = nowProvider()
                 val updatedMap = LinkedHashMap(latestSummariesById)
+                val sizeBefore = updatedMap.size
                 var requiresUpdate = false
+                var explicitlyRemoved = 0
 
                 if (event.docs.isEmpty()) {
-                    updatedMap.entries.removeAll { it.value.child.documentPath == watchedPath }
+                    if (updatedMap.entries.removeAll { it.value.child.documentPath == watchedPath }) {
+                        explicitlyRemoved += (sizeBefore - updatedMap.size).coerceAtLeast(1)
+                    }
                 } else {
                     for (doc in event.docs) {
+                        val rawGuardians = doc.data[FirebaseChildSummaryClient.FIELD_GUARDIAN_UIDS] as? List<*>
+                        if (rawGuardians != null) {
+                            val activeGuardians = rawGuardians.mapNotNull { (it as? String)?.trim() }
+                            if (currentUid !in activeGuardians) {
+                                updatedMap.entries.removeAll {
+                                    it.key == doc.id || it.value.child.documentPath == watchedPath
+                                }
+                                explicitlyRemoved += 1
+                                continue
+                            }
+                        }
+
                         val mappedResult = runCatching {
                             ChildSummaryMapper.map(
                                 data = doc.data,
@@ -532,8 +581,11 @@ class FirestoreParentDataSource(
                             ChildSummaryMapper.MapResult.HiddenMissingStatus,
                             ChildSummaryMapper.MapResult.HiddenExpiredLeft,
                             -> {
-                                updatedMap.entries.removeAll {
-                                    it.key == doc.id || it.value.child.documentPath == watchedPath
+                                if (updatedMap.entries.removeAll {
+                                        it.key == doc.id || it.value.child.documentPath == watchedPath
+                                    }
+                                ) {
+                                    explicitlyRemoved += 1
                                 }
                             }
                         }
@@ -542,10 +594,20 @@ class FirestoreParentDataSource(
 
                 latestSummariesById = updatedMap
                 lastListFromCache = event.isFromCache
+                if (explicitlyRemoved > 0 || updatedMap.values.none { it.child.documentPath == selectedChildPath }) {
+                    val nextPath = updatedMap.values.firstOrNull()?.child?.documentPath?.takeIf { it.isNotBlank() }
+                    selectedChildPath = nextPath
+                    if (nextPath == null) {
+                        detachListenerNow()
+                    } else if (isScreenActive) {
+                        attachSelectedChildListenerIfNeeded()
+                    }
+                }
                 stateFlow.value = ParentChildrenLoadState.Success(
                     children = updatedMap.values.toList(),
                     requiresAppUpdate = requiresUpdate,
                     isFromCache = event.isFromCache,
+                    removedChildCount = explicitlyRemoved,
                 )
             }
         }

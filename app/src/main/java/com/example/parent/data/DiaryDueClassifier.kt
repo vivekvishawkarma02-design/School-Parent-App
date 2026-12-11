@@ -68,19 +68,20 @@ object DiaryDueClassifier {
             val y = isoMatch.groupValues[1].toIntOrNull() ?: return null
             val m = isoMatch.groupValues[2].toIntOrNull() ?: return null
             val d = isoMatch.groupValues[3].toIntOrNull() ?: return null
-            if (m in 1..12 && d in 1..31) {
+            if (com.example.parent.ui.theme.ParentDisplayFormatters.isValidCalendarDate(y, m, d)) {
                 return toEpochDay(y, m, d)
             }
+            return null
         }
         val patterns = listOf("dd MMM yyyy", "d MMM yyyy", "dd/MM/yyyy")
         for (pattern in patterns) {
             val parsed = runCatching {
                 SimpleDateFormat(pattern, Locale.ENGLISH).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
+                    timeZone = TimeZone.getTimeZone("Asia/Kolkata")
                     isLenient = false
                 }.parse(clean)
             }.getOrNull() ?: continue
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { time = parsed }
+            val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply { time = parsed }
             return toEpochDay(
                 year = cal.get(Calendar.YEAR),
                 month = cal.get(Calendar.MONTH) + 1,
@@ -92,6 +93,7 @@ object DiaryDueClassifier {
 
     private fun toEpochDay(year: Int, month: Int, day: Int): Long {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
             set(year, month - 1, day, 0, 0, 0)
             set(Calendar.MILLISECOND, 0)
         }

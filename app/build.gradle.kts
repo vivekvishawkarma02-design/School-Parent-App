@@ -48,6 +48,7 @@ android {
       "GOOGLE_WEB_CLIENT_ID",
       "\"${System.getenv("GOOGLE_WEB_CLIENT_ID") ?: ""}\"",
     )
+    buildConfigField("boolean", "APP_CHECK_ENABLED_DEFAULT", "false")
     manifestPlaceholders["ADMOB_APP_ID"] =
       System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
         ?: "ca-app-pub-3940256099942544~3347511713"
@@ -197,8 +198,9 @@ dependencies {
   implementation(libs.googleid)
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
-  // implementation(libs.firebase.appcheck.recaptcha)
-  // implementation(libs.firebase.appcheck.debug)
+  implementation(libs.firebase.appcheck)
+  releaseImplementation(libs.firebase.appcheck.playintegrity)
+  debugImplementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)

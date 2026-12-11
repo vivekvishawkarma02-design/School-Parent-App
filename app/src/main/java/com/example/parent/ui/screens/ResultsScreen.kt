@@ -234,7 +234,12 @@ fun ResultsScreen(
                                             val scoreLine = buildString {
                                                 append(stringResource(R.string.results_overall_score))
                                                 append(": ")
-                                                append(stringResource(R.string.results_percentage_format, exam.percentage))
+                                                append(
+                                                    stringResource(
+                                                        R.string.results_percentage_format,
+                                                        ParentDisplayFormatters.safePercentage(exam.percentage),
+                                                    ),
+                                                )
                                                 if (exam.totalMax > 0) {
                                                     append(" • ")
                                                     append(
@@ -388,7 +393,7 @@ fun ResultsScreen(
                         StatusChip(
                             text = stringResource(
                                 R.string.results_detail_score_summary_format,
-                                examToShow.percentage,
+                                ParentDisplayFormatters.safePercentage(examToShow.percentage),
                             ),
                             tone = StatusTone.INFO,
                             cornerRadius = 10.dp,

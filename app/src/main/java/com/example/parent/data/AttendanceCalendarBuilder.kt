@@ -96,17 +96,20 @@ object AttendanceCalendarBuilder {
             val y = isoMatch.groupValues[1].toIntOrNull() ?: return null
             val m = isoMatch.groupValues[2].toIntOrNull() ?: return null
             val d = isoMatch.groupValues[3].toIntOrNull() ?: return null
-            if (m in 1..12 && d in 1..31) return ParsedYmd(y, m, d)
+            if (com.example.parent.ui.theme.ParentDisplayFormatters.isValidCalendarDate(y, m, d)) {
+                return ParsedYmd(y, m, d)
+            }
+            return null
         }
         val patterns = listOf("dd MMM yyyy", "d MMM yyyy", "dd/MM/yyyy")
         for (pattern in patterns) {
             val date = runCatching {
                 SimpleDateFormat(pattern, Locale.ENGLISH).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
+                    timeZone = TimeZone.getTimeZone("Asia/Kolkata")
                     isLenient = false
                 }.parse(clean)
             }.getOrNull() ?: continue
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { time = date }
+            val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply { time = date }
             return ParsedYmd(
                 year = cal.get(Calendar.YEAR),
                 month = cal.get(Calendar.MONTH) + 1,
@@ -117,7 +120,8 @@ object AttendanceCalendarBuilder {
     }
 
     private fun daysInMonth(year: Int, month: Int): Int {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)
             set(Calendar.DAY_OF_MONTH, 1)
@@ -126,7 +130,8 @@ object AttendanceCalendarBuilder {
     }
 
     private fun firstDayOffsetMondayFirst(year: Int, month: Int): Int {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)
             set(Calendar.DAY_OF_MONTH, 1)

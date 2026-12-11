@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 enum class DataErrorKind {
     PERMISSION_DENIED,
     MISSING_INDEX,
+    TIMEOUT_OR_OFFLINE,
     GENERIC,
 }
 
@@ -20,6 +21,7 @@ sealed interface ParentChildrenLoadState {
         val children: List<ChildSummary>,
         val requiresAppUpdate: Boolean = false,
         val isFromCache: Boolean = false,
+        val removedChildCount: Int = 0,
     ) : ParentChildrenLoadState
     data class Error(val kind: DataErrorKind) : ParentChildrenLoadState
 }

@@ -413,4 +413,13 @@
     <string name="link_check_rich_fields_title">रिच फ़ील्ड स्थिति (M8)</string>
     <string name="link_check_rich_fields_prefix">रिच फ़ील्ड उपलब्ध</string>
     <string name="link_check_rich_fields_none">कोई वैकल्पिक रिच फ़ील्ड नहीं</string>
+
+    <!-- Audit Hardening & App Check -->
+    <string name="error_timeout_offline_title">कनेक्शन या सर्वर समय-सीमा समाप्त</string>
+    <string name="error_timeout_offline_body">स्कूल सर्वर तक पहुँचने में समय लगा या इंटरनेट बंद है। कृपया कुछ सेकंड बाद पुनः प्रयास करें।</string>
+    <string name="cached_only_banner_title">सहेजे गए रिकॉर्ड दिख रहे हैं</string>
+    <string name="cached_only_banner_subtitle">लाइव सिंक अभी उपलब्ध नहीं है — यह जानकारी फोन के स्थानीय कैश से है।</string>
+    <string name="child_removed_external_banner">इस खाते से एक बच्चे का जुड़ाव हटा दिया गया है।</string>
+    <string name="link_check_step_app_check">6. Firebase App Check सुरक्षा</string>
+    <string name="link_check_app_check_chip_format">App Check: %1$s</string>
 </resources>

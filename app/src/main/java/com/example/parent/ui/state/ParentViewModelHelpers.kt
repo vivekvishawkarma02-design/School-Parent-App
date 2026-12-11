@@ -1,11 +1,19 @@
 package com.example.parent.ui.state
 
+import android.app.Application
+import android.content.res.Configuration
 import androidx.annotation.StringRes
+import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
+import com.example.parent.data.FeatureFlagsGateway
 import com.example.parent.data.LinkChildOutcome
+import com.example.parent.data.ParentAppCheckManager
 import com.example.parent.data.PrepareLinkOutcome
+import com.example.parent.diagnostics.CrashReporter
+import com.example.parent.model.AppLanguage
 import com.example.parent.model.ChildSummary
+import java.util.Locale
 
 @StringRes
 internal fun prepareOutcomeErrorRes(outcome: PrepareLinkOutcome): Int = when (outcome) {
@@ -138,4 +146,48 @@ internal fun ParentUiState.withAppliedChildSelection(
         diaryEntries = diary,
         diaryState = if (diary.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(diary),
     )
+}
+
+internal fun Application.localizedString(language: AppLanguage, @StringRes resId: Int): String {
+    val config = Configuration(resources.configuration).apply {
+        setLocale(Locale.forLanguageTag(language.code))
+    }
+    return createConfigurationContext(config).getString(resId)
+}
+
+internal fun Application.localizedFormattedString(
+    language: AppLanguage,
+    @StringRes resId: Int,
+    vararg args: Any,
+): String {
+    val config = Configuration(resources.configuration).apply {
+        setLocale(Locale.forLanguageTag(language.code))
+    }
+    return createConfigurationContext(config).getString(resId, *args)
+}
+
+internal suspend fun applyRemoteFeatureFlags(
+    context: android.content.Context,
+    gateway: FeatureFlagsGateway,
+    isDebugBuild: Boolean,
+    crashReporter: CrashReporter?,
+): Boolean {
+    val snapshot = runCatching { gateway.fetchFlagsSnapshot() }
+        .getOrElse { err ->
+            crashReporter?.recordNonFatal(err, "remote_feature_flags")
+            return BuildConfig.USE_FIRESTORE_DATA_SOURCE
+        }
+    if (!snapshot.fetchSucceeded) {
+        crashReporter?.recordNonFatal(
+            IllegalStateException(snapshot.errorMessage ?: "remote_config_fetch_failed"),
+            "remote_feature_flags",
+        )
+    }
+    ParentAppCheckManager.initializeIfEnabled(
+        context = context,
+        enabled = snapshot.appCheckEnabled,
+        isDebugBuild = isDebugBuild,
+        crashReporter = crashReporter,
+    )
+    return snapshot.useFirestore
 }

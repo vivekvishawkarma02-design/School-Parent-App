@@ -12,6 +12,7 @@ import com.google.firebase.firestore.Source
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Parses and validates school-issued guardian link tokens of the form `<orgId>~<CODE>` where
@@ -47,9 +48,69 @@ object LinkCodeValidator {
         data object InvalidCharacters : ValidationResult
     }
 
-    fun stripInvisibleAndWhitespace(raw: String): String {
-        val sb = StringBuilder(raw.length)
+    private fun foldFullWidthChar(ch: Char): Char = when (ch) {
+        in '\uFF01'..'\uFF5E' -> (ch.code - 0xFEE0).toChar()
+        '\u3000' -> ' '
+        else -> ch
+    }
+
+    private fun preClean(raw: String): String = buildString(raw.length) {
         for (ch in raw) {
+            if (ch in ZERO_WIDTH_CHARS) continue
+            val folded = foldFullWidthChar(ch)
+            append(if (folded in TILDE_VARIANTS) TOKEN_SEPARATOR else folded)
+        }
+    }
+
+    private fun extractCandidateIfProse(cleaned: String): String {
+        val tildeIdx = cleaned.indexOf(TOKEN_SEPARATOR)
+        if (tildeIdx < 0) return cleaned
+        // If there is only a single token possibly with spaces around ~ or grouped code (no prose prefix/suffix)
+        // vs a WhatsApp message like "Hello Parent! Use code Org_Alpha ~ ab-cd 2345 valid 7 days":
+        val leftPart = cleaned.substring(0, tildeIdx).trimEnd()
+        val hasSpaceOnLeft = leftPart.any { it.isWhitespace() }
+        val rightPart = cleaned.substring(tildeIdx + 1)
+        val rightTokens = rightPart.split(Regex("[\\s\\n\\r]+")).filter { it.isNotEmpty() }
+
+        if (!hasSpaceOnLeft && rightTokens.size <= 1) {
+            return cleaned
+        }
+
+        val orgToken = leftPart.split(Regex("[\\s\\n\\r:：,;\"'()\\[\\]]+"))
+            .lastOrNull { it.isNotBlank() }
+            .orEmpty()
+
+        // Collect contiguous code tokens after ~ up to LEGACY_MAX_LENGTH clean characters without
+        // swallowing trailing prose words ("valid", "for", "days", etc.).
+        val codeBuilder = StringBuilder()
+        for (lineOrToken in rightTokens) {
+            val trimmed = lineOrToken.trim(',', '.', ';', ':', ')', ']', '"', '\'')
+            if (trimmed.isEmpty()) break
+            val strippedToken = buildString {
+                for (c in trimmed) {
+                    if (c == '-' || c == '_' || c in UNICODE_DASH_SEPARATORS) continue
+                    append(c)
+                }
+            }
+            if (strippedToken.isEmpty() || !strippedToken.all { it.isLetterOrDigit() }) break
+            if (codeBuilder.isNotEmpty() && codeBuilder.length + strippedToken.length > LEGACY_MAX_LENGTH) {
+                break
+            }
+            codeBuilder.append(strippedToken)
+            if (codeBuilder.length >= LEGACY_MAX_LENGTH) break
+        }
+
+        return if (orgToken.isNotEmpty() && codeBuilder.isNotEmpty()) {
+            "$orgToken$TOKEN_SEPARATOR$codeBuilder"
+        } else {
+            cleaned
+        }
+    }
+
+    fun stripInvisibleAndWhitespace(raw: String): String {
+        val extracted = extractCandidateIfProse(preClean(raw))
+        val sb = StringBuilder(extracted.length)
+        for (ch in extracted) {
             if (ch in ZERO_WIDTH_CHARS || ch.isWhitespace()) continue
             sb.append(ch)
         }
@@ -85,7 +146,8 @@ object LinkCodeValidator {
 
     /**
      * Normalizes pasted or typed input while preserving `<orgId>` case before `~` and
-     * uppercasing/cleaning `<CODE>` after `~`. Supports full-width/Unicode tilde and dash separators.
+     * uppercasing/cleaning `<CODE>` after `~`. Supports full-width/Unicode tilde and dash separators
+     * as well as multi-word messaging-app snippets.
      */
     fun normalizeInput(raw: String): String {
         val cleaned = canonicalizeSeparator(stripInvisibleAndWhitespace(raw))
@@ -291,6 +353,7 @@ interface ParentLinkCodeClient {
  */
 class FirebaseParentLinkCodeClient(
     private val context: Context? = null,
+    private val operationTimeoutMs: Long = DEFAULT_OPERATION_TIMEOUT_MS,
     private val firestoreProvider: () -> FirebaseFirestore = {
         ParentFirestoreProvider.getFirestore(context)
     },
@@ -304,7 +367,7 @@ class FirebaseParentLinkCodeClient(
                 .collection(COLLECTION_PARENT_LINK_CODES)
                 .document(code)
                 .get(Source.SERVER)
-                .awaitResult()
+                .awaitResultWithTimeout()
         }.fold(
             onSuccess = { doc ->
                 if (!doc.exists()) {
@@ -342,14 +405,18 @@ class FirebaseParentLinkCodeClient(
                 }
             },
             onFailure = { err ->
-                val ffeCode = (err as? FirebaseFirestoreException)?.code
-                when (ffeCode) {
-                    FirebaseFirestoreException.Code.NOT_FOUND -> LinkCodeLookupResult.NotFound
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkCodeLookupResult.PermissionDenied
-                    FirebaseFirestoreException.Code.UNAVAILABLE,
-                    FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                    -> LinkCodeLookupResult.Offline
-                    else -> LinkCodeLookupResult.Error
+                if (err is LinkTimeoutException) {
+                    LinkCodeLookupResult.Offline
+                } else {
+                    val ffeCode = (err as? FirebaseFirestoreException)?.code
+                    when (ffeCode) {
+                        FirebaseFirestoreException.Code.NOT_FOUND -> LinkCodeLookupResult.NotFound
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkCodeLookupResult.PermissionDenied
+                        FirebaseFirestoreException.Code.UNAVAILABLE,
+                        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                        -> LinkCodeLookupResult.Offline
+                        else -> LinkCodeLookupResult.Error
+                    }
                 }
             },
         )
@@ -367,7 +434,7 @@ class FirebaseParentLinkCodeClient(
                 .collection(COLLECTION_CHILD_SUMMARIES)
                 .document(childKey)
                 .get(Source.SERVER)
-                .awaitResult()
+                .awaitResultWithTimeout()
         }.fold(
             onSuccess = { snapshot ->
                 if (!snapshot.exists()) {
@@ -396,13 +463,17 @@ class FirebaseParentLinkCodeClient(
                 }
             },
             onFailure = { err ->
-                val ffeCode = (err as? FirebaseFirestoreException)?.code
-                when (ffeCode) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkSummaryPreview.AccessGatedByRules
-                    FirebaseFirestoreException.Code.UNAVAILABLE,
-                    FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                    -> LinkSummaryPreview.Offline
-                    else -> LinkSummaryPreview.Error
+                if (err is LinkTimeoutException) {
+                    LinkSummaryPreview.Offline
+                } else {
+                    val ffeCode = (err as? FirebaseFirestoreException)?.code
+                    when (ffeCode) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkSummaryPreview.AccessGatedByRules
+                        FirebaseFirestoreException.Code.UNAVAILABLE,
+                        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                        -> LinkSummaryPreview.Offline
+                        else -> LinkSummaryPreview.Error
+                    }
                 }
             },
         )
@@ -429,25 +500,29 @@ class FirebaseParentLinkCodeClient(
             val batch = db.batch()
             batch.update(db.document(spec.codeDocPath), spec.codeUpdates)
             batch.update(db.document(spec.summaryDocPath), spec.summaryUpdates)
-            batch.commit().awaitResult()
+            batch.commit().awaitResultWithTimeout()
         }.fold(
             onSuccess = { SelfLinkWriteResult.Success },
             onFailure = { err ->
-                val ffe = err as? FirebaseFirestoreException
-                val msg = ffe?.message.orEmpty().lowercase(Locale.US)
-                when (ffe?.code) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
-                        if (msg.contains("limit") || msg.contains("max") || msg.contains("guardian")) {
-                            SelfLinkWriteResult.TooManyGuardians
-                        } else {
-                            SelfLinkWriteResult.PermissionDenied
+                if (err is LinkTimeoutException) {
+                    SelfLinkWriteResult.Offline
+                } else {
+                    val ffe = err as? FirebaseFirestoreException
+                    val msg = ffe?.message.orEmpty().lowercase(Locale.US)
+                    when (ffe?.code) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
+                            if (msg.contains("limit") || msg.contains("max") || msg.contains("guardian")) {
+                                SelfLinkWriteResult.TooManyGuardians
+                            } else {
+                                SelfLinkWriteResult.PermissionDenied
+                            }
                         }
+                        FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED -> SelfLinkWriteResult.TooManyGuardians
+                        FirebaseFirestoreException.Code.UNAVAILABLE,
+                        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                        -> SelfLinkWriteResult.Offline
+                        else -> SelfLinkWriteResult.Error
                     }
-                    FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED -> SelfLinkWriteResult.TooManyGuardians
-                    FirebaseFirestoreException.Code.UNAVAILABLE,
-                    FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                    -> SelfLinkWriteResult.Offline
-                    else -> SelfLinkWriteResult.Error
                 }
             },
         )
@@ -465,7 +540,7 @@ class FirebaseParentLinkCodeClient(
                 .collection(COLLECTION_CHILD_SUMMARIES)
                 .document(childKey)
                 .get(Source.SERVER)
-                .awaitResult()
+                .awaitResultWithTimeout()
             if (!snapshot.exists()) return null
             ChildSummaryMapper.mapDocument(snapshot, nowMs = nowMs)
         }.getOrNull()
@@ -485,19 +560,30 @@ class FirebaseParentLinkCodeClient(
                     FIELD_GUARDIAN_UIDS to FieldValue.arrayRemove(uid),
                     FIELD_UPDATED_AT_MS to updatedAtMs,
                 ),
-            ).awaitResult()
+            ).awaitResultWithTimeout()
         }.fold(
             onSuccess = { UnlinkWriteResult.Success },
             onFailure = { err ->
-                when ((err as? FirebaseFirestoreException)?.code) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> UnlinkWriteResult.PermissionDenied
-                    FirebaseFirestoreException.Code.UNAVAILABLE,
-                    FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                    -> UnlinkWriteResult.Offline
-                    else -> UnlinkWriteResult.Error
+                if (err is LinkTimeoutException) {
+                    UnlinkWriteResult.Offline
+                } else {
+                    when ((err as? FirebaseFirestoreException)?.code) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> UnlinkWriteResult.PermissionDenied
+                        FirebaseFirestoreException.Code.UNAVAILABLE,
+                        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                        -> UnlinkWriteResult.Offline
+                        else -> UnlinkWriteResult.Error
+                    }
                 }
             },
         )
+    }
+
+    private class LinkTimeoutException : RuntimeException("link_operation_timeout")
+
+    private suspend fun <T> Task<T>.awaitResultWithTimeout(): T {
+        return withTimeoutOrNull(operationTimeoutMs) { awaitResult() }
+            ?: throw LinkTimeoutException()
     }
 
     private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
@@ -515,6 +601,7 @@ class FirebaseParentLinkCodeClient(
 
     companion object {
         const val MAX_GUARDIANS = 4
+        const val DEFAULT_OPERATION_TIMEOUT_MS = 12_000L
         const val COLLECTION_ORGANISATIONS = "organisations"
         const val COLLECTION_PARENT_LINK_CODES = "parentLinkCodes"
         const val COLLECTION_CHILD_SUMMARIES = "childSummaries"

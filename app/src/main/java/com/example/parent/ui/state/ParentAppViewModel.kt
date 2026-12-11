@@ -3,7 +3,6 @@ package com.example.parent.ui.state
 import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.AndroidViewModel
@@ -70,7 +69,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import java.util.Locale
 
 class ParentAppViewModel(
     application: Application,
@@ -220,9 +218,12 @@ class ParentAppViewModel(
 
         viewModelScope.launch {
             featureFlagsGateway?.let { flags ->
-                remoteUseFirestoreFlag = runCatching { flags.fetchUseFirestoreDataSource() }
-                    .onFailure { err -> crashReporter?.recordNonFatal(err, "remote_feature_flags") }
-                    .getOrDefault(BuildConfig.USE_FIRESTORE_DATA_SOURCE)
+                remoteUseFirestoreFlag = applyRemoteFeatureFlags(
+                    context = getApplication(),
+                    gateway = flags,
+                    isDebugBuild = isDebugBuild,
+                    crashReporter = crashReporter,
+                )
                 reconcileDataSource()
             }
         }
@@ -436,6 +437,8 @@ class ParentAppViewModel(
             dataSource.setDataScreenActive(isDataScreenVisible)
         }
     }
+
+    fun currentTimeMs(): Long = nowProvider()
 
     fun refreshConnectivity(): Boolean {
         val online = connectivityMonitor.refreshStatus()
@@ -882,6 +885,11 @@ class ParentAppViewModel(
                         _uiState.update { it.copy(linkCooldownRemainingMinutes = outcome.remainingMinutes) }
                         setLinkError(localizedFormattedString(R.string.link_child_error_rate_limited, outcome.remainingMinutes))
                     }
+                    PrepareLinkOutcome.AlreadyLinked -> {
+                        val msg = localizedString(prepareOutcomeErrorRes(outcome))
+                        feedbackController.showInfo(msg)
+                        setLinkError(msg)
+                    }
                     else -> setLinkError(localizedString(prepareOutcomeErrorRes(outcome)))
                 }
             } finally {
@@ -1190,11 +1198,11 @@ class ParentAppViewModel(
     fun notifyTaskCompletedForInterstitial(activity: Activity?) {
         val state = _uiState.value
         val isSignIn = state.currentScreen != AppScreen.MAIN || state.isSigningIn || state.appLock.isLocked
-        val isOffline = !state.isOnline
+        val isTaskInProgress = state.showAddChildDialog || state.pendingLinkConfirmation != null || state.isLinkingChild
         adsController.onTaskCompleted(
             isSignInFlow = isSignIn,
-            isOfflineDialogVisible = isOffline,
-            isTaskInProgress = false,
+            isOfflineDialogVisible = !state.isOnline,
+            isTaskInProgress = isTaskInProgress,
         ) {
             interstitialHost?.showIfReady(
                 activity = activity,
@@ -1275,13 +1283,20 @@ class ParentAppViewModel(
             }
 
             is ParentChildrenLoadState.Success -> {
+                val list = loadState.children
+                if (loadState.removedChildCount > 0) {
+                    if (persistedChildId != null && list.none { it.child.id == persistedChildId }) {
+                        persistedChildId = null
+                        savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+                        viewModelScope.launch { preferences?.clearSelectedChildId() }
+                    }
+                    feedbackController.showInfo(localizedString(R.string.child_removed_external_banner))
+                }
                 if (loadState.requiresAppUpdate) {
                     dataSource.setSelectedChildPath(null)
                     _uiState.update { it.withRequiresUpdateState(loadState.isFromCache) }
                     return
                 }
-
-                val list = loadState.children
                 if (list.isEmpty()) {
                     dataSource.setSelectedChildPath(null)
                     _uiState.update { it.withEmptyChildrenState(loadState.isFromCache) }
@@ -1363,23 +1378,11 @@ class ParentAppViewModel(
         _uiState.update { it.withAllSectionsLoading() }
     }
 
-    private fun localizedString(@StringRes resId: Int): String {
-        val app = getApplication<Application>()
-        val locale = Locale.forLanguageTag(_uiState.value.language.code)
-        val config = Configuration(app.resources.configuration).apply {
-            setLocale(locale)
-        }
-        return app.createConfigurationContext(config).getString(resId)
-    }
+    private fun localizedString(@StringRes resId: Int): String =
+        getApplication<Application>().localizedString(_uiState.value.language, resId)
 
-    private fun localizedFormattedString(@StringRes resId: Int, vararg args: Any): String {
-        val app = getApplication<Application>()
-        val locale = Locale.forLanguageTag(_uiState.value.language.code)
-        val config = Configuration(app.resources.configuration).apply {
-            setLocale(locale)
-        }
-        return app.createConfigurationContext(config).getString(resId, *args)
-    }
+    private fun localizedFormattedString(@StringRes resId: Int, vararg args: Any): String =
+        getApplication<Application>().localizedFormattedString(_uiState.value.language, resId, *args)
 
     override fun onCleared() {
         super.onCleared()

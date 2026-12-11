@@ -110,6 +110,7 @@ fun HomeScreen(
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     isOnline: Boolean = true,
+    isFromCache: Boolean = false,
     linkCodeInput: String? = null,
     onLinkCodeInputChange: ((String) -> Unit)? = null,
     onSubmitLinkCode: () -> Unit = {},
@@ -186,8 +187,8 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (!isOnline && children.isNotEmpty()) {
-                        OfflineCachedDataBanner()
+                    if ((!isOnline || isFromCache) && children.isNotEmpty()) {
+                        OfflineCachedDataBanner(isOffline = !isOnline)
                     }
                 }
             }
@@ -500,7 +501,8 @@ fun HomeScreen(
                                             ms = effectiveUpdatedMs,
                                             isHindi = isHindi,
                                         )
-                                        val isStale = (nowMsProvider() - effectiveUpdatedMs) > STALE_THRESHOLD_MS
+                                        val ageMs = nowMsProvider() - effectiveUpdatedMs
+                                        val isStale = effectiveUpdatedMs > 0L && ageMs > STALE_THRESHOLD_MS
                                         if (formattedTimestamp.isNotBlank() || isStale) {
                                             FlowRow(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),

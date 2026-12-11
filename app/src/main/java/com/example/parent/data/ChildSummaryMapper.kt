@@ -19,8 +19,11 @@ import com.example.parent.model.RecentAttendanceDay
 import com.example.parent.model.SubjectMark
 import com.example.parent.model.TransportInfo
 import com.example.parent.model.UpcomingEvent
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -170,7 +173,7 @@ object ChildSummaryMapper {
         val latestAttendance = monthlyAttendance.entries
             .maxByOrNull { it.key }
             ?.value
-            ?: mapAttendance30dSummary(childKey, attendanceMap, parsedRecentDays)
+            ?: mapAttendance30dSummary(childKey, attendanceMap, parsedRecentDays, nowMs = nowMs)
 
         val feesSummary = mapFees(childKey, asMap(feesRaw))
         val resultsList = mapResults(asMapList(resultsRaw, MAX_RESULTS))
@@ -335,6 +338,7 @@ object ChildSummaryMapper {
         childId: String,
         attendanceMap: Map<String, Any?>,
         recentDays: List<RecentAttendanceDay>,
+        nowMs: Long,
     ): AttendanceSummary {
         val present = asInt(
             attendanceMap["present"] ?: attendanceMap["present30d"] ?: attendanceMap["presentDays"],
@@ -357,7 +361,7 @@ object ChildSummaryMapper {
         val monthIso = asString(attendanceMap["monthIso"]).trim()
             .takeIf { Regex("""^\d{4}-\d{2}$""").matches(it) }
 
-        val monthKey = monthIso ?: extractMonthKeyFromDate(lastMarkedDate) ?: currentMonthKey()
+        val monthKey = monthIso ?: extractMonthKeyFromDate(lastMarkedDate) ?: currentMonthKey(nowMs)
         val (labelHi, labelEn) = formatMonthLabels(monthKey)
 
         val working = present + absent + leave
@@ -400,26 +404,27 @@ object ChildSummaryMapper {
     }
 
     private fun mapFees(childId: String, feesMap: Map<String, Any?>): FeesSummary {
-        // Real contract v1 uses whole rupees in `fees.totalDue`; fall back to `totalDuePaise` only if absent.
-        val realDueRupees = asLongOrNull(feesMap["totalDue"])?.coerceAtLeast(0L)
+        // Real contract v1 uses whole rupees in `fees.totalDue` and `lastReceipts[].amount`;
+        // every `*Paise` field is already integer paise. Use BigDecimal HALF_UP + saturated Long math.
+        val realDuePaise = asRupeesToPaiseOrNull(feesMap["totalDue"])
         val duePaiseExplicit = asLongOrNull(feesMap["totalDuePaise"])?.coerceAtLeast(0L)
-        val totalDuePaise = if (realDueRupees != null) {
-            realDueRupees * 100L
-        } else {
-            duePaiseExplicit ?: 0L
-        }
+        val totalDuePaise = realDuePaise ?: duePaiseExplicit ?: 0L
 
         val paidPaiseExplicit = asLongOrNull(feesMap["totalPaidPaise"])?.coerceAtLeast(0L)
-        val legacyPaidRupees = asLongOrNull(feesMap["totalPaid"])?.coerceAtLeast(0L)
+        val legacyPaidPaise = asRupeesToPaiseOrNull(feesMap["totalPaid"])
 
         val dueItems = asMapList(feesMap["dueItems"], maxSize = 20).map { item ->
             val dueDateStr = asString(item["dueDate"]).trim()
                 .ifBlank { asLongOrNull(item["dueDateMs"])?.let { formatDateMs(it) }.orEmpty() }
                 .ifBlank { "—" }
+            val itemPaise = asLongOrNull(item["amountPaise"])?.coerceAtLeast(0L)
+                ?: asRupeesToPaiseOrNull(item["amount"])
+                ?: 0L
             FeeDueItem(
                 label = asString(item["label"]),
-                amountInr = asInt(item["amount"], 0).coerceAtLeast(0),
+                amountInr = (itemPaise / 100L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
                 dueDateLabel = dueDateStr,
+                amountPaise = itemPaise,
             )
         }
 
@@ -437,16 +442,20 @@ object ChildSummaryMapper {
             val forMonths = asString(item["forMonths"]).trim()
             val receiptNo = asString(item["receiptNo"]).trim().ifBlank { "REC-${idx + 1}" }
             val titleText = forMonths.ifBlank { receiptNo }
+            val receiptPaise = asRupeesToPaiseOrNull(item["amount"])
+                ?: asLongOrNull(item["amountPaise"])?.coerceAtLeast(0L)
+                ?: 0L
             FeeReceipt(
                 receiptId = receiptNo,
                 titleHi = titleText,
                 titleEn = titleText,
-                amountInr = asInt(item["amount"], 0).coerceAtLeast(0),
+                amountInr = (receiptPaise / 100L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
                 dateLabel = dateLabel,
                 paymentModeHi = mode,
                 paymentModeEn = mode,
                 isPaid = true,
                 forMonths = forMonths,
+                amountPaise = receiptPaise,
             )
         }
 
@@ -469,12 +478,16 @@ object ChildSummaryMapper {
         }
         val policyNote = (feesMap["policyNote"] as? String)?.trim().orEmpty()
 
-        val hasExplicitPaid = paidPaiseExplicit != null || legacyPaidRupees != null
+        val hasExplicitPaid = paidPaiseExplicit != null || legacyPaidPaise != null
         val useLegacyReceiptsFallbackTotal = !hasRealReceiptsKey && receipts.isNotEmpty()
         val hasPaidTotal = hasExplicitPaid || useLegacyReceiptsFallbackTotal
         val totalPaidPaise = paidPaiseExplicit
-            ?: legacyPaidRupees?.times(100L)
-            ?: if (useLegacyReceiptsFallbackTotal) receipts.sumOf { it.amountInr }.toLong() * 100L else 0L
+            ?: legacyPaidPaise
+            ?: if (useLegacyReceiptsFallbackTotal) {
+                receipts.fold(0L) { acc, r -> safeAddNonNeg(acc, r.amountPaise) }
+            } else {
+                0L
+            }
 
         val pendingMonths = (feesMap["pendingMonths"] as? List<*>)
             ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
@@ -495,8 +508,8 @@ object ChildSummaryMapper {
 
         return FeesSummary(
             childId = childId,
-            pendingAmountInr = (totalDuePaise / 100L).toInt(),
-            paidTotalInr = (totalPaidPaise / 100L).toInt(),
+            pendingAmountInr = (totalDuePaise / 100L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+            paidTotalInr = (totalPaidPaise / 100L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
             dueDateLabel = nextDueDate,
             receipts = receipts,
             dueItems = dueItems,
@@ -526,7 +539,7 @@ object ChildSummaryMapper {
             } else {
                 asDouble(item["percentage"], 0.0)
             }
-            val percent = rawPercentage.coerceIn(0.0, 100.0)
+            val percent = ParentDisplayFormatters.safePercentage(rawPercentage)
             val grade = asString(item["grade"]).trim()
             val passed = item["passed"] as? Boolean
             val subjects = asMapList(item["subjects"], maxSize = 25).map { subj ->
@@ -672,37 +685,96 @@ object ChildSummaryMapper {
     }
 
     private fun asInt(value: Any?, default: Int = 0): Int {
-        return when (value) {
-            is Int -> value
-            is Long -> value.toInt()
-            is Double -> value.toInt()
-            is Float -> value.toInt()
-            is Number -> value.toInt()
-            is String -> value.trim().toIntOrNull() ?: default
-            else -> default
-        }
+        return asLongOrNull(value)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
+            ?: default
     }
 
     private fun asDouble(value: Any?, default: Double = 0.0): Double {
-        return when (value) {
+        val candidate = when (value) {
             is Double -> value
             is Float -> value.toDouble()
+            is BigDecimal -> value.toDouble()
             is Number -> value.toDouble()
-            is String -> value.trim().toDoubleOrNull() ?: default
-            else -> default
-        }
+            is String -> value.trim().takeIf { it.length <= 64 }?.toDoubleOrNull()
+            else -> null
+        } ?: return default
+        return if (candidate.isFinite()) candidate else default
     }
 
     private fun asLongOrNull(value: Any?): Long? {
         return when (value) {
             is Long -> value
             is Int -> value.toLong()
+            is Short -> value.toLong()
+            is Byte -> value.toLong()
+            is Double -> {
+                if (!value.isFinite()) null
+                else if (value >= Long.MAX_VALUE.toDouble()) Long.MAX_VALUE
+                else if (value <= Long.MIN_VALUE.toDouble()) Long.MIN_VALUE
+                else runCatching {
+                    BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP).longValueExact()
+                }.getOrElse { value.toLong() }
+            }
+            is Float -> asLongOrNull(value.toDouble())
+            is BigDecimal -> {
+                if (value >= MAX_LONG_BD) Long.MAX_VALUE
+                else if (value <= MIN_LONG_BD) Long.MIN_VALUE
+                else runCatching { value.setScale(0, RoundingMode.HALF_UP).toLong() }.getOrNull()
+            }
             is Number -> value.toLong()
             is Timestamp -> value.toDate().time
             is Date -> value.time
-            is String -> value.trim().toLongOrNull()
+            is String -> parseFiniteDecimal(value)?.let { bd ->
+                if (bd >= MAX_LONG_BD) Long.MAX_VALUE
+                else if (bd <= MIN_LONG_BD) Long.MIN_VALUE
+                else runCatching { bd.setScale(0, RoundingMode.HALF_UP).toLong() }.getOrNull()
+            }
             else -> null
         }
+    }
+
+    /**
+     * Converts a non-negative rupee field (whole Int/Long or decimal Float/Double/String)
+     * into non-negative paise using BigDecimal HALF_UP and saturated Long clamping.
+     */
+    internal fun asRupeesToPaiseOrNull(value: Any?): Long? {
+        val bd: BigDecimal = when (value) {
+            is Long -> BigDecimal.valueOf(value)
+            is Int -> BigDecimal.valueOf(value.toLong())
+            is Short -> BigDecimal.valueOf(value.toLong())
+            is Byte -> BigDecimal.valueOf(value.toLong())
+            is Double -> {
+                if (!value.isFinite()) return null
+                BigDecimal.valueOf(value)
+            }
+            is Float -> {
+                val d = value.toDouble()
+                if (!d.isFinite()) return null
+                BigDecimal.valueOf(d)
+            }
+            is BigDecimal -> value
+            is Number -> BigDecimal.valueOf(value.toLong())
+            is String -> parseFiniteDecimal(value) ?: return null
+            else -> return null
+        }
+        if (bd <= BigDecimal.ZERO) return 0L
+        val scaled = runCatching {
+            bd.multiply(BD_100).setScale(0, RoundingMode.HALF_UP)
+        }.getOrNull() ?: return null
+        return if (scaled >= MAX_LONG_BD) Long.MAX_VALUE else scaled.toLong()
+    }
+
+    private fun parseFiniteDecimal(raw: String): BigDecimal? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed.length > 48) return null
+        if (!PLAIN_DECIMAL_REGEX.matches(trimmed)) return null
+        return runCatching { BigDecimal(trimmed) }.getOrNull()
+    }
+
+    private fun safeAddNonNeg(a: Long, b: Long): Long {
+        val safeA = a.coerceAtLeast(0L)
+        val safeB = b.coerceAtLeast(0L)
+        return if (Long.MAX_VALUE - safeA < safeB) Long.MAX_VALUE else safeA + safeB
     }
 
     private fun asMap(value: Any?): Map<String, Any?> {
@@ -729,8 +801,9 @@ object ChildSummaryMapper {
     }
 
     private fun formatDateMs(ms: Long): String {
+        if (ms <= 0L) return ""
         val formatter = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
+            timeZone = IST_TIME_ZONE
         }
         return formatter.format(Date(ms))
     }
@@ -739,14 +812,19 @@ object ChildSummaryMapper {
         val clean = raw.trim()
         if (clean.isEmpty() || clean == "—") return null
         val patterns = listOf(
-            "yyyy-MM-dd",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
             "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd",
             "dd MMM yyyy",
         )
         for (pattern in patterns) {
             val parsed = runCatching {
                 SimpleDateFormat(pattern, Locale.ENGLISH).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
+                    timeZone = if (pattern.endsWith("'Z'")) {
+                        TimeZone.getTimeZone("UTC")
+                    } else {
+                        IST_TIME_ZONE
+                    }
                     isLenient = false
                 }.parse(clean)?.time
             }.getOrNull()
@@ -755,8 +833,10 @@ object ChildSummaryMapper {
         return null
     }
 
-    private fun currentMonthKey(): String {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    private fun currentMonthKey(nowMs: Long = System.currentTimeMillis()): String {
+        val cal = Calendar.getInstance(IST_TIME_ZONE).apply {
+            timeInMillis = nowMs
+        }
         val year = cal.get(Calendar.YEAR)
         val month = cal.get(Calendar.MONTH) + 1
         return String.format(Locale.US, "%04d-%02d", year, month)
@@ -767,12 +847,14 @@ object ChildSummaryMapper {
         val year = parts.getOrNull(0)?.toIntOrNull() ?: return 0
         val month = parts.getOrNull(1)?.toIntOrNull() ?: return 0
         if (month !in 1..12) return 0
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        val cal = Calendar.getInstance(IST_TIME_ZONE).apply {
+            isLenient = false
+            clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)
             set(Calendar.DAY_OF_MONTH, 1)
         }
-        return when (cal.get(Calendar.DAY_OF_WEEK)) {
+        return when (runCatching { cal.get(Calendar.DAY_OF_WEEK) }.getOrNull()) {
             Calendar.MONDAY -> 0
             Calendar.TUESDAY -> 1
             Calendar.WEDNESDAY -> 2
@@ -783,6 +865,12 @@ object ChildSummaryMapper {
             else -> 0
         }
     }
+
+    private val IST_TIME_ZONE: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
+    private val BD_100 = BigDecimal(100L)
+    private val MAX_LONG_BD = BigDecimal.valueOf(Long.MAX_VALUE)
+    private val MIN_LONG_BD = BigDecimal.valueOf(Long.MIN_VALUE)
+    private val PLAIN_DECIMAL_REGEX = Regex("""^[+-]?\d+(?:\.\d+)?$""")
 
     private fun formatMonthLabels(monthKey: String): Pair<String, String> {
         val parts = monthKey.split("-")

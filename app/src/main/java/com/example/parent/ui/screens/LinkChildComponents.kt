@@ -340,13 +340,24 @@ fun AddChildDialog(
 @Composable
 fun OfflineCachedDataBanner(
     modifier: Modifier = Modifier,
+    isOffline: Boolean = true,
 ) {
+    val titleRes = if (isOffline) {
+        R.string.offline_cached_banner_title
+    } else {
+        R.string.cached_only_banner_title
+    }
+    val subtitleRes = if (isOffline) {
+        R.string.offline_cached_banner_subtitle
+    } else {
+        R.string.cached_only_banner_subtitle
+    }
     StatusMessageBox(
         tone = StatusTone.WARNING,
-        title = stringResource(R.string.offline_cached_banner_title),
-        message = stringResource(R.string.offline_cached_banner_subtitle),
+        title = stringResource(titleRes),
+        message = stringResource(subtitleRes),
         icon = Icons.Rounded.CloudOff,
-        iconContentDescription = stringResource(R.string.offline_cached_banner_title),
+        iconContentDescription = stringResource(titleRes),
         cornerRadius = 18.dp,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         testTag = "offline_cached_banner",

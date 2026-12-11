@@ -354,6 +354,7 @@ fun GlassErrorStateCard(
         when (errorKind) {
             DataErrorKind.PERMISSION_DENIED -> R.string.permission_denied_title
             DataErrorKind.MISSING_INDEX -> R.string.error_missing_index_title
+            DataErrorKind.TIMEOUT_OR_OFFLINE -> R.string.error_timeout_offline_title
             DataErrorKind.GENERIC -> R.string.error_loading_title
         },
     ),
@@ -361,6 +362,7 @@ fun GlassErrorStateCard(
         when (errorKind) {
             DataErrorKind.PERMISSION_DENIED -> R.string.permission_denied_body
             DataErrorKind.MISSING_INDEX -> R.string.error_missing_index_body
+            DataErrorKind.TIMEOUT_OR_OFFLINE -> R.string.error_timeout_offline_body
             DataErrorKind.GENERIC -> R.string.error_loading_subtitle
         },
     ),

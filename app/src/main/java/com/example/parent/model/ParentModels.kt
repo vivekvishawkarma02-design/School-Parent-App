@@ -142,6 +142,7 @@ data class FeeDueItem(
     val label: String,
     val amountInr: Int,
     val dueDateLabel: String = "—",
+    val amountPaise: Long = safeMultiplyRupeesToPaise(amountInr.toLong()),
 )
 
 data class FeeInstallment(
@@ -161,6 +162,7 @@ data class FeeReceipt(
     val paymentModeEn: String,
     val isPaid: Boolean,
     val forMonths: String = "",
+    val amountPaise: Long = safeMultiplyRupeesToPaise(amountInr.toLong()),
 )
 
 data class FeesSummary(
@@ -170,8 +172,8 @@ data class FeesSummary(
     val dueDateLabel: String,
     val receipts: List<FeeReceipt>,
     val dueItems: List<FeeDueItem> = emptyList(),
-    val totalDuePaise: Long = pendingAmountInr.toLong() * 100L,
-    val totalPaidPaise: Long = paidTotalInr.toLong() * 100L,
+    val totalDuePaise: Long = safeMultiplyRupeesToPaise(pendingAmountInr.toLong()),
+    val totalPaidPaise: Long = safeMultiplyRupeesToPaise(paidTotalInr.toLong()),
     val lastReceiptNo: String = "",
     val pendingMonths: List<String> = emptyList(),
     val lateFinePaise: Long = 0L,
@@ -182,10 +184,10 @@ data class FeesSummary(
     val policyNote: String = "",
 ) {
     val effectiveDuePaise: Long
-        get() = if (totalDuePaise > 0L) totalDuePaise else pendingAmountInr.toLong() * 100L
+        get() = if (totalDuePaise > 0L) totalDuePaise else safeMultiplyRupeesToPaise(pendingAmountInr.toLong())
 
     val effectivePaidPaise: Long
-        get() = if (totalPaidPaise > 0L) totalPaidPaise else paidTotalInr.toLong() * 100L
+        get() = if (totalPaidPaise > 0L) totalPaidPaise else safeMultiplyRupeesToPaise(paidTotalInr.toLong())
 
     val hasAnyFeeData: Boolean
         get() = effectiveDuePaise > 0L ||
@@ -317,3 +319,8 @@ data class ChildSummary(
     val monthlyAttendance: Map<String, AttendanceSummary> = emptyMap(),
     val diaryEntries: List<DiaryEntry> = emptyList(),
 )
+
+internal fun safeMultiplyRupeesToPaise(rupees: Long): Long {
+    val nonNeg = rupees.coerceAtLeast(0L)
+    return if (nonNeg > Long.MAX_VALUE / 100L) Long.MAX_VALUE else nonNeg * 100L
+}

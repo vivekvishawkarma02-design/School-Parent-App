@@ -413,4 +413,13 @@
     <string name="link_check_rich_fields_title">Rich Fields Status (M8)</string>
     <string name="link_check_rich_fields_prefix">Rich fields present</string>
     <string name="link_check_rich_fields_none">None present yet</string>
+
+    <!-- Audit Hardening & App Check -->
+    <string name="error_timeout_offline_title">Connection or server timed out</string>
+    <string name="error_timeout_offline_body">Could not reach the school server in time or you are offline. Please try again in a moment.</string>
+    <string name="cached_only_banner_title">Showing saved cached records</string>
+    <string name="cached_only_banner_subtitle">Live sync is temporarily unavailable — showing the latest saved school snapshot.</string>
+    <string name="child_removed_external_banner">A child link was removed from this account.</string>
+    <string name="link_check_step_app_check">6. Firebase App Check</string>
+    <string name="link_check_app_check_chip_format">App Check: %1$s</string>
 </resources>
