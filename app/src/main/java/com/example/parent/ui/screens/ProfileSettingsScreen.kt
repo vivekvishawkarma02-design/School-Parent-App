@@ -123,6 +123,9 @@ fun ProfileSettingsScreen(
     debugDataSourceOverride: DebugDataSourceOverride = DebugDataSourceOverride.AUTO,
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit = {},
     onOpenLinkCheck: () -> Unit = {},
+    legalSupportConfig: com.example.parent.data.LegalSupportConfig = com.example.parent.data.LegalSupportConfig(),
+    onOpenLicenses: () -> Unit = {},
+    onShowExternalLinkError: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val bottomPadding = rememberScrollBottomPadding()
@@ -998,6 +1001,13 @@ fun ProfileSettingsScreen(
                         )
                     }
                 }
+                HorizontalDivider()
+                SupportContactRow(
+                    supportEmail = legalSupportConfig.supportEmail,
+                    onLaunchFailed = onShowExternalLinkError,
+                )
+                HorizontalDivider()
+                OpenSourceLicensesRow(onClick = onOpenLicenses)
                 if (isPrivacyOptionsRequired) {
                     HorizontalDivider()
                     TextButton(
@@ -1083,11 +1093,20 @@ fun ProfileSettingsScreen(
     if (showDebugCrashConfirm && isDebugBuild) {
         AlertDialog(
             onDismissRequest = { showDebugCrashConfirm = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             title = {
-                Text(text = stringResource(R.string.dev_test_crash_confirm_title))
+                Text(
+                    text = stringResource(R.string.dev_test_crash_confirm_title),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             },
             text = {
-                Text(text = stringResource(R.string.dev_test_crash_confirm_message))
+                Text(
+                    text = stringResource(R.string.dev_test_crash_confirm_message),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             },
             confirmButton = {
                 TextButton(
@@ -1098,7 +1117,9 @@ fun ProfileSettingsScreen(
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
-                    modifier = Modifier.testTag("debug_test_crash_confirm_button"),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("debug_test_crash_confirm_button"),
                 ) {
                     Text(stringResource(R.string.dev_test_crash_confirm_cta))
                 }
@@ -1106,8 +1127,12 @@ fun ProfileSettingsScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDebugCrashConfirm = false },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
-                    Text(stringResource(R.string.cancel_label))
+                    Text(
+                        text = stringResource(R.string.cancel_label),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             },
         )

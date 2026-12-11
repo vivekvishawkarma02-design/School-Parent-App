@@ -118,6 +118,7 @@ private sealed interface SubScreen {
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
     data object LinkCheck : SubScreen
+    data object OpenSourceLicenses : SubScreen
     data class InfoPlaceholder(val type: InfoPlaceholderType) : SubScreen
 }
 
@@ -176,6 +177,7 @@ fun SchoolParentApp(
             subScreen is SubScreen.Homework -> "HOMEWORK"
             subScreen is SubScreen.Profile -> "PROFILE"
             subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
+            subScreen is SubScreen.OpenSourceLicenses -> "LICENSES"
             subScreen is SubScreen.Detail -> "DETAIL"
             subScreen is SubScreen.InfoPlaceholder -> "LEGAL_OR_DELETE"
             else -> uiState.currentTab.name
@@ -335,8 +337,21 @@ fun SchoolParentApp(
                                 viewModel.notifyTaskCompletedForInterstitial(activity)
                             },
                             onCloseProfile = { subScreen = SubScreen.None },
+                            onOpenLicenses = { subScreen = SubScreen.OpenSourceLicenses },
+                            onCloseLicenses = { subScreen = SubScreen.Profile },
+                            onShowExternalLinkError = {
+                                viewModel.feedbackController.showInfo(
+                                    context.getString(R.string.legal_open_link_failed),
+                                )
+                            },
                             onOpenPlaceholder = { type -> subScreen = SubScreen.InfoPlaceholder(type) },
                             onClosePlaceholder = { subScreen = SubScreen.Profile },
+                            onDeleteAccountConfirm = { viewModel.deleteAccount(activity ?: context) },
+                            onFinishDeletion = {
+                                subScreen = SubScreen.None
+                                viewModel.completeAccountDeletion()
+                            },
+                            onResetDeletion = viewModel::resetAccountDeletion,
                             onSelectChild = viewModel::selectChild,
                             onShiftMonth = viewModel::shiftAttendanceMonth,
                             onRefresh = viewModel::refreshData,
@@ -471,8 +486,14 @@ private fun MainPortalShell(
     onOpenDetail: (DetailPayload) -> Unit,
     onCloseDetail: () -> Unit,
     onCloseProfile: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    onCloseLicenses: () -> Unit,
+    onShowExternalLinkError: () -> Unit,
     onOpenPlaceholder: (InfoPlaceholderType) -> Unit,
     onClosePlaceholder: () -> Unit,
+    onDeleteAccountConfirm: () -> Unit,
+    onFinishDeletion: () -> Unit,
+    onResetDeletion: () -> Unit,
     onSelectChild: (Int) -> Unit,
     onShiftMonth: (Int) -> Unit,
     onRefresh: () -> Unit,
@@ -688,6 +709,9 @@ private fun MainPortalShell(
                                         debugDataSourceOverride = uiState.debugDataSourceOverride,
                                         onDebugDataSourceOverrideChange = onDebugDataSourceOverrideChange,
                                         onOpenLinkCheck = onOpenLinkCheck,
+                                        legalSupportConfig = uiState.legalSupportConfig,
+                                        onOpenLicenses = onOpenLicenses,
+                                        onShowExternalLinkError = onShowExternalLinkError,
                                         modifier = contentModifier,
                                     )
 
@@ -705,10 +729,21 @@ private fun MainPortalShell(
                                         modifier = contentModifier,
                                     )
 
+                                    SubScreen.OpenSourceLicenses -> com.example.parent.ui.screens.OpenSourceLicensesScreen(
+                                        onBack = onCloseLicenses,
+                                        isDemoSession = uiState.isDemoSession,
+                                        modifier = contentModifier,
+                                    )
+
                                     is SubScreen.InfoPlaceholder -> InfoPlaceholderScreen(
                                         type = subScreen.type,
                                         onBack = onClosePlaceholder,
                                         isDemoSession = uiState.isDemoSession,
+                                        legalSupportConfig = uiState.legalSupportConfig,
+                                        deletionState = uiState.accountDeletion,
+                                        onDeleteAccountConfirm = onDeleteAccountConfirm,
+                                        onFinishDeletion = onFinishDeletion,
+                                        onResetDeletion = onResetDeletion,
                                         modifier = contentModifier,
                                     )
 

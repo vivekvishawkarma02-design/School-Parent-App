@@ -52,6 +52,7 @@ interface ParentPreferences {
     suspend fun setLinkWrongAttempts(attempts: Int) {}
     suspend fun setLinkCooldownUntilMs(untilMs: Long) {}
     suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {}
+    suspend fun clearAllPreferences() {}
 }
 
 class PreferencesRepository(
@@ -187,6 +188,12 @@ class PreferencesRepository(
     override suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {
         context.parentPrefsDataStore.edit { prefs ->
             prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE] = override.name
+        }
+    }
+
+    override suspend fun clearAllPreferences() {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs.clear()
         }
     }
 }

@@ -19,6 +19,9 @@ object RemoteConfigDefaults {
     const val KEY_USE_FIRESTORE_DATA_SOURCE = "use_firestore_data_source"
     const val DEFAULT_USE_FIRESTORE_DATA_SOURCE = false
     const val KEY_APP_CHECK_ENABLED = "app_check_enabled"
+    const val KEY_PRIVACY_POLICY_URL = "privacy_policy_url"
+    const val KEY_TERMS_URL = "terms_url"
+    const val KEY_SUPPORT_EMAIL = "support_email"
     val DEFAULT_APP_CHECK_ENABLED: Boolean
         get() = BuildConfig.APP_CHECK_ENABLED_DEFAULT
 
@@ -26,15 +29,49 @@ object RemoteConfigDefaults {
         putAll(AdsConfig.defaultMap())
         put(KEY_USE_FIRESTORE_DATA_SOURCE, DEFAULT_USE_FIRESTORE_DATA_SOURCE)
         put(KEY_APP_CHECK_ENABLED, DEFAULT_APP_CHECK_ENABLED)
+        put(KEY_PRIVACY_POLICY_URL, BuildConfig.PRIVACY_POLICY_URL.trim())
+        put(KEY_TERMS_URL, BuildConfig.TERMS_URL.trim())
+        put(KEY_SUPPORT_EMAIL, BuildConfig.SUPPORT_EMAIL.trim())
+    }
+}
+
+data class LegalSupportConfig(
+    val privacyPolicyUrl: String = sanitizeLegalUrl(BuildConfig.PRIVACY_POLICY_URL),
+    val termsUrl: String = sanitizeLegalUrl(BuildConfig.TERMS_URL),
+    val supportEmail: String = sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL),
+) {
+    companion object {
+        fun sanitizeLegalUrl(raw: String?): String {
+            val trimmed = raw?.trim().orEmpty()
+            return if (trimmed.startsWith("https://", ignoreCase = true)) trimmed else ""
+        }
+
+        fun sanitizeSupportEmail(raw: String?): String {
+            val trimmed = raw?.trim().orEmpty()
+            return if (trimmed.contains("@") && !trimmed.contains(" ") && trimmed.length <= 120) {
+                trimmed
+            } else {
+                ""
+            }
+        }
     }
 }
 
 data class FeatureFlagsSnapshot(
     val useFirestore: Boolean,
     val appCheckEnabled: Boolean,
+    val privacyPolicyUrl: String = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.PRIVACY_POLICY_URL),
+    val termsUrl: String = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.TERMS_URL),
+    val supportEmail: String = LegalSupportConfig.sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL),
     val fetchSucceeded: Boolean = true,
     val errorMessage: String? = null,
-)
+) {
+    fun toLegalSupportConfig(): LegalSupportConfig = LegalSupportConfig(
+        privacyPolicyUrl = privacyPolicyUrl,
+        termsUrl = termsUrl,
+        supportEmail = supportEmail,
+    )
+}
 
 interface FeatureFlagsGateway {
     suspend fun fetchUseFirestoreDataSource(): Boolean
@@ -58,11 +95,17 @@ class FirebaseFeatureFlagsGateway(
     override suspend fun fetchFlagsSnapshot(): FeatureFlagsSnapshot {
         val fallbackFirestore = BuildConfig.USE_FIRESTORE_DATA_SOURCE
         val fallbackAppCheck = RemoteConfigDefaults.DEFAULT_APP_CHECK_ENABLED
+        val fallbackPrivacy = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.PRIVACY_POLICY_URL)
+        val fallbackTerms = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.TERMS_URL)
+        val fallbackSupport = LegalSupportConfig.sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL)
         val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
         if (!hasFirebase) {
             return FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore,
                 appCheckEnabled = fallbackAppCheck,
+                privacyPolicyUrl = fallbackPrivacy,
+                termsUrl = fallbackTerms,
+                supportEmail = fallbackSupport,
                 fetchSucceeded = true,
             )
         }
@@ -80,15 +123,31 @@ class FirebaseFeatureFlagsGateway(
 
             val remoteFirestore = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
             val remoteAppCheck = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_APP_CHECK_ENABLED)
+            val remotePrivacy = LegalSupportConfig.sanitizeLegalUrl(
+                remoteConfig.getString(RemoteConfigDefaults.KEY_PRIVACY_POLICY_URL),
+            ).ifBlank { fallbackPrivacy }
+            val remoteTerms = LegalSupportConfig.sanitizeLegalUrl(
+                remoteConfig.getString(RemoteConfigDefaults.KEY_TERMS_URL),
+            ).ifBlank { fallbackTerms }
+            val remoteSupport = LegalSupportConfig.sanitizeSupportEmail(
+                remoteConfig.getString(RemoteConfigDefaults.KEY_SUPPORT_EMAIL),
+            ).ifBlank { fallbackSupport }
+
             FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore || remoteFirestore,
                 appCheckEnabled = remoteAppCheck,
+                privacyPolicyUrl = remotePrivacy,
+                termsUrl = remoteTerms,
+                supportEmail = remoteSupport,
                 fetchSucceeded = true,
             )
         }.getOrElse { err ->
             FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore,
                 appCheckEnabled = fallbackAppCheck,
+                privacyPolicyUrl = fallbackPrivacy,
+                termsUrl = fallbackTerms,
+                supportEmail = fallbackSupport,
                 fetchSucceeded = false,
                 errorMessage = err.localizedMessage ?: err::class.java.simpleName,
             )

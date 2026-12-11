@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
  */
 class AdsController(
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
-    val bannerAdUnitId: String = BuildConfig.ADMOB_BANNER_AD_UNIT_ID,
-    val interstitialAdUnitId: String = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
+    val bannerAdUnitId: String = defaultBannerAdUnitId(),
+    val interstitialAdUnitId: String = defaultInterstitialAdUnitId(),
     initialAdsEnabled: Boolean = true,
     initialConsentGranted: Boolean = true,
     initialConfig: AdsConfig = AdsConfig(adsEnabled = initialAdsEnabled),
@@ -155,7 +155,36 @@ class AdsController(
         computeOverallAdsEnabled() && _config.value.interstitialEnabled
 
     companion object {
+        const val TEST_AD_UNIT_PREFIX = "ca-app-pub-3940256099942544"
         const val BANNER_REFRESH_INTERVAL_MS: Long = 60_000L
         const val INTERSTITIAL_MIN_GAP_MS: Long = 5 * 60_000L
+
+        fun resolveAdUnitId(
+            secretsValue: String,
+            releaseOverride: String,
+            allowTestAdIds: Boolean,
+        ): String {
+            val chosen = if (!allowTestAdIds && releaseOverride.isNotBlank()) {
+                releaseOverride.trim()
+            } else {
+                secretsValue.trim()
+            }
+            if (!allowTestAdIds && chosen.startsWith(TEST_AD_UNIT_PREFIX)) {
+                return ""
+            }
+            return chosen
+        }
+
+        fun defaultBannerAdUnitId(): String = resolveAdUnitId(
+            secretsValue = BuildConfig.ADMOB_BANNER_AD_UNIT_ID,
+            releaseOverride = BuildConfig.RELEASE_ADMOB_BANNER_OVERRIDE,
+            allowTestAdIds = BuildConfig.ALLOW_TEST_AD_IDS,
+        )
+
+        fun defaultInterstitialAdUnitId(): String = resolveAdUnitId(
+            secretsValue = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
+            releaseOverride = BuildConfig.RELEASE_ADMOB_INTERSTITIAL_OVERRIDE,
+            allowTestAdIds = BuildConfig.ALLOW_TEST_AD_IDS,
+        )
     }
 }

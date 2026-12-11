@@ -125,14 +125,14 @@
     <string name="legal_section_title">खाता और कानूनी जानकारी</string>
     <string name="class_section_format">कक्षा %1$s • रोल नं. %2$s</string>
 
-    <!-- Placeholder sub-screens -->
-    <string name="delete_request_title">अकाउंट / डेटा मिटाने का अनुरोध</string>
-    <string name="delete_request_body">यह एक प्रीव्यू फॉर्म है। वास्तविक बैकएंड जुड़ने के बाद आप यहाँ से अपने अभिभावक खाते और जुड़े डेटा को स्थायी रूप से हटाने का अनुरोध भेज सकेंगे। अभी डेमो मोड में कोई सर्वर डेटा मौजूद नहीं है।</string>
-    <string name="delete_reason_label">डेटा हटाने का कारण चुनें</string>
+    <!-- Account deletion & Legal sub-screens -->
+    <string name="delete_request_title">अकाउंट और डेटा हटाएँ</string>
+    <string name="delete_request_body">आप यहाँ से अपना School Parent अभिभावक खाता स्थायी रूप से हटा सकते हैं। सुरक्षा के लिए पहले आपके जुड़े बच्चों से आपका अभिभावक लिंक हटेगा, फिर लॉगिन खाता और फोन का स्थानीय डेटा मिटेगा।</string>
+    <string name="delete_reason_label">हटाने का कारण चुनें (वैकल्पिक)</string>
     <string name="delete_reason_no_longer_needed">अब ऐप की आवश्यकता नहीं है</string>
     <string name="delete_reason_switch_account">दूसरा Google खाता उपयोग करना है</string>
     <string name="delete_reason_privacy">डेटा गोपनीयता कारण</string>
-    <string name="delete_confirm_checkbox">मैं समझता/समझती हूँ कि हटाने की सुविधा सर्वर जुड़ने पर ही सक्रिय होगी</string>
+    <string name="delete_confirm_checkbox">मैं समझता/समझती हूँ कि मेरा ऐप खाता और सभी अभिभावक लिंक स्थायी रूप से हट जाएँगे (स्कूल के रिकॉर्ड सुरक्षित रहेंगे)</string>
     <string name="delete_submit_coming_soon">अनुरोध भेजें (जल्द उपलब्ध)</string>
     <string name="delete_request_ack_button">ठीक है, समझ गया</string>
 
@@ -422,4 +422,37 @@
     <string name="child_removed_external_banner">इस खाते से एक बच्चे का जुड़ाव हटा दिया गया है।</string>
     <string name="link_check_step_app_check">6. Firebase App Check सुरक्षा</string>
     <string name="link_check_app_check_chip_format">App Check: %1$s</string>
+
+    <!-- Play Store Readiness: About/Legal, Licenses & Account Deletion -->
+    <string name="legal_link_not_set_yet">लिंक अभी सेट नहीं है</string>
+    <string name="legal_open_online_button">वेब पर पूरा विवरण खोलें</string>
+    <string name="legal_open_link_failed">यह लिंक फोन में खोला नहीं जा सका</string>
+    <string name="support_contact_label">सहायता संपर्क</string>
+    <string name="support_contact_not_set">सहायता ईमेल अभी सेट नहीं है</string>
+    <string name="open_source_licenses_button">ओपन-सोर्स लाइसेंस</string>
+    <string name="open_source_licenses_subtitle">ऐप में उपयोग किए गए पुस्तकालय व लाइसेंस</string>
+    <string name="open_source_licenses_title">ओपन-सोर्स लाइसेंस</string>
+    <string name="open_source_licenses_intro">School Parent निम्नलिखित भरोसेमंद ओपन-सोर्स पुस्तकालयों का उपयोग करता है।</string>
+    <string name="delete_what_deleted_title">क्या हटाया जाएगा</string>
+    <string name="delete_what_deleted_body">• सभी जुड़े बच्चों के प्रोफ़ाइल से आपका अभिभावक लिंक (UID)\n• आपका School Parent Google/Firebase लॉगिन खाता\n• इस फोन पर सहेजी गई सेटिंग्स, पढ़ी गई सूचनाएँ और कैश</string>
+    <string name="delete_what_stays_title">क्या नहीं हटाया जाएगा</string>
+    <string name="delete_what_stays_body">• छात्र की हाज़िरी, फ़ीस रसीद, परीक्षा अंक व स्कूल रिकॉर्ड संबंधित विद्यालय के पास ही रहते हैं। उनमें बदलाव के लिए विद्यालय कार्यालय से संपर्क करें।</string>
+    <string name="delete_action_button">खाता और लिंक डेटा हटाएँ</string>
+    <string name="delete_confirm_dialog_title">खाता स्थायी रूप से हटाएँ?</string>
+    <string name="delete_confirm_dialog_message">यह आपके जुड़े बच्चों से अभिभावक पहुँच हटा देगा, स्थानीय ऐप डेटा मिटा देगा और आपका ऐप लॉगिन खाता स्थायी रूप से हटा देगा। स्कूल के मूल रिकॉर्ड अपरिवर्तित रहेंगे।</string>
+    <string name="delete_confirm_dialog_cta">हाँ, स्थायी रूप से हटाएँ</string>
+    <string name="delete_progress_unlinking">जुड़े बच्चों से लिंक हटाया जा रहा है…</string>
+    <string name="delete_progress_auth">अकाउंट लॉगिन हटाया जा रहा है…</string>
+    <string name="delete_progress_reauth">सुरक्षा सत्यापन (Google Sign-In) हो रहा है…</string>
+    <string name="delete_progress_local">फोन का स्थानीय डेटा साफ़ किया जा रहा है…</string>
+    <string name="delete_offline_error">खाता हटाने के लिए इंटरनेट चालू होना ज़रूरी है। कृपया ऑनलाइन आकर पुनः प्रयास करें।</string>
+    <string name="delete_unlink_denied_error">बच्चे का लिंक हटाने की अनुमति नहीं मिली, इसलिए आपका खाता सुरक्षित रखा गया है। कृपया पुनः प्रयास करें।</string>
+    <string name="delete_unlink_failed_error">बच्चे का लिंक हटाते समय त्रुटि हुई, इसलिए आपका खाता हटाया नहीं गया। कृपया पुनः प्रयास करें।</string>
+    <string name="delete_reauth_cancelled_error">Google सुरक्षा सत्यापन रद्द हो गया। खाता हटाने के लिए दोबारा बटन दबाएँ।</string>
+    <string name="delete_reauth_failed_error">Google सुरक्षा सत्यापन पूरा नहीं हो सका। कृपया फिर प्रयास करें।</string>
+    <string name="delete_auth_failed_error">खाता हटाते समय समस्या आई। कृपया थोड़ी देर बाद फिर प्रयास करें।</string>
+    <string name="delete_success_title">खाता हटा दिया गया</string>
+    <string name="delete_success_body">आपका अभिभावक ऐप खाता, जुड़े लिंक और स्थानीय डेटा सफलतापूर्वक हटा दिए गए हैं।</string>
+    <string name="delete_success_demo_body">डेमो सत्र और स्थानीय प्राथमिकताएँ साफ़ कर दी गईं। कोई सर्वर खाता मौजूद नहीं था।</string>
+    <string name="delete_done_sign_out_button">साइन-इन स्क्रीन पर जाएँ</string>
 </resources>

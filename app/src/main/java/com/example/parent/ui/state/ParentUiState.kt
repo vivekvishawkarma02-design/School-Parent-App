@@ -3,7 +3,9 @@ package com.example.parent.ui.state
 import com.example.parent.BuildConfig
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.auth.AuthUser
+import com.example.parent.data.AccountDeletionUiState
 import com.example.parent.data.DataErrorKind
+import com.example.parent.data.LegalSupportConfig
 import com.example.parent.data.PreparedLinkConfirmation
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AttendanceSummary
@@ -99,6 +101,8 @@ data class ParentUiState(
     val appLock: AppLockUiState = AppLockUiState(),
     val appLockEnrollmentHelpVisible: Boolean = false,
     val crashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
+    val legalSupportConfig: LegalSupportConfig = LegalSupportConfig(),
+    val accountDeletion: AccountDeletionUiState = AccountDeletionUiState(),
 ) {
     val selectedChild: ChildSummary?
         get() = children.getOrNull(selectedChildIndex)

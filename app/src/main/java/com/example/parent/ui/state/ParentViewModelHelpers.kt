@@ -13,6 +13,7 @@ import com.example.parent.data.PrepareLinkOutcome
 import com.example.parent.diagnostics.CrashReporter
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DemoDataMode
 import java.util.Locale
 
 @StringRes
@@ -166,16 +167,59 @@ internal fun Application.localizedFormattedString(
     return createConfigurationContext(config).getString(resId, *args)
 }
 
+internal fun ParentUiState.withSignedOutReset(isFirebaseConfigured: Boolean): ParentUiState = copy(
+    currentUser = null,
+    currentScreen = AppScreen.SIGN_IN,
+    currentTab = MainTab.HOME,
+    isSigningIn = false,
+    children = emptyList(),
+    selectedChildIndex = 0,
+    availableAttendanceMonths = ParentUiState.AVAILABLE_MONTHS,
+    selectedAttendanceMonth = ParentUiState.AVAILABLE_MONTHS.last(),
+    attendanceByMonth = null,
+    fees = null,
+    results = emptyList(),
+    notices = emptyList(),
+    diaryEntries = emptyList(),
+    childrenState = ScreenDataState.Loading,
+    attendanceState = ScreenDataState.Loading,
+    feesState = ScreenDataState.Loading,
+    resultsState = ScreenDataState.Loading,
+    noticesState = ScreenDataState.Loading,
+    diaryState = ScreenDataState.Loading,
+    dataErrorKind = DataErrorKind.GENERIC,
+    requiresAppUpdate = false,
+    isFromCache = false,
+    isRefreshing = false,
+    isFirstLoadPending = false,
+    demoDataMode = DemoDataMode.NORMAL,
+    showAddChildDialog = false,
+    linkCodeInput = "",
+    isLinkingChild = false,
+    linkCodeError = null,
+    pendingLinkConfirmation = null,
+    selfUnlinkSupported = true,
+    appLock = com.example.parent.security.AppLockUiState(),
+    appLockEnrollmentHelpVisible = false,
+    accountDeletion = com.example.parent.data.AccountDeletionUiState(),
+    signInMessage = if (!isFirebaseConfigured) SignInMessageType.NOT_CONFIGURED else null,
+)
+
 internal suspend fun applyRemoteFeatureFlags(
     context: android.content.Context,
     gateway: FeatureFlagsGateway,
     isDebugBuild: Boolean,
     crashReporter: CrashReporter?,
-): Boolean {
+): com.example.parent.data.FeatureFlagsSnapshot {
+    val fallback = com.example.parent.data.FeatureFlagsSnapshot(
+        useFirestore = BuildConfig.USE_FIRESTORE_DATA_SOURCE,
+        appCheckEnabled = com.example.parent.data.RemoteConfigDefaults.DEFAULT_APP_CHECK_ENABLED,
+        fetchSucceeded = false,
+    )
     val snapshot = runCatching { gateway.fetchFlagsSnapshot() }
         .getOrElse { err ->
             crashReporter?.recordNonFatal(err, "remote_feature_flags")
-            return BuildConfig.USE_FIRESTORE_DATA_SOURCE
+            return fallback
         }
     if (!snapshot.fetchSucceeded) {
         crashReporter?.recordNonFatal(
@@ -189,5 +233,24 @@ internal suspend fun applyRemoteFeatureFlags(
         isDebugBuild = isDebugBuild,
         crashReporter = crashReporter,
     )
-    return snapshot.useFirestore
+    return snapshot
+}
+
+internal suspend fun loadAttendanceStateForChild(
+    dataSource: com.example.parent.data.ParentDataSource,
+    childId: String,
+    month: String,
+    crashReporter: CrashReporter?,
+): Pair<com.example.parent.model.AttendanceSummary?, ScreenDataState<com.example.parent.model.AttendanceSummary>> {
+    val result = runCatching { dataSource.attendance(childId, month) }
+    result.exceptionOrNull()?.let { err ->
+        crashReporter?.recordNonFatal(err, "attendance_load")
+    }
+    val state = result.fold(
+        onSuccess = { summary ->
+            if (!summary.hasAnyData) ScreenDataState.Empty else ScreenDataState.Content(summary)
+        },
+        onFailure = { ScreenDataState.Error },
+    )
+    return result.getOrNull() to state
 }

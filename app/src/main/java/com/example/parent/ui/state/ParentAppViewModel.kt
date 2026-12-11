@@ -106,7 +106,7 @@ class ParentAppViewModel(
         adsController = AdsController(initialConsentGranted = false),
         interstitialHost = AdMobInterstitialHost(
             context = application,
-            adUnitId = BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
+            adUnitId = AdsController.defaultInterstitialAdUnitId(),
         ),
         splashDelayMs = 900L,
         isDebugBuild = BuildConfig.DEBUG,
@@ -165,6 +165,19 @@ class ParentAppViewModel(
         }
     }
 
+    private val accountDeletionCoordinator: com.example.parent.data.AccountDeletionCoordinator by lazy {
+        com.example.parent.data.AccountDeletionCoordinator(
+            authGateway = authGateway,
+            preferences = preferences,
+            clearUnreadStore = { com.example.parent.data.NoticeUnreadStore(getApplication<Application>()).clearAll() },
+            clearSelectedChildPath = { dataSource.setSelectedChildPath(null) },
+            unlinkChild = { path, uid ->
+                linkCoordinator?.removeMyAccess(path, uid, _uiState.value.isOnline) ?: UnlinkWriteResult.Success
+            },
+            crashReporter = crashReporter,
+        )
+    }
+
     init {
         connectivityMonitor.start()
 
@@ -218,13 +231,21 @@ class ParentAppViewModel(
 
         viewModelScope.launch {
             featureFlagsGateway?.let { flags ->
-                remoteUseFirestoreFlag = applyRemoteFeatureFlags(
+                val snapshot = applyRemoteFeatureFlags(
                     context = getApplication(),
                     gateway = flags,
                     isDebugBuild = isDebugBuild,
                     crashReporter = crashReporter,
                 )
+                remoteUseFirestoreFlag = snapshot.useFirestore
+                _uiState.update { it.copy(legalSupportConfig = snapshot.toLegalSupportConfig()) }
                 reconcileDataSource()
+            }
+        }
+
+        viewModelScope.launch {
+            accountDeletionCoordinator.state.collect { deletion ->
+                _uiState.update { it.copy(accountDeletion = deletion) }
             }
         }
 
@@ -584,6 +605,40 @@ class ParentAppViewModel(
     }
 
     fun signOut() {
+        resetLocalSessionState()
+        viewModelScope.launch {
+            preferences?.clearSelectedChildId()
+            authGateway.signOut()
+            finalizeSignedOutState()
+        }
+    }
+
+    fun deleteAccount(activityContext: Context?) {
+        val snapshot = _uiState.value
+        if (snapshot.accountDeletion.isBusy) return
+        viewModelScope.launch {
+            val result = accountDeletionCoordinator.deleteAccount(
+                uid = snapshot.currentUser?.uid,
+                isDemoSession = snapshot.isDemoSession,
+                isOnline = snapshot.isOnline,
+                children = snapshot.children,
+                activityContext = activityContext,
+            )
+            if (result.phase == com.example.parent.data.AccountDeletionPhase.SUCCESS) {
+                resetLocalSessionState()
+            }
+        }
+    }
+
+    fun resetAccountDeletion() = accountDeletionCoordinator.reset()
+
+    fun completeAccountDeletion() {
+        accountDeletionCoordinator.reset()
+        resetLocalSessionState()
+        finalizeSignedOutState()
+    }
+
+    private fun resetLocalSessionState() {
         observationJob?.cancel()
         observationJob = null
         activeSessionUid = null
@@ -594,55 +649,13 @@ class ParentAppViewModel(
         appLockStateMachine.onSignedOut()
         savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
         savedStateHandle.remove<String>(KEY_LAST_TAB)
-        viewModelScope.launch {
-            preferences?.clearSelectedChildId()
-            authGateway.signOut()
-            ((dataSource as? SwitchableParentDataSource)?.fakeDataSource ?: (dataSource as? FakeParentDataSource))
-                ?.debugDataMode = DemoDataMode.NORMAL
-            _uiState.update {
-                it.copy(
-                    currentUser = null,
-                    currentScreen = AppScreen.SIGN_IN,
-                    currentTab = MainTab.HOME,
-                    isSigningIn = false,
-                    children = emptyList(),
-                    selectedChildIndex = 0,
-                    availableAttendanceMonths = ParentUiState.AVAILABLE_MONTHS,
-                    selectedAttendanceMonth = ParentUiState.AVAILABLE_MONTHS.last(),
-                    attendanceByMonth = null,
-                    fees = null,
-                    results = emptyList(),
-                    notices = emptyList(),
-                    diaryEntries = emptyList(),
-                    childrenState = ScreenDataState.Loading,
-                    attendanceState = ScreenDataState.Loading,
-                    feesState = ScreenDataState.Loading,
-                    resultsState = ScreenDataState.Loading,
-                    noticesState = ScreenDataState.Loading,
-                    diaryState = ScreenDataState.Loading,
-                    dataErrorKind = DataErrorKind.GENERIC,
-                    requiresAppUpdate = false,
-                    isFromCache = false,
-                    isRefreshing = false,
-                    isFirstLoadPending = false,
-                    demoDataMode = DemoDataMode.NORMAL,
-                    showAddChildDialog = false,
-                    linkCodeInput = "",
-                    isLinkingChild = false,
-                    linkCodeError = null,
-                    pendingLinkConfirmation = null,
-                    selfUnlinkSupported = true,
-                    appLock = appLockStateMachine.state.value,
-                    appLockEnrollmentHelpVisible = false,
-                    signInMessage = if (!it.isFirebaseConfigured) {
-                        SignInMessageType.NOT_CONFIGURED
-                    } else {
-                        null
-                    },
-                )
-            }
-            reconcileDataSource()
-        }
+    }
+
+    private fun finalizeSignedOutState() {
+        ((dataSource as? SwitchableParentDataSource)?.fakeDataSource ?: (dataSource as? FakeParentDataSource))
+            ?.debugDataMode = DemoDataMode.NORMAL
+        _uiState.update { it.withSignedOutReset(it.isFirebaseConfigured) }
+        reconcileDataSource()
     }
 
     fun selectTab(tab: MainTab) {
@@ -1352,26 +1365,8 @@ class ParentAppViewModel(
     }
 
     private suspend fun loadAttendanceFromSource(childId: String, month: String) {
-        val result = runCatching { dataSource.attendance(childId, month) }
-        result.exceptionOrNull()?.let { err ->
-            crashReporter?.recordNonFatal(err, "attendance_load")
-        }
-        val state = result.fold(
-            onSuccess = { summary ->
-                if (!summary.hasAnyData) {
-                    ScreenDataState.Empty
-                } else {
-                    ScreenDataState.Content(summary)
-                }
-            },
-            onFailure = { ScreenDataState.Error },
-        )
-        _uiState.update {
-            it.copy(
-                attendanceByMonth = result.getOrNull(),
-                attendanceState = state,
-            )
-        }
+        val (summary, state) = loadAttendanceStateForChild(dataSource, childId, month, crashReporter)
+        _uiState.update { it.copy(attendanceByMonth = summary, attendanceState = state) }
     }
 
     private fun setAllSectionsLoading() {

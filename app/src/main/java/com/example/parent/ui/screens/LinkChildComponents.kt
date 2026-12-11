@@ -251,6 +251,9 @@ fun LinkChildConfirmationDialog(
         onDismissRequest = {
             if (!isSubmitting) onDismiss()
         },
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag("link_child_confirm_dialog"),
         title = {
             Text(

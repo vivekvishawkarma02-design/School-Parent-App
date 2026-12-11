@@ -36,6 +36,19 @@ android {
       ?: System.getenv("ADMOB_INTERSTITIAL_AD_UNIT_ID")
     )?.takeIf { it.isNotBlank() } ?: ""
 
+  fun sanitizeConfigString(raw: String?): String =
+    (raw ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"")
+
+  val privacyPolicyUrl = sanitizeConfigString(
+    project.findProperty("PRIVACY_POLICY_URL")?.toString() ?: System.getenv("PRIVACY_POLICY_URL"),
+  )
+  val termsUrl = sanitizeConfigString(
+    project.findProperty("TERMS_URL")?.toString() ?: System.getenv("TERMS_URL"),
+  )
+  val supportEmail = sanitizeConfigString(
+    project.findProperty("SUPPORT_EMAIL")?.toString() ?: System.getenv("SUPPORT_EMAIL"),
+  )
+
   defaultConfig {
     applicationId = "com.vivek.schoolparent"
     minSdk = 24
@@ -49,6 +62,19 @@ android {
       "\"${System.getenv("GOOGLE_WEB_CLIENT_ID") ?: ""}\"",
     )
     buildConfigField("boolean", "APP_CHECK_ENABLED_DEFAULT", "false")
+    buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
+    buildConfigField("String", "TERMS_URL", "\"$termsUrl\"")
+    buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
+    buildConfigField(
+      "String",
+      "RELEASE_ADMOB_BANNER_OVERRIDE",
+      "\"${sanitizeConfigString(releaseAdMobBannerId)}\"",
+    )
+    buildConfigField(
+      "String",
+      "RELEASE_ADMOB_INTERSTITIAL_OVERRIDE",
+      "\"${sanitizeConfigString(releaseAdMobInterstitialId)}\"",
+    )
     manifestPlaceholders["ADMOB_APP_ID"] =
       System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
         ?: "ca-app-pub-3940256099942544~3347511713"
@@ -85,12 +111,14 @@ android {
 
   buildTypes {
     release {
+      isDebuggable = false
       isCrunchPngs = false
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
       buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "true")
+      buildConfigField("boolean", "ALLOW_TEST_AD_IDS", "false")
       manifestPlaceholders["ADMOB_APP_ID"] = releaseAdMobAppId
       manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "true"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
@@ -101,6 +129,7 @@ android {
       isMinifyEnabled = false
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", useFirestoreInDebug.toString())
       buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "false")
+      buildConfigField("boolean", "ALLOW_TEST_AD_IDS", "true")
       manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "false"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.

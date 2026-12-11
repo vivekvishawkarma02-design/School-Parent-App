@@ -15,6 +15,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -36,12 +38,21 @@ sealed interface SignInResult {
     data class Unknown(val message: String? = null) : SignInResult
 }
 
+sealed interface AuthDeleteResult {
+    data object Success : AuthDeleteResult
+    data object RequiresRecentLogin : AuthDeleteResult
+    data object NoInternet : AuthDeleteResult
+    data class Error(val message: String? = null) : AuthDeleteResult
+}
+
 interface AuthGateway {
     fun isFirebaseConfigured(): Boolean
     fun resolveWebClientId(): String
     fun currentSignedInUser(): AuthUser?
     suspend fun signInWithGoogle(activityContext: Context): SignInResult
     suspend fun signOut()
+    suspend fun reauthenticateWithGoogle(activityContext: Context): SignInResult = signInWithGoogle(activityContext)
+    suspend fun deleteCurrentUser(): AuthDeleteResult = AuthDeleteResult.Success
 }
 
 class AuthManager(private val context: Context) : AuthGateway {
@@ -177,6 +188,78 @@ class AuthManager(private val context: Context) : AuthGateway {
             .addOnFailureListener { error ->
                 continuation.resume(classifySignInError(error))
             }
+    }
+
+    override suspend fun reauthenticateWithGoogle(activityContext: Context): SignInResult {
+        if (!isFirebaseConfigured()) {
+            return SignInResult.NotConfigured
+        }
+        val currentUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: return signInWithGoogle(activityContext)
+
+        val webClientId = resolveWebClientId()
+        return try {
+            val credentialManager = CredentialManager.create(activityContext)
+            val idToken = requestGoogleIdToken(
+                credentialManager = credentialManager,
+                activityContext = activityContext,
+                webClientId = webClientId,
+            )
+            val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
+            reauthenticateFirebaseWithCredential(currentUser, firebaseCredential)
+        } catch (t: Throwable) {
+            classifySignInError(t)
+        }
+    }
+
+    private suspend fun reauthenticateFirebaseWithCredential(
+        currentUser: FirebaseUser,
+        credential: com.google.firebase.auth.AuthCredential,
+    ): SignInResult = suspendCancellableCoroutine { continuation ->
+        currentUser.reauthenticate(credential)
+            .addOnSuccessListener {
+                continuation.resume(
+                    SignInResult.Success(
+                        AuthUser(
+                            uid = currentUser.uid,
+                            displayName = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "Parent",
+                            email = currentUser.email.orEmpty(),
+                            isDemoMode = false,
+                        ),
+                    ),
+                )
+            }
+            .addOnFailureListener { error ->
+                continuation.resume(classifySignInError(error))
+            }
+    }
+
+    override suspend fun deleteCurrentUser(): AuthDeleteResult {
+        val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+        if (!hasFirebase) return AuthDeleteResult.Success
+        val currentUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: return AuthDeleteResult.Success
+
+        return suspendCancellableCoroutine { continuation ->
+            val removeAuthUserTask: (FirebaseUser) -> com.google.android.gms.tasks.Task<Void> = FirebaseUser::delete
+            removeAuthUserTask(currentUser)
+                .addOnSuccessListener {
+                    if (continuation.isActive) continuation.resume(AuthDeleteResult.Success)
+                }
+                .addOnFailureListener { error ->
+                    if (!continuation.isActive) return@addOnFailureListener
+                    val result = when {
+                        error is FirebaseAuthRecentLoginRequiredException -> AuthDeleteResult.RequiresRecentLogin
+                        error is FirebaseNetworkException -> AuthDeleteResult.NoInternet
+                        error.message.orEmpty().contains("recent", ignoreCase = true) ->
+                            AuthDeleteResult.RequiresRecentLogin
+                        error.message.orEmpty().contains("network", ignoreCase = true) ->
+                            AuthDeleteResult.NoInternet
+                        else -> AuthDeleteResult.Error(error.localizedMessage)
+                    }
+                    continuation.resume(result)
+                }
+        }
     }
 
     override suspend fun signOut() {

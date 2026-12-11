@@ -71,6 +71,11 @@ class NoticeUnreadStore(
         _revision.value = _revision.value + 1
     }
 
+    fun clearAll() {
+        prefs.edit().clear().apply()
+        _revision.value = _revision.value + 1
+    }
+
     private fun parseOrderedIds(raw: String?): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {

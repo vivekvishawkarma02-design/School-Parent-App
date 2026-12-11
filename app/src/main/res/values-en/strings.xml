@@ -125,16 +125,16 @@
     <string name="legal_section_title">Account &amp; Legal</string>
     <string name="class_section_format">Class %1$s • Roll No. %2$s</string>
 
-    <!-- Placeholder sub-screens -->
-    <string name="delete_request_title">Account / Data Deletion Request</string>
-    <string name="delete_request_body">This is a preview form. Once the live backend is connected, you will be able to submit a permanent deletion request for your parent account and linked data here. No server data exists in demo mode.</string>
-    <string name="delete_reason_label">Select reason for deletion</string>
+    <!-- Account deletion & Legal sub-screens -->
+    <string name="delete_request_title">Delete Account &amp; Data</string>
+    <string name="delete_request_body">You can permanently delete your School Parent account here. For safety, we first remove your guardian link from all linked children, then delete your app login and clear local device data.</string>
+    <string name="delete_reason_label">Reason for leaving (optional)</string>
     <string name="delete_reason_no_longer_needed">No longer need the app</string>
     <string name="delete_reason_switch_account">Switching to another Google account</string>
     <string name="delete_reason_privacy">Data privacy preference</string>
-    <string name="delete_confirm_checkbox">I understand deletion requests will become active once live backend is connected</string>
+    <string name="delete_confirm_checkbox">I understand my app login and all guardian links will be permanently removed (school records remain with the school)</string>
     <string name="delete_submit_coming_soon">Submit Request (Coming soon)</string>
-    <string name="delete_request_ack_button">Got it</string>
+    <string name="delete_request_ack_button">Back</string>
 
     <string name="privacy_placeholder_title">Privacy Policy</string>
     <string name="privacy_placeholder_body">School Parent is a universal parent companion app designed solely to display attendance, fee records, exam results, notices, and homework shared by your school.</string>
@@ -422,4 +422,37 @@
     <string name="child_removed_external_banner">A child link was removed from this account.</string>
     <string name="link_check_step_app_check">6. Firebase App Check</string>
     <string name="link_check_app_check_chip_format">App Check: %1$s</string>
+
+    <!-- Play Store Readiness: About/Legal, Licenses & Account Deletion -->
+    <string name="legal_link_not_set_yet">Link not set yet</string>
+    <string name="legal_open_online_button">Open Full Policy Online</string>
+    <string name="legal_open_link_failed">Could not open link on this device</string>
+    <string name="support_contact_label">Support Contact</string>
+    <string name="support_contact_not_set">Support email not set yet</string>
+    <string name="open_source_licenses_button">Open-Source Licenses</string>
+    <string name="open_source_licenses_subtitle">Libraries and open-source notices used in this app</string>
+    <string name="open_source_licenses_title">Open-Source Licenses</string>
+    <string name="open_source_licenses_intro">School Parent is built using the following open-source libraries.</string>
+    <string name="delete_what_deleted_title">What gets deleted</string>
+    <string name="delete_what_deleted_body">• Your guardian access link from all linked child profiles\n• Your School Parent Google/Firebase sign-in account\n• Local preferences, read notice state, and cache on this phone</string>
+    <string name="delete_what_stays_title">What stays unchanged</string>
+    <string name="delete_what_stays_body">• Student attendance, fee receipts, exam marks, and school records belong to the respective school and are not modified. Contact your school office for record changes.</string>
+    <string name="delete_action_button">Delete Account &amp; Linked Data</string>
+    <string name="delete_confirm_dialog_title">Permanently Delete Account?</string>
+    <string name="delete_confirm_dialog_message">This removes your guardian access from linked children, wipes local app data, and permanently deletes your sign-in account. Original school records remain untouched.</string>
+    <string name="delete_confirm_dialog_cta">Yes, Delete Permanently</string>
+    <string name="delete_progress_unlinking">Unlinking child profiles…</string>
+    <string name="delete_progress_auth">Deleting sign-in account…</string>
+    <string name="delete_progress_reauth">Verifying Google Sign-In…</string>
+    <string name="delete_progress_local">Clearing local device data…</string>
+    <string name="delete_offline_error">An active internet connection is required to delete your account. Please connect and try again.</string>
+    <string name="delete_unlink_denied_error">Could not unlink a child profile due to permissions, so your sign-in account was kept intact. Please try again or contact support.</string>
+    <string name="delete_unlink_failed_error">Failed while unlinking a child profile, so your sign-in account was kept intact. Please try again.</string>
+    <string name="delete_reauth_cancelled_error">Google security verification was cancelled. Tap Delete again to confirm.</string>
+    <string name="delete_reauth_failed_error">Could not complete Google verification. Please try again.</string>
+    <string name="delete_auth_failed_error">Could not delete your sign-in account right now. Please try again shortly.</string>
+    <string name="delete_success_title">Account Deleted</string>
+    <string name="delete_success_body">Your parent app account, guardian links, and local data have been deleted.</string>
+    <string name="delete_success_demo_body">Demo session and local preferences have been cleared. No server account was stored.</string>
+    <string name="delete_done_sign_out_button">Return to Sign-In</string>
 </resources>
