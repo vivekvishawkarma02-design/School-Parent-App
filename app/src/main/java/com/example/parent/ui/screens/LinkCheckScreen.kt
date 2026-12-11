@@ -58,6 +58,7 @@ import com.example.parent.diagnostics.LinkCheckMasking
 import com.example.parent.diagnostics.LinkCheckReport
 import com.example.parent.diagnostics.LinkCheckStepId
 import com.example.parent.diagnostics.LinkCheckStepStatus
+import com.example.parent.model.RichFieldsPresence
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
@@ -83,6 +84,7 @@ fun LinkCheckScreen(
     onCopyFeedback: () -> Unit = {},
     onShareReport: ((String) -> Unit)? = null,
     isDemoSession: Boolean = true,
+    selectedChildRichFields: RichFieldsPresence? = null,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -366,6 +368,58 @@ fun LinkCheckScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+
+            item {
+                val effectiveRich = currentReport.richFields ?: selectedChildRichFields
+                val prefixLabel = stringResource(R.string.link_check_rich_fields_prefix)
+                val summaryText = effectiveRich?.toSummaryLine()?.takeIf { it != "none" }
+                    ?: stringResource(R.string.link_check_rich_fields_none)
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("link_check_rich_fields_card"),
+                    cornerRadius = 20.dp,
+                ) {
+                    Text(
+                        text = stringResource(R.string.link_check_rich_fields_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "$prefixLabel: $summaryText",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("link_check_rich_fields_text"),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val indicators = listOf(
+                        "attendance31" to (effectiveRich?.attendance31 == true),
+                        "receipts10" to (effectiveRich?.receipts10 == true),
+                        "installments" to (effectiveRich?.installments == true),
+                        "subjects" to (effectiveRich?.subjects == true),
+                        "homework kind" to (effectiveRich?.homeworkKind == true),
+                        "pinned" to (effectiveRich?.pinned == true),
+                        "publishedAt" to (effectiveRich?.publishedAt == true),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        indicators.forEach { (label, present) ->
+                            StatusChip(
+                                text = label,
+                                tone = if (present) StatusTone.SUCCESS else StatusTone.NEUTRAL,
+                                cornerRadius = 10.dp,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                                textStyle = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.testTag("link_check_rich_chip_${label.replace(" ", "_")}"),
+                            )
+                        }
                     }
                 }
             }

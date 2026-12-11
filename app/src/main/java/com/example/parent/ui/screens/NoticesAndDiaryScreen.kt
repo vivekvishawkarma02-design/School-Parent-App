@@ -26,7 +26,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,6 +84,9 @@ fun NoticesAndDiaryScreen(
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     initialSegment: Int = 0,
+    readNoticeIds: Set<String>? = null,
+    onMarkAllRead: (() -> Unit)? = null,
+    onOpenHomework: (() -> Unit)? = null,
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(initialSegment.coerceIn(0, 1)) }
     LaunchedEffect(initialSegment) {
@@ -184,8 +189,43 @@ fun NoticesAndDiaryScreen(
                             )
 
                             is ScreenDataState.Content -> {
+                                val sortedNotices = state.data.sortedWith(
+                                    compareByDescending<NoticeItem> { it.pinned }
+                                        .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
+                                )
+                                val unreadCount = if (readNoticeIds != null) {
+                                    sortedNotices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
+                                } else {
+                                    0
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    state.data.forEachIndexed { index, notice ->
+                                    if (readNoticeIds != null && onMarkAllRead != null && unreadCount > 0) {
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            StatusChip(
+                                                text = stringResource(R.string.notices_unread_summary_format, unreadCount),
+                                                tone = StatusTone.INFO,
+                                                cornerRadius = 10.dp,
+                                                modifier = Modifier.testTag("notices_unread_summary_chip"),
+                                            )
+                                            OutlinedButton(
+                                                onClick = onMarkAllRead,
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("notices_mark_all_read_button"),
+                                            ) {
+                                                Text(text = stringResource(R.string.notices_mark_all_read))
+                                            }
+                                        }
+                                    }
+                                    sortedNotices.forEachIndexed { index, notice ->
+                                        val isUnread = readNoticeIds != null &&
+                                            notice.id.isNotBlank() &&
+                                            notice.id !in readNoticeIds
                                         StaggeredGlassEntrance(index = index) {
                                             LiquidGlassCard(
                                                 modifier = Modifier
@@ -204,20 +244,45 @@ fun NoticesAndDiaryScreen(
                                                     raw = notice.dateLabel,
                                                     isHindi = isHindi,
                                                 ).takeIf { it.isNotBlank() && it != "—" }
-                                                if (noticeCategoryLabel.isNotBlank() || formattedNoticeDate != null) {
+                                                if (notice.pinned || isUnread || noticeCategoryLabel.isNotBlank() || formattedNoticeDate != null) {
                                                     FlowRow(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         horizontalArrangement = Arrangement.SpaceBetween,
                                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
-                                                        if (noticeCategoryLabel.isNotBlank()) {
-                                                            StatusChip(
-                                                                text = noticeCategoryLabel,
-                                                                tone = if (notice.isImportant) StatusTone.DANGER else StatusTone.INFO,
-                                                                cornerRadius = 10.dp,
-                                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                                                textStyle = MaterialTheme.typography.labelSmall,
-                                                            )
+                                                        FlowRow(
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                        ) {
+                                                            if (notice.pinned) {
+                                                                StatusChip(
+                                                                    text = stringResource(R.string.notice_pinned_badge),
+                                                                    tone = StatusTone.WARNING,
+                                                                    cornerRadius = 10.dp,
+                                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                                    textStyle = MaterialTheme.typography.labelSmall,
+                                                                    modifier = Modifier.testTag("notice_pinned_badge_${notice.id}"),
+                                                                )
+                                                            }
+                                                            if (isUnread) {
+                                                                StatusChip(
+                                                                    text = stringResource(R.string.notice_unread_badge),
+                                                                    tone = StatusTone.INFO,
+                                                                    cornerRadius = 10.dp,
+                                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                                    textStyle = MaterialTheme.typography.labelSmall,
+                                                                    modifier = Modifier.testTag("notice_unread_dot_${notice.id}"),
+                                                                )
+                                                            }
+                                                            if (noticeCategoryLabel.isNotBlank()) {
+                                                                StatusChip(
+                                                                    text = noticeCategoryLabel,
+                                                                    tone = if (notice.isImportant) StatusTone.DANGER else StatusTone.INFO,
+                                                                    cornerRadius = 10.dp,
+                                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                                                    textStyle = MaterialTheme.typography.labelSmall,
+                                                                )
+                                                            }
                                                         }
                                                         if (formattedNoticeDate != null) {
                                                             Text(
@@ -303,6 +368,18 @@ fun NoticesAndDiaryScreen(
 
                             is ScreenDataState.Content -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (onOpenHomework != null) {
+                                        OutlinedButton(
+                                            onClick = onOpenHomework,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("notices_open_homework_button"),
+                                        ) {
+                                            Text(text = stringResource(R.string.notices_open_homework_button))
+                                        }
+                                    }
                                     state.data.forEachIndexed { index, entry ->
                                         StaggeredGlassEntrance(index = index) {
                                             LiquidGlassCard(

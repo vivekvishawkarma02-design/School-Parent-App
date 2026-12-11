@@ -7,8 +7,10 @@ import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildProfile
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DiaryEntry
+import com.example.parent.model.DiaryKind
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeeDueItem
+import com.example.parent.model.FeeInstallment
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.model.NextEventKind
@@ -36,7 +38,8 @@ object ChildSummaryMapper {
 
     const val SUPPORTED_SCHEMA_VERSION = 1
     const val MAX_RECEIPTS = 12
-    const val MAX_RESULTS = 3
+    const val MAX_LAST_RECEIPTS = 10
+    const val MAX_RESULTS = 5
     const val MAX_NOTICES = 10
     const val MAX_DIARY = 10
 
@@ -104,6 +107,7 @@ object ChildSummaryMapper {
         val session = asString(data["session"]).trim()
         val schoolDisplayName = asString(data["schoolDisplayName"]).trim()
         val updatedAtMs = asLongOrNull(data["updatedAtMs"]) ?: 0L
+        val publishedAtMs = asLongOrNull(data["publishedAtMs"])?.takeIf { it > 0L }
         val summaryHash = asString(data["summaryHash"]).trim()
         val lastLinkCode = asString(data["lastLinkCode"]).trim()
         val truncated = (data["truncated"] as? Boolean) ?: false
@@ -154,6 +158,7 @@ object ChildSummaryMapper {
             leftDateLabel = effectiveLeftBannerDateMs?.let { formatDateMs(it) } ?: "",
             readOnlyUntilMs = readOnlyUntilMs,
             updatedAtMs = updatedAtMs,
+            publishedAtMs = publishedAtMs,
             schemaVersion = schemaVersion,
             summaryHash = summaryHash,
             lastLinkCode = lastLinkCode,
@@ -420,7 +425,7 @@ object ChildSummaryMapper {
 
         val hasRealReceiptsKey = feesMap.containsKey("lastReceipts")
         val rawReceipts = if (hasRealReceiptsKey) {
-            asMapList(feesMap["lastReceipts"], MAX_RECEIPTS)
+            asMapList(feesMap["lastReceipts"], MAX_LAST_RECEIPTS)
         } else {
             asMapList(feesMap["receipts"], MAX_RECEIPTS)
         }
@@ -444,6 +449,25 @@ object ChildSummaryMapper {
                 forMonths = forMonths,
             )
         }
+
+        val installments = asMapList(feesMap["installments"], maxSize = 24).mapNotNull { item ->
+            val instDueDate = asString(item["dueDate"]).trim()
+                .ifBlank { asLongOrNull(item["dueDateMs"])?.let { formatDateMs(it) }.orEmpty() }
+            val amountPaise = asLongOrNull(item["amountPaise"])?.coerceAtLeast(0L) ?: 0L
+            val paid = (item["paid"] as? Boolean) ?: false
+            val label = asString(item["label"]).trim()
+            if (instDueDate.isBlank() && amountPaise == 0L && label.isBlank()) {
+                null
+            } else {
+                FeeInstallment(
+                    dueDate = instDueDate.ifBlank { "—" },
+                    amountPaise = amountPaise,
+                    paid = paid,
+                    label = label,
+                )
+            }
+        }
+        val policyNote = (feesMap["policyNote"] as? String)?.trim().orEmpty()
 
         val hasExplicitPaid = paidPaiseExplicit != null || legacyPaidRupees != null
         val useLegacyReceiptsFallbackTotal = !hasRealReceiptsKey && receipts.isNotEmpty()
@@ -484,6 +508,8 @@ object ChildSummaryMapper {
             nextInstallmentDueDate = nextInstallmentDueDate,
             nextInstallmentAmountPaise = nextInstallmentAmountPaise,
             hasPaidTotal = hasPaidTotal,
+            installments = installments,
+            policyNote = policyNote,
         )
     }
 
@@ -508,7 +534,7 @@ object ChildSummaryMapper {
                 SubjectMark(
                     subjectHi = subjName,
                     subjectEn = subjName,
-                    obtained = asInt(subj["obtained"], 0).coerceAtLeast(0),
+                    obtained = asDouble(subj["obtained"], 0.0).coerceAtLeast(0.0),
                     maxMarks = asInt(subj["max"], 0).coerceAtLeast(0),
                     grade = asString(subj["grade"]),
                 )
@@ -531,17 +557,22 @@ object ChildSummaryMapper {
     }
 
     private fun mapNotices(rawNotices: List<Map<String, Any?>>): List<NoticeItem> {
-        return rawNotices.mapIndexed { idx, item ->
+        val mapped = rawNotices.mapIndexed { idx, item ->
             val id = asString(item["id"]).ifBlank { "notice_$idx" }
             val title = asString(item["title"]).trim()
             val body = asString(item["shortBody"]).trim()
                 .ifBlank { asString(item["body"]).trim() }
+            val explicitDateMs = asLongOrNull(item["dateMs"])?.takeIf { it > 0L }
+            val publishedAtMs = asLongOrNull(item["publishedAtMs"])?.takeIf { it > 0L } ?: explicitDateMs
             val dateLabel = asString(item["date"]).trim()
-                .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
+                .ifBlank { explicitDateMs?.let { formatDateMs(it) }.orEmpty() }
+                .ifBlank { publishedAtMs?.let { formatDateMs(it) }.orEmpty() }
                 .ifBlank { "—" }
             val category = asString(item["category"]).ifBlank { asString(item["kind"]) }.trim()
             val categoryUpper = category.uppercase(Locale.US)
-            NoticeItem(
+            val pinned = (item["pinned"] as? Boolean) ?: false
+            val sortKeyMs = publishedAtMs ?: parseDateLabelToMs(dateLabel) ?: Long.MIN_VALUE
+            idx to (sortKeyMs to NoticeItem(
                 id = id,
                 titleHi = title,
                 titleEn = title,
@@ -552,8 +583,17 @@ object ChildSummaryMapper {
                 categoryHi = category,
                 categoryEn = category,
                 kind = category,
-            )
+                pinned = pinned,
+                publishedAtMs = publishedAtMs,
+            ))
         }
+        return mapped
+            .sortedWith(
+                compareByDescending<Pair<Int, Pair<Long, NoticeItem>>> { it.second.second.pinned }
+                    .thenByDescending { it.second.first }
+                    .thenBy { it.first },
+            )
+            .map { it.second.second }
     }
 
     private fun mapDiary(rawDiary: List<Map<String, Any?>>): List<DiaryEntry> {
@@ -567,6 +607,13 @@ object ChildSummaryMapper {
                 .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
                 .ifBlank { "—" }
             val explicitDue = asString(item["dueDate"]).trim()
+                .ifBlank { asLongOrNull(item["dueDateMs"])?.let { formatDateMs(it) }.orEmpty() }
+            val rawKind = asString(item["kind"]).trim().uppercase(Locale.US)
+            val kind = when (rawKind) {
+                "HOMEWORK" -> DiaryKind.HOMEWORK
+                "NOTE" -> DiaryKind.NOTE
+                else -> DiaryKind.UNSPECIFIED
+            }
             DiaryEntry(
                 id = id,
                 subjectHi = subject,
@@ -577,6 +624,7 @@ object ChildSummaryMapper {
                 descriptionEn = homeworkText,
                 assignedDate = dateStr,
                 dueDate = explicitDue,
+                kind = kind,
             )
         }
     }
@@ -685,6 +733,26 @@ object ChildSummaryMapper {
             timeZone = TimeZone.getTimeZone("UTC")
         }
         return formatter.format(Date(ms))
+    }
+
+    private fun parseDateLabelToMs(raw: String): Long? {
+        val clean = raw.trim()
+        if (clean.isEmpty() || clean == "—") return null
+        val patterns = listOf(
+            "yyyy-MM-dd",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "dd MMM yyyy",
+        )
+        for (pattern in patterns) {
+            val parsed = runCatching {
+                SimpleDateFormat(pattern, Locale.ENGLISH).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }.parse(clean)?.time
+            }.getOrNull()
+            if (parsed != null) return parsed
+        }
+        return null
     }
 
     private fun currentMonthKey(): String {

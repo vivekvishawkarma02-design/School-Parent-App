@@ -66,11 +66,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
+import com.example.parent.data.NoticeUnreadStore
+import com.example.parent.diagnostics.RichFieldsInspector
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
+import com.example.parent.model.RichFieldsPresence
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.feedback.AppFeedbackHost
 import com.example.parent.ui.screens.AddChildDialog
@@ -79,6 +82,7 @@ import com.example.parent.ui.screens.AttendanceScreen
 import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.FeesScreen
 import com.example.parent.ui.screens.HomeScreen
+import com.example.parent.ui.screens.HomeworkScreen
 import com.example.parent.ui.screens.InfoPlaceholderScreen
 import com.example.parent.ui.screens.InfoPlaceholderType
 import com.example.parent.ui.screens.LinkCheckScreen
@@ -110,6 +114,7 @@ import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
 private sealed interface SubScreen {
     data object None : SubScreen
+    data object Homework : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
     data object LinkCheck : SubScreen
@@ -128,7 +133,22 @@ fun SchoolParentApp(
     val reduceMotion = LocalReduceMotion.current
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
+    var detailReturnSubScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
     var requestedNoticesSegment by remember { mutableIntStateOf(0) }
+
+    val unreadStore = remember(context) { NoticeUnreadStore(context) }
+    val unreadRevision by unreadStore.revision.collectAsStateWithLifecycle()
+    val activeUid = uiState.currentUser?.uid
+    val activeChildId = uiState.selectedChild?.child?.id.orEmpty()
+    val readNoticeIds = remember(unreadRevision, activeUid, activeChildId) {
+        if (activeChildId.isBlank()) emptySet() else unreadStore.readIds(activeUid, activeChildId)
+    }
+    val unreadNoticeCount = remember(readNoticeIds, uiState.notices, activeChildId) {
+        if (activeChildId.isBlank()) 0 else uiState.notices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
+    }
+    val selectedChildRichFields = remember(uiState.selectedChild) {
+        uiState.selectedChild?.let { RichFieldsInspector.fromChildSummary(it) }
+    }
 
     val showBannerOnCurrentDestination =
         uiState.currentScreen == AppScreen.MAIN &&
@@ -151,6 +171,7 @@ fun SchoolParentApp(
         val screenLabel = when {
             uiState.currentScreen != AppScreen.MAIN -> uiState.currentScreen.name
             uiState.appLock.isLocked -> "APP_LOCK"
+            subScreen is SubScreen.Homework -> "HOMEWORK"
             subScreen is SubScreen.Profile -> "PROFILE"
             subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
             subScreen is SubScreen.Detail -> "DETAIL"
@@ -163,6 +184,7 @@ fun SchoolParentApp(
     LaunchedEffect(uiState.currentScreen) {
         if (uiState.currentScreen != AppScreen.MAIN) {
             subScreen = SubScreen.None
+            detailReturnSubScreen = SubScreen.None
             requestedNoticesSegment = 0
         }
     }
@@ -250,15 +272,31 @@ fun SchoolParentApp(
                             showBanner = showBannerOnCurrentDestination,
                             bannerAdUnitId = viewModel.adsController.bannerAdUnitId,
                             isBottomBarInteractionBlocked = isBlockingOverlayActive,
+                            readNoticeIds = readNoticeIds,
+                            unreadNoticeCount = unreadNoticeCount,
+                            selectedChildRichFields = selectedChildRichFields,
                             onSelectTab = { tab ->
                                 requestedNoticesSegment = 0
+                                detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
                                 viewModel.selectTab(tab)
                             },
-                            onOpenDiaryTab = {
-                                requestedNoticesSegment = 1
+                            onOpenHomework = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.Homework
+                            },
+                            onCloseHomework = {
+                                detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
-                                viewModel.selectTab(MainTab.NOTICES)
+                            },
+                            onMarkAllNoticesRead = {
+                                if (activeChildId.isNotBlank()) {
+                                    unreadStore.markAllRead(
+                                        uid = activeUid,
+                                        childId = activeChildId,
+                                        noticeIds = uiState.notices.map { it.id },
+                                    )
+                                }
                             },
                             onOpenProfile = { subScreen = SubScreen.Profile },
                             onOpenLinkCheck = { subScreen = SubScreen.LinkCheck },
@@ -277,9 +315,20 @@ fun SchoolParentApp(
                             onLinkCheckCopied = {
                                 viewModel.feedbackController.showInfo(linkCheckCopiedMsg)
                             },
-                            onOpenDetail = { payload -> subScreen = SubScreen.Detail(payload) },
+                            onOpenDetail = { payload ->
+                                detailReturnSubScreen = if (subScreen is SubScreen.Homework) {
+                                    SubScreen.Homework
+                                } else {
+                                    SubScreen.None
+                                }
+                                if (payload is DetailPayload.Notice && activeChildId.isNotBlank()) {
+                                    unreadStore.markRead(activeUid, activeChildId, payload.item.id)
+                                }
+                                subScreen = SubScreen.Detail(payload)
+                            },
                             onCloseDetail = {
-                                subScreen = SubScreen.None
+                                subScreen = detailReturnSubScreen
+                                detailReturnSubScreen = SubScreen.None
                                 viewModel.notifyTaskCompletedForInterstitial(activity)
                             },
                             onCloseProfile = { subScreen = SubScreen.None },
@@ -404,8 +453,13 @@ private fun MainPortalShell(
     showBanner: Boolean,
     bannerAdUnitId: String,
     isBottomBarInteractionBlocked: Boolean,
+    readNoticeIds: Set<String>,
+    unreadNoticeCount: Int,
+    selectedChildRichFields: RichFieldsPresence?,
     onSelectTab: (MainTab) -> Unit,
-    onOpenDiaryTab: () -> Unit,
+    onOpenHomework: () -> Unit,
+    onCloseHomework: () -> Unit,
+    onMarkAllNoticesRead: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenLinkCheck: () -> Unit,
     onCloseLinkCheck: () -> Unit,
@@ -563,6 +617,23 @@ private fun MainPortalShell(
                                         .fillMaxSize()
 
                                 when (subScreen) {
+                                    SubScreen.Homework -> HomeworkScreen(
+                                        diaryEntries = uiState.diaryEntries,
+                                        isHindi = isHindi,
+                                        onBack = onCloseHomework,
+                                        onOpenDiaryDetail = { entry ->
+                                            onOpenDetail(DetailPayload.Diary(entry))
+                                        },
+                                        diaryState = uiState.diaryState,
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = onRefresh,
+                                        onRetry = onRetry,
+                                        isDemoSession = uiState.isDemoSession,
+                                        requiresAppUpdate = uiState.requiresAppUpdate,
+                                        dataErrorKind = uiState.dataErrorKind,
+                                        modifier = contentModifier,
+                                    )
+
                                     is SubScreen.Detail -> NoticeDiaryDetailScreen(
                                         payload = subScreen.payload,
                                         isHindi = isHindi,
@@ -626,6 +697,7 @@ private fun MainPortalShell(
                                         onBack = onCloseLinkCheck,
                                         onCopyFeedback = onLinkCheckCopied,
                                         isDemoSession = uiState.isDemoSession,
+                                        selectedChildRichFields = selectedChildRichFields,
                                         modifier = contentModifier,
                                     )
 
@@ -647,7 +719,8 @@ private fun MainPortalShell(
                                                 onOpenFees = { onSelectTab(MainTab.FEES) },
                                                 onOpenNotices = { onSelectTab(MainTab.NOTICES) },
                                                 onOpenResults = { onSelectTab(MainTab.RESULTS) },
-                                                onOpenDiary = onOpenDiaryTab,
+                                                onOpenDiary = onOpenHomework,
+                                                unreadNoticesCount = unreadNoticeCount,
                                                 childrenState = uiState.childrenState,
                                                 isRefreshing = uiState.isRefreshing,
                                                 onRefresh = onRefresh,
@@ -736,6 +809,9 @@ private fun MainPortalShell(
                                                 requiresAppUpdate = uiState.requiresAppUpdate,
                                                 dataErrorKind = uiState.dataErrorKind,
                                                 initialSegment = requestedNoticesSegment,
+                                                readNoticeIds = readNoticeIds,
+                                                onMarkAllRead = onMarkAllNoticesRead,
+                                                onOpenHomework = onOpenHomework,
                                                 modifier = contentModifier,
                                             )
                                         }
@@ -746,7 +822,6 @@ private fun MainPortalShell(
                         }
 
                         // Floating glass pill bottom navigation bar + single bottom scrim behind bar & ad cluster
-                        val noticeBadgeCount = uiState.notices.count { it.isImportant }
                         val floatingItems = navItems.map { item ->
                             FloatingBarItem(
                                 id = item.tab.name,
@@ -754,7 +829,7 @@ private fun MainPortalShell(
                                 selectedIcon = item.selectedIcon,
                                 unselectedIcon = item.unselectedIcon,
                                 testTag = item.testTag,
-                                badgeCount = if (item.tab == MainTab.NOTICES) noticeBadgeCount else 0,
+                                badgeCount = if (item.tab == MainTab.NOTICES) unreadNoticeCount else 0,
                             )
                         }
                         val selectedIndex = navItems.indexOfFirst { it.tab == uiState.currentTab }

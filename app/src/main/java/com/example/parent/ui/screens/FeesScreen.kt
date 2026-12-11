@@ -264,7 +264,8 @@ fun FeesScreen(
 
                                 if (data.lateFinePaise > 0L ||
                                     data.nextInstallmentAmountPaise > 0L ||
-                                    data.nextInstallmentDueDate.isNotBlank()
+                                    data.nextInstallmentDueDate.isNotBlank() ||
+                                    data.policyNote.isNotBlank()
                                 ) {
                                     LiquidGlassCard(
                                         modifier = Modifier
@@ -321,6 +322,106 @@ fun FeesScreen(
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
+                                        }
+                                        if (data.policyNote.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = stringResource(R.string.fees_policy_note_title),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = data.policyNote,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.testTag("fees_policy_note_text"),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (data.installments.isNotEmpty()) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_installments_card"),
+                                        cornerRadius = 24.dp,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.fees_installments_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        data.installments.forEachIndexed { idx, inst ->
+                                            if (idx > 0) {
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                                            }
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("fees_installment_row_$idx"),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 8.dp),
+                                                ) {
+                                                    val instLabel = inst.label.ifBlank {
+                                                        stringResource(R.string.fees_installment_default_label, idx + 1)
+                                                    }
+                                                    Text(
+                                                        text = instLabel,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    )
+                                                    val formattedDate = ParentDisplayFormatters.formatDate(
+                                                        raw = inst.dueDate,
+                                                        isHindi = isHindi,
+                                                    )
+                                                    if (formattedDate.isNotBlank() && formattedDate != "—") {
+                                                        Text(
+                                                            text = stringResource(R.string.due_by_format, formattedDate),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                                Column(
+                                                    horizontalAlignment = Alignment.End,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                ) {
+                                                    Text(
+                                                        text = ParentDisplayFormatters.formatRupeesFromPaise(inst.amountPaise),
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (inst.paid) {
+                                                            semantics.present
+                                                        } else {
+                                                            MaterialTheme.colorScheme.tertiary
+                                                        },
+                                                    )
+                                                    StatusChip(
+                                                        text = stringResource(
+                                                            if (inst.paid) {
+                                                                R.string.fees_installment_paid
+                                                            } else {
+                                                                R.string.fees_installment_pending
+                                                            },
+                                                        ),
+                                                        tone = if (inst.paid) StatusTone.SUCCESS else StatusTone.WARNING,
+                                                        cornerRadius = 10.dp,
+                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                                        textStyle = MaterialTheme.typography.labelSmall,
+                                                        modifier = Modifier.testTag("fees_installment_status_$idx"),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -586,8 +687,15 @@ fun FeesScreen(
                     )
                     ReceiptDetailRow(
                         label = stringResource(R.string.fees_payment_mode_label),
-                        value = if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn,
+                        value = (if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn)
+                            .ifBlank { "—" },
                     )
+                    if (receiptToShow.forMonths.isNotBlank()) {
+                        ReceiptDetailRow(
+                            label = stringResource(R.string.fees_receipt_for_months_label),
+                            value = receiptToShow.forMonths,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
                         onClick = {
@@ -640,12 +748,13 @@ private fun PendingFeesCard(
         Spacer(modifier = Modifier.height(6.dp))
         StatusChip(
             text = stringResource(
-                if (hasDue) R.string.fees_status_due else R.string.fees_status_paid,
+                if (hasDue) R.string.fees_status_due else R.string.fees_all_dues_cleared,
             ),
             tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
             cornerRadius = 10.dp,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
             textStyle = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.testTag(if (hasDue) "fees_due_status_chip" else "fees_all_dues_cleared_chip"),
         )
         val formattedDue = ParentDisplayFormatters.formatDate(
             raw = summary.dueDateLabel,

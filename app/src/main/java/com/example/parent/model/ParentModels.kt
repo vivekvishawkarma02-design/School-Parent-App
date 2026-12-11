@@ -87,6 +87,7 @@ data class ChildProfile(
     val leftDateLabel: String = "",
     val readOnlyUntilMs: Long? = null,
     val updatedAtMs: Long = 0L,
+    val publishedAtMs: Long? = null,
     val schemaVersion: Int = 1,
     val summaryHash: String = "",
     val lastLinkCode: String = "",
@@ -143,6 +144,13 @@ data class FeeDueItem(
     val dueDateLabel: String = "—",
 )
 
+data class FeeInstallment(
+    val dueDate: String,
+    val amountPaise: Long,
+    val paid: Boolean,
+    val label: String = "",
+)
+
 data class FeeReceipt(
     val receiptId: String,
     val titleHi: String,
@@ -170,6 +178,8 @@ data class FeesSummary(
     val nextInstallmentDueDate: String = "",
     val nextInstallmentAmountPaise: Long = 0L,
     val hasPaidTotal: Boolean = (paidTotalInr > 0 || totalPaidPaise > 0L),
+    val installments: List<FeeInstallment> = emptyList(),
+    val policyNote: String = "",
 ) {
     val effectiveDuePaise: Long
         get() = if (totalDuePaise > 0L) totalDuePaise else pendingAmountInr.toLong() * 100L
@@ -186,16 +196,32 @@ data class FeesSummary(
             lateFinePaise > 0L ||
             nextInstallmentAmountPaise > 0L ||
             nextInstallmentDueDate.isNotBlank() ||
-            lastReceiptNo.isNotBlank()
+            lastReceiptNo.isNotBlank() ||
+            installments.isNotEmpty() ||
+            policyNote.isNotBlank()
 }
 
 data class SubjectMark(
     val subjectHi: String,
     val subjectEn: String,
-    val obtained: Int,
+    val obtained: Double,
     val maxMarks: Int,
     val grade: String = "",
-)
+) {
+    constructor(
+        subjectHi: String,
+        subjectEn: String,
+        obtained: Int,
+        maxMarks: Int,
+        grade: String = "",
+    ) : this(
+        subjectHi = subjectHi,
+        subjectEn = subjectEn,
+        obtained = obtained.toDouble(),
+        maxMarks = maxMarks,
+        grade = grade,
+    )
+}
 
 data class ExamResult(
     val resultId: String,
@@ -223,7 +249,15 @@ data class NoticeItem(
     val categoryHi: String,
     val categoryEn: String,
     val kind: String = "",
+    val pinned: Boolean = false,
+    val publishedAtMs: Long? = null,
 )
+
+enum class DiaryKind {
+    HOMEWORK,
+    NOTE,
+    UNSPECIFIED,
+}
 
 data class DiaryEntry(
     val id: String,
@@ -235,6 +269,7 @@ data class DiaryEntry(
     val descriptionEn: String,
     val assignedDate: String,
     val dueDate: String,
+    val kind: DiaryKind = DiaryKind.UNSPECIFIED,
 )
 
 data class UpcomingEvent(
@@ -245,6 +280,29 @@ data class UpcomingEvent(
     val subtitleEn: String,
     val kind: NextEventKind = NextEventKind.EVENT,
 )
+
+data class RichFieldsPresence(
+    val attendance31: Boolean = false,
+    val receipts10: Boolean = false,
+    val installments: Boolean = false,
+    val subjects: Boolean = false,
+    val homeworkKind: Boolean = false,
+    val pinned: Boolean = false,
+    val publishedAt: Boolean = false,
+) {
+    fun toSummaryLine(): String {
+        val tags = buildList {
+            if (attendance31) add("attendance31")
+            if (receipts10) add("receipts10")
+            if (installments) add("installments")
+            if (subjects) add("subjects")
+            if (homeworkKind) add("homework kind")
+            if (pinned) add("pinned")
+            if (publishedAt) add("publishedAt")
+        }
+        return if (tags.isEmpty()) "none" else tags.joinToString(" / ")
+    }
+}
 
 /**
  * Per-child summary model used by Home dashboard, child-switcher, and single-doc Firestore cache.

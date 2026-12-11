@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Adarsh Model School",
+  "childKey": "stu_v1_rich_06",
+  "childName": "Rohan Gupta",
+  "className": "8",
+  "section": "A",
+  "rollNo": 9,
+  "admissionNo": "ADM-2023-109",
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_parent_01"
+  ],
+  "updatedAtMs": 1797244800000,
+  "publishedAtMs": 1797244900000,
+  "summaryHash": "sha256:v1rich006",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 22,
+    "absent": 2,
+    "leave": 1,
+    "holiday": 6,
+    "percent": 88,
+    "recentDays": [
+      { "date": "2026-12-01", "status": "P" },
+      { "date": "2026-12-02", "status": "P" },
+      { "date": "2026-12-03", "status": "A" },
+      { "date": "2026-12-04", "status": "P" },
+      { "date": "2026-12-05", "status": "P" },
+      { "date": "2026-12-06", "status": "H" },
+      { "date": "2026-12-07", "status": "P" },
+      { "date": "2026-12-08", "status": "P" },
+      { "date": "2026-12-09", "status": "L" },
+      { "date": "2026-12-10", "status": "P" },
+      { "date": "2026-12-11", "status": "P" },
+      { "date": "2026-12-12", "status": "P" },
+      { "date": "2026-12-13", "status": "H" },
+      { "date": "2026-12-14", "status": "P" },
+      { "date": "2026-12-15", "status": "P" },
+      { "date": "2026-12-16", "status": "A" },
+      { "date": "2026-12-17", "status": "P" },
+      { "date": "2026-12-18", "status": "P" },
+      { "date": "2026-12-19", "status": "P" },
+      { "date": "2026-12-20", "status": "H" },
+      { "date": "2026-12-21", "status": "P" },
+      { "date": "2026-12-22", "status": "P" },
+      { "date": "2026-12-23", "status": "P" },
+      { "date": "2026-12-24", "status": "P" },
+      { "date": "2026-12-25", "status": "H" },
+      { "date": "2026-12-26", "status": "P" },
+      { "date": "2026-12-27", "status": "H" },
+      { "date": "2026-12-28", "status": "P" },
+      { "date": "2026-12-29", "status": "P" },
+      { "date": "2026-12-30", "status": "P" },
+      { "date": "2026-12-31", "status": "P" }
+    ]
+  },
+  "fees": {
+    "totalDue": 3500,
+    "nextDueDate": "2026-12-20",
+    "lateFinePaise": 25000,
+    "pendingMonths": ["DEC"],
+    "policyNote": "Counter payments open Mon–Sat, 8:30 AM to 1:30 PM.",
+    "installments": [
+      { "dueDate": "2026-04-15", "amountPaise": 350000, "paid": true, "label": "Q1" },
+      { "dueDate": "2026-08-15", "amountPaise": 350000, "paid": true, "label": "Q2" },
+      { "dueDate": "2026-12-20", "amountPaise": 350000, "paid": false, "label": "Q3" }
+    ],
+    "lastReceipts": [
+      { "receiptNo": "REC-10", "date": "2026-11-10", "amount": 1800, "mode": "UPI", "forMonths": "Nov" },
+      { "receiptNo": "REC-09", "date": "2026-10-10", "amount": 1800, "mode": "Cash", "forMonths": "Oct" },
+      { "receiptNo": "REC-08", "date": "2026-09-10", "amount": 1800, "mode": "UPI", "forMonths": "Sep" },
+      { "receiptNo": "REC-07", "date": "2026-08-10", "amount": 3500, "mode": "Cash", "forMonths": "Q2" },
+      { "receiptNo": "REC-06", "date": "2026-07-10", "amount": 1800, "mode": "UPI", "forMonths": "Jul" },
+      { "receiptNo": "REC-05", "date": "2026-06-10", "amount": 1800, "mode": "Cash", "forMonths": "Jun" },
+      { "receiptNo": "REC-04", "date": "2026-05-10", "amount": 1800, "mode": "Cash", "forMonths": "May" },
+      { "receiptNo": "REC-03", "date": "2026-04-15", "amount": 3500, "mode": "UPI", "forMonths": "Q1" },
+      { "receiptNo": "REC-02", "date": "2026-04-05", "amount": 900, "mode": "Cash", "forMonths": "Lab" },
+      { "receiptNo": "REC-01", "date": "2026-04-01", "amount": 1200, "mode": "Cash", "forMonths": "Admission" }
+    ]
+  },
+  "results": [
+    {
+      "examName": "Exam 5 Final",
+      "date": "2026-12-01",
+      "totalObtained": 184.5,
+      "totalMax": 200,
+      "percent": 92.25,
+      "grade": "A+",
+      "passed": true,
+      "subjects": [
+        { "name": "Maths", "obtained": 94.5, "max": 100, "grade": "A+" },
+        { "name": "Science", "obtained": 90.0, "max": 100, "grade": "A+" }
+      ]
+    },
+    {
+      "examName": "Exam 4 Pre-Board",
+      "date": "2026-11-15",
+      "totalObtained": 170.0,
+      "totalMax": 200,
+      "percent": 85.0,
+      "grade": "A",
+      "subjects": []
+    },
+    {
+      "examName": "Exam 3 Half Yearly",
+      "date": "2026-10-15",
+      "totalObtained": 168.0,
+      "totalMax": 200,
+      "percent": 84.0,
+      "grade": "A",
+      "subjects": [{ "name": "English", "obtained": 84, "max": 100 }]
+    },
+    {
+      "examName": "Exam 2 Unit Test 2",
+      "date": "2026-09-10",
+      "totalObtained": 44.5,
+      "totalMax": 50,
+      "percent": 89.0,
+      "grade": "A+",
+      "subjects": [{ "name": "Hindi", "obtained": 44.5, "max": 50 }]
+    },
+    {
+      "examName": "Exam 1 Unit Test 1",
+      "date": "2026-08-05",
+      "totalObtained": 42.0,
+      "totalMax": 50,
+      "percent": 84.0,
+      "grade": "A",
+      "subjects": [{ "name": "Maths", "obtained": 42, "max": 50 }]
+    },
+    {
+      "examName": "Exam 0 Should Be Capped",
+      "date": "2026-07-01",
+      "totalObtained": 35.0,
+      "totalMax": 50,
+      "percent": 70.0,
+      "grade": "B"
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_old_unpinned",
+      "title": "Winter Uniform Reminder",
+      "shortBody": "Students must wear full winter uniform.",
+      "date": "2026-11-20",
+      "publishedAtMs": 1795132800000,
+      "pinned": false
+    },
+    {
+      "id": "n_pinned_old",
+      "title": "Pinned Safety Circular",
+      "shortBody": "School gate closes strictly at 8:30 AM.",
+      "date": "2026-11-01",
+      "publishedAtMs": 1793491200000,
+      "pinned": true,
+      "category": "IMPORTANT"
+    },
+    {
+      "id": "n_newest_unpinned",
+      "title": "Annual Sports Day",
+      "shortBody": "Sports trials begin next Monday.",
+      "date": "2026-12-10",
+      "publishedAtMs": 1796860800000,
+      "pinned": false
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_hw_1",
+      "date": "2026-12-14",
+      "dueDate": "2026-12-15",
+      "subject": "Maths",
+      "kind": "HOMEWORK",
+      "shortText": "HW: Solve Ex 8.1 • CW: Explained linear equations"
+    },
+    {
+      "id": "d_note_1",
+      "date": "2026-12-14",
+      "subject": "Assembly",
+      "kind": "NOTE",
+      "shortText": "Bring art file for Friday exhibition."
+    }
+  ]
+}

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.AttendanceCalendarBuilder
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
@@ -280,57 +281,140 @@ fun AttendanceScreen(
                                 }
 
                                 if (data.days.isEmpty() && data.recentDays.isNotEmpty()) {
-                                    StaggeredGlassEntrance(index = 1) {
-                                        LiquidGlassCard(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("attendance_recent_days_card"),
-                                            cornerRadius = 24.dp,
-                                        ) {
-                                            Text(
-                                                text = stringResource(
-                                                    R.string.attendance_recent_days_title,
-                                                    data.recentDays.size,
-                                                ),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                            )
-                                            Spacer(modifier = Modifier.height(10.dp))
-                                            FlowRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                data.recentDays.forEachIndexed { idx, recentDay ->
-                                                    val chipTone = when (recentDay.status) {
-                                                        AttendanceStatus.PRESENT -> StatusTone.SUCCESS
-                                                        AttendanceStatus.ABSENT -> StatusTone.DANGER
-                                                        AttendanceStatus.LEAVE -> StatusTone.WARNING
-                                                        AttendanceStatus.HOLIDAY,
-                                                        AttendanceStatus.NO_DATA,
-                                                        -> StatusTone.NEUTRAL
-                                                    }
-                                                    val dateText = ParentDisplayFormatters.formatDate(
-                                                        raw = recentDay.date,
+                                    val recentGrids = AttendanceCalendarBuilder.buildGrids(data)
+                                    if (recentGrids.isNotEmpty()) {
+                                        val weekdayLabels = listOf(
+                                            stringResource(R.string.day_mon),
+                                            stringResource(R.string.day_tue),
+                                            stringResource(R.string.day_wed),
+                                            stringResource(R.string.day_thu),
+                                            stringResource(R.string.day_fri),
+                                            stringResource(R.string.day_sat),
+                                            stringResource(R.string.day_sun),
+                                        )
+                                        recentGrids.forEachIndexed { gridIdx, grid ->
+                                            StaggeredGlassEntrance(index = gridIdx + 1) {
+                                                LiquidGlassCard(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag(
+                                                            if (gridIdx == 0) {
+                                                                "attendance_recent_calendar_card"
+                                                            } else {
+                                                                "attendance_recent_calendar_card_$gridIdx"
+                                                            },
+                                                        ),
+                                                    cornerRadius = 24.dp,
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.attendance_recent_calendar_title,
+                                                            data.recentDays.size,
+                                                        ),
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    )
+                                                    val gridMonthTitle = ParentDisplayFormatters.formatMonthYear(
+                                                        monthKeyOrLabel = grid.monthKey,
                                                         isHindi = isHindi,
-                                                        compact = true,
+                                                        fallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
                                                     )
-                                                    val codeLabel = recentDay.rawStatus.ifBlank {
-                                                        stringResource(R.string.attendance_code_no_data)
+                                                    if (gridMonthTitle.isNotBlank()) {
+                                                        Text(
+                                                            text = gridMonthTitle,
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        )
                                                     }
-                                                    val chipLabel = if (dateText.isNotBlank()) {
-                                                        "$dateText • $codeLabel"
-                                                    } else {
-                                                        codeLabel
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                    ) {
+                                                        weekdayLabels.forEach { label ->
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                textAlign = TextAlign.Center,
+                                                                modifier = Modifier.weight(1f),
+                                                                maxLines = 1,
+                                                            )
+                                                        }
                                                     }
-                                                    StatusChip(
-                                                        text = chipLabel,
-                                                        tone = chipTone,
-                                                        cornerRadius = 12.dp,
-                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                                        modifier = Modifier.testTag("attendance_recent_day_chip_$idx"),
-                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    Column(
+                                                        modifier = Modifier.testTag(
+                                                            if (gridIdx == 0) {
+                                                                "attendance_recent_calendar_grid"
+                                                            } else {
+                                                                "attendance_recent_calendar_grid_$gridIdx"
+                                                            },
+                                                        ),
+                                                    ) {
+                                                        AttendanceCalendarGrid(
+                                                            firstDayOffset = grid.firstDayOffset,
+                                                            days = grid.days,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        StaggeredGlassEntrance(index = 1) {
+                                            LiquidGlassCard(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("attendance_recent_days_card"),
+                                                cornerRadius = 24.dp,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.attendance_recent_days_title,
+                                                        data.recentDays.size,
+                                                    ),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                                Spacer(modifier = Modifier.height(10.dp))
+                                                FlowRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    data.recentDays.forEachIndexed { idx, recentDay ->
+                                                        val chipTone = when (recentDay.status) {
+                                                            AttendanceStatus.PRESENT -> StatusTone.SUCCESS
+                                                            AttendanceStatus.ABSENT -> StatusTone.DANGER
+                                                            AttendanceStatus.LEAVE -> StatusTone.WARNING
+                                                            AttendanceStatus.HOLIDAY,
+                                                            AttendanceStatus.NO_DATA,
+                                                            -> StatusTone.NEUTRAL
+                                                        }
+                                                        val dateText = ParentDisplayFormatters.formatDate(
+                                                            raw = recentDay.date,
+                                                            isHindi = isHindi,
+                                                            compact = true,
+                                                        )
+                                                        val codeLabel = recentDay.rawStatus.ifBlank {
+                                                            stringResource(R.string.attendance_code_no_data)
+                                                        }
+                                                        val chipLabel = if (dateText.isNotBlank()) {
+                                                            "$dateText • $codeLabel"
+                                                        } else {
+                                                            codeLabel
+                                                        }
+                                                        StatusChip(
+                                                            text = chipLabel,
+                                                            tone = chipTone,
+                                                            cornerRadius = 12.dp,
+                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                            modifier = Modifier.testTag("attendance_recent_day_chip_$idx"),
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -418,7 +502,10 @@ fun AttendanceScreen(
                                             }
 
                                             Spacer(modifier = Modifier.height(8.dp))
-                                            AttendanceCalendarGrid(summary = data)
+                                            AttendanceCalendarGrid(
+                                                firstDayOffset = data.firstDayOffset,
+                                                days = data.days,
+                                            )
                                         }
                                     }
                                 }
@@ -434,8 +521,11 @@ fun AttendanceScreen(
 
 
 @Composable
-private fun AttendanceCalendarGrid(summary: AttendanceSummary) {
-    val totalSlots = summary.firstDayOffset + summary.days.size
+private fun AttendanceCalendarGrid(
+    firstDayOffset: Int,
+    days: List<AttendanceDay>,
+) {
+    val totalSlots = firstDayOffset + days.size
     val rows = (totalSlots + 6) / 7
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -446,10 +536,10 @@ private fun AttendanceCalendarGrid(summary: AttendanceSummary) {
             ) {
                 for (colIdx in 0 until 7) {
                     val slot = rowIdx * 7 + colIdx
-                    val dayIndex = slot - summary.firstDayOffset
-                    if (dayIndex in summary.days.indices) {
+                    val dayIndex = slot - firstDayOffset
+                    if (dayIndex in days.indices) {
                         CalendarDayCell(
-                            day = summary.days[dayIndex],
+                            day = days[dayIndex],
                             modifier = Modifier.weight(1f),
                         )
                     } else {

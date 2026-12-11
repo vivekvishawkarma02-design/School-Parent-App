@@ -5,6 +5,7 @@ import com.example.parent.BuildConfig
 import com.example.parent.data.FeatureFlagsGateway
 import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.ParentFirestoreProvider
+import com.example.parent.model.RichFieldsPresence
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
@@ -51,6 +52,7 @@ data class LinkCheckReport(
     val readsUsed: Int,
     val maxReads: Int,
     val steps: List<LinkCheckStepResult>,
+    val richFields: RichFieldsPresence? = null,
 ) {
     val firstFailure: LinkCheckFailureDetail?
         get() = steps.firstOrNull { it.status == LinkCheckStepStatus.FAIL }?.failure
@@ -70,6 +72,9 @@ data class LinkCheckReport(
         appendLine("Version: ${CrashLogScrubber.scrub(appVersion)}")
         appendLine("FirestoreDB: ${LinkCheckMasking.maskToken(databaseId)}")
         appendLine("ServerReads: $readsUsed/$maxReads")
+        richFields?.let {
+            appendLine("RichFields: ${it.toSummaryLine()}")
+        }
         appendLine("TimestampMs: $executedAtMs")
         appendLine("---")
         for (step in steps) {
@@ -95,6 +100,7 @@ data class LinkCheckDocGetOutcome(
     val statusField: String? = null,
     val schemaVersion: Int? = null,
     val updatedAtMs: Long? = null,
+    val richFields: RichFieldsPresence? = null,
     val errorCode: String? = null,
     val errorMessage: String? = null,
 )
@@ -180,6 +186,7 @@ class FirebaseLinkCheckGateway(
                     statusField = rawStatus,
                     schemaVersion = schema,
                     updatedAtMs = updatedAtMs,
+                    richFields = if (doc.exists()) RichFieldsInspector.fromRawDocument(doc.data) else null,
                 )
             },
             onFailure = { err ->
@@ -393,6 +400,7 @@ class LinkCheckRunner(
 
         // Step 4: Selected child doc single get (1 read max)
         val cleanDocPath = selectedChildDocumentPath?.trim().orEmpty()
+        var inspectedRichFields: RichFieldsPresence? = null
         val docStep = when {
             cleanDocPath.isBlank() -> LinkCheckStepResult(
                 id = LinkCheckStepId.SELECTED_CHILD_DOC,
@@ -412,6 +420,7 @@ class LinkCheckRunner(
             else -> {
                 readsUsed += 1
                 val docOutcome = gateway.getSelectedChildDoc(cleanDocPath)
+                inspectedRichFields = docOutcome.richFields
                 when {
                     docOutcome.errorCode != null -> {
                         val code = docOutcome.errorCode
@@ -444,11 +453,16 @@ class LinkCheckRunner(
                             fixHint = "Document was removed or school changed childKey. Refresh children list or ask school to re-publish.",
                         ),
                     )
-                    else -> LinkCheckStepResult(
-                        id = LinkCheckStepId.SELECTED_CHILD_DOC,
-                        status = LinkCheckStepStatus.PASS,
-                        summary = "Readable (status=${docOutcome.statusField.orEmpty().ifBlank { "UNKNOWN" }}, schema=${docOutcome.schemaVersion ?: 0})",
-                    )
+                    else -> {
+                        val richSuffix = docOutcome.richFields?.let {
+                            "; rich=[${it.toSummaryLine()}]"
+                        }.orEmpty()
+                        LinkCheckStepResult(
+                            id = LinkCheckStepId.SELECTED_CHILD_DOC,
+                            status = LinkCheckStepStatus.PASS,
+                            summary = "Readable (status=${docOutcome.statusField.orEmpty().ifBlank { "UNKNOWN" }}, schema=${docOutcome.schemaVersion ?: 0}$richSuffix)",
+                        )
+                    }
                 }
             }
         }
@@ -551,6 +565,7 @@ class LinkCheckRunner(
             readsUsed = readsUsed.coerceAtMost(MAX_READS),
             maxReads = MAX_READS,
             steps = steps,
+            richFields = inspectedRichFields,
         )
     }
 

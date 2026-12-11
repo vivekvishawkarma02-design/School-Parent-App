@@ -376,4 +376,41 @@
     <string name="link_check_path_label">Path</string>
     <string name="link_check_code_label">Code</string>
     <string name="link_check_hint_label">Fix hint</string>
+
+    <!-- Parent Chapters: Homework, Fees, Notices, Attendance Calendar, Results, Rich Diagnostics -->
+    <string name="home_stale_data_chip">Data may be old</string>
+    <string name="home_unread_count_format">%1$d unread</string>
+    <string name="home_open_homework_chip">Open Homework</string>
+    <string name="homework_screen_title">Homework &amp; Diary</string>
+    <string name="homework_filter_all">All</string>
+    <string name="homework_filter_homework">Homework</string>
+    <string name="homework_filter_notes">Notes</string>
+    <string name="homework_kind_homework">Homework</string>
+    <string name="homework_kind_note">Note</string>
+    <string name="homework_kind_diary">Diary</string>
+    <string name="homework_due_today">Due today</string>
+    <string name="homework_due_tomorrow">Due tomorrow</string>
+    <string name="homework_overdue">Overdue</string>
+    <string name="empty_homework_title">No homework recorded</string>
+    <string name="empty_homework_subtitle">No homework or diary entries match the selected filter.</string>
+    <string name="notices_open_homework_button">Open Homework View</string>
+    <string name="fees_all_dues_cleared">All dues cleared</string>
+    <string name="fees_installments_title">Installments Schedule</string>
+    <string name="fees_installment_paid">Paid</string>
+    <string name="fees_installment_pending">Pending</string>
+    <string name="fees_installment_default_label">Installment #%1$d</string>
+    <string name="fees_policy_note_title">School Fee Note</string>
+    <string name="fees_receipt_for_months_label">Period / Months</string>
+    <string name="notice_pinned_badge">Pinned</string>
+    <string name="notice_unread_badge">Unread</string>
+    <string name="notices_mark_all_read">Mark all read</string>
+    <string name="notices_unread_summary_format">%1$d unread</string>
+    <string name="attendance_recent_calendar_title">Attendance Calendar (Last %1$d days)</string>
+    <string name="results_marks_unpublished">Marks not published yet</string>
+    <string name="results_marks_unpublished_hint">Subject-wise marks will appear here once published by the school.</string>
+    <string name="results_detail_score_summary_format">Overall Score: %1$.1f%%</string>
+    <string name="results_subject_grade_format">Grade %1$s</string>
+    <string name="link_check_rich_fields_title">Rich Fields Status (M8)</string>
+    <string name="link_check_rich_fields_prefix">Rich fields present</string>
+    <string name="link_check_rich_fields_none">None present yet</string>
 </resources>

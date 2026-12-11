@@ -255,34 +255,47 @@ fun ResultsScreen(
 
                                             if (exam.subjects.isNotEmpty()) {
                                                 Spacer(modifier = Modifier.height(10.dp))
-                                            }
-                                            exam.subjects.take(3).forEach { subject ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = 3.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    Text(
-                                                        text = if (isHindi) subject.subjectHi else subject.subjectEn,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                exam.subjects.take(3).forEach { subject ->
+                                                    Row(
                                                         modifier = Modifier
-                                                            .weight(1f)
-                                                            .padding(end = 8.dp),
-                                                    )
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.results_subject_marks_format,
-                                                            subject.obtained,
+                                                            .fillMaxWidth()
+                                                            .padding(vertical = 3.dp),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        Text(
+                                                            text = if (isHindi) subject.subjectHi else subject.subjectEn,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .padding(end = 8.dp),
+                                                        )
+                                                        val marksLabel = stringResource(
+                                                            R.string.results_subject_marks_str_format,
+                                                            ParentDisplayFormatters.formatScoreNumber(subject.obtained),
                                                             subject.maxMarks,
-                                                        ),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
+                                                        )
+                                                        Text(
+                                                            text = if (subject.grade.isNotBlank()) {
+                                                                "$marksLabel (${subject.grade})"
+                                                            } else {
+                                                                marksLabel
+                                                            },
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                        )
+                                                    }
                                                 }
+                                            } else {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = stringResource(R.string.results_marks_unpublished),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.testTag("result_marks_unpublished_${exam.resultId}"),
+                                                )
                                             }
 
                                             val hasMarksCardDetails = exam.subjects.isNotEmpty() ||
@@ -367,35 +380,76 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        StatusChip(
+                            text = stringResource(
+                                R.string.results_detail_score_summary_format,
+                                examToShow.percentage,
+                            ),
+                            tone = StatusTone.INFO,
+                            cornerRadius = 10.dp,
+                        )
+                        if (examToShow.grade.isNotBlank()) {
+                            StatusChip(
+                                text = stringResource(R.string.results_grade_format, examToShow.grade),
+                                tone = StatusTone.SUCCESS,
+                                cornerRadius = 10.dp,
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    examToShow.subjects.forEach { subject ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 5.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = if (isHindi) subject.subjectHi else subject.subjectEn,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                    if (examToShow.subjects.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.results_marks_unpublished_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("result_detail_marks_unpublished"),
+                        )
+                    } else {
+                        examToShow.subjects.forEach { subject ->
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.results_subject_marks_format,
-                                    subject.obtained,
-                                    subject.maxMarks,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
+                                    .fillMaxWidth()
+                                    .padding(vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                ) {
+                                    Text(
+                                        text = if (isHindi) subject.subjectHi else subject.subjectEn,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (subject.grade.isNotBlank()) {
+                                        Text(
+                                            text = stringResource(R.string.results_subject_grade_format, subject.grade),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(
+                                        R.string.results_subject_marks_str_format,
+                                        ParentDisplayFormatters.formatScoreNumber(subject.obtained),
+                                        subject.maxMarks,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
 

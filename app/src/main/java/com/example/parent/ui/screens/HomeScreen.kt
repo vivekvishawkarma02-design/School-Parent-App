@@ -117,6 +117,8 @@ fun HomeScreen(
     linkCodeError: String? = null,
     linkCooldownRemainingMinutes: Int = 0,
     onOpenDiary: () -> Unit = onOpenNotices,
+    unreadNoticesCount: Int = 0,
+    nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -398,6 +400,11 @@ fun HomeScreen(
                                             isHindi = isHindi,
                                         )
                                     }?.takeIf { it.isNotBlank() && it != "—" }
+                                    val unreadBadgeLabel = if (unreadNoticesCount > 0) {
+                                        stringResource(R.string.home_unread_count_format, unreadNoticesCount)
+                                    } else {
+                                        null
+                                    }
                                     StaggeredGlassEntrance(index = 3) {
                                         SummaryGlassCard(
                                             title = stringResource(R.string.card_latest_notice),
@@ -411,6 +418,8 @@ fun HomeScreen(
                                             icon = Icons.Rounded.Campaign,
                                             iconTone = StatusTone.INFO,
                                             showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                            badgeText = unreadBadgeLabel,
+                                            badgeTestTag = "home_notices_unread_badge",
                                             testTag = "home_card_notice",
                                             onClick = onOpenNotices,
                                         )
@@ -483,17 +492,35 @@ fun HomeScreen(
                                         }
                                     }
 
-                                    if (activeSummary.child.updatedAtMs > 0L) {
+                                    val effectiveUpdatedMs = activeSummary.child.publishedAtMs
+                                        ?.takeIf { it > 0L }
+                                        ?: activeSummary.child.updatedAtMs
+                                    if (effectiveUpdatedMs > 0L) {
                                         val formattedTimestamp = ParentDisplayFormatters.formatDateTimeMs(
-                                            ms = activeSummary.child.updatedAtMs,
+                                            ms = effectiveUpdatedMs,
                                             isHindi = isHindi,
                                         )
-                                        if (formattedTimestamp.isNotBlank()) {
-                                            StatusChip(
-                                                text = stringResource(R.string.last_updated_format, formattedTimestamp),
-                                                tone = StatusTone.NEUTRAL,
-                                                modifier = Modifier.testTag("home_last_updated_text"),
-                                            )
+                                        val isStale = (nowMsProvider() - effectiveUpdatedMs) > STALE_THRESHOLD_MS
+                                        if (formattedTimestamp.isNotBlank() || isStale) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                if (formattedTimestamp.isNotBlank()) {
+                                                    StatusChip(
+                                                        text = stringResource(R.string.last_updated_format, formattedTimestamp),
+                                                        tone = StatusTone.NEUTRAL,
+                                                        modifier = Modifier.testTag("home_last_updated_text"),
+                                                    )
+                                                }
+                                                if (isStale) {
+                                                    StatusChip(
+                                                        text = stringResource(R.string.home_stale_data_chip),
+                                                        tone = StatusTone.WARNING,
+                                                        modifier = Modifier.testTag("home_stale_data_chip"),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                     if (activeSummary.child.truncated) {
@@ -722,6 +749,8 @@ private fun SummaryGlassCard(
     showDemoBadge: Boolean,
     testTag: String,
     onClick: () -> Unit,
+    badgeText: String? = null,
+    badgeTestTag: String? = null,
 ) {
     val toneColors = rememberStatusToneColors(iconTone)
     LiquidGlassCard(
@@ -767,8 +796,23 @@ private fun SummaryGlassCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(end = 8.dp),
                     )
-                    if (showDemoBadge) {
-                        DemoBadge()
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (!badgeText.isNullOrBlank()) {
+                            StatusChip(
+                                text = badgeText,
+                                tone = StatusTone.INFO,
+                                cornerRadius = 10.dp,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                textStyle = MaterialTheme.typography.labelSmall,
+                                modifier = if (badgeTestTag != null) Modifier.testTag(badgeTestTag) else Modifier,
+                            )
+                        }
+                        if (showDemoBadge) {
+                            DemoBadge()
+                        }
                     }
                 }
                 Text(
@@ -901,3 +945,5 @@ private fun GlanceMetricTile(
         }
     }
 }
+
+private const val STALE_THRESHOLD_MS = 48L * 60L * 60L * 1000L

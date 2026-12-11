@@ -1,0 +1,66 @@
+package com.example.parent.diagnostics
+
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.DiaryKind
+import com.example.parent.model.RichFieldsPresence
+
+/**
+ * Inspects either raw Firestore childSummary maps or mapped [ChildSummary] objects
+ * to verify which optional P12 schema fields are populated, without performing any extra reads.
+ */
+object RichFieldsInspector {
+
+    fun fromRawDocument(data: Map<String, Any?>?): RichFieldsPresence {
+        if (data.isNullOrEmpty()) return RichFieldsPresence()
+        val blocks = data["blocks"] as? Map<*, *>
+        val attendance = (data["attendance"] ?: blocks?.get("attendance")) as? Map<*, *>
+        val recentDays = attendance?.get("recentDays") as? List<*>
+        val fees = (data["fees"] ?: blocks?.get("fees")) as? Map<*, *>
+        val lastReceipts = fees?.get("lastReceipts") as? List<*>
+        val installments = fees?.get("installments") as? List<*>
+        val results = (data["results"] ?: blocks?.get("results")) as? List<*>
+        val notices = (data["notices"] ?: blocks?.get("notices")) as? List<*>
+        val diary = (data["diary"] ?: blocks?.get("diary")) as? List<*>
+
+        val hasSubjects = results?.any { item ->
+            val subjectsList = (item as? Map<*, *>)?.get("subjects") as? List<*>
+            subjectsList != null && subjectsList.isNotEmpty()
+        } == true
+
+        val hasHomeworkKind = diary?.any { item ->
+            val kind = ((item as? Map<*, *>)?.get("kind") as? String)?.trim().orEmpty()
+            kind.equals("HOMEWORK", ignoreCase = true) || kind.equals("NOTE", ignoreCase = true)
+        } == true
+
+        val hasPinned = notices?.any { item ->
+            (item as? Map<*, *>)?.get("pinned") is Boolean
+        } == true
+
+        val hasNoticePublishedAt = notices?.any { item ->
+            (item as? Map<*, *>)?.get("publishedAtMs") is Number
+        } == true
+
+        return RichFieldsPresence(
+            attendance31 = !recentDays.isNullOrEmpty(),
+            receipts10 = !lastReceipts.isNullOrEmpty(),
+            installments = !installments.isNullOrEmpty(),
+            subjects = hasSubjects,
+            homeworkKind = hasHomeworkKind,
+            pinned = hasPinned,
+            publishedAt = data["publishedAtMs"] is Number || hasNoticePublishedAt,
+        )
+    }
+
+    fun fromChildSummary(summary: ChildSummary): RichFieldsPresence {
+        return RichFieldsPresence(
+            attendance31 = summary.attendanceSummary.recentDays.isNotEmpty(),
+            receipts10 = summary.feesSummary.receipts.isNotEmpty(),
+            installments = summary.feesSummary.installments.isNotEmpty(),
+            subjects = summary.results.any { it.subjects.isNotEmpty() },
+            homeworkKind = summary.diaryEntries.any { it.kind != DiaryKind.UNSPECIFIED },
+            pinned = summary.latestNotices.any { it.pinned },
+            publishedAt = summary.child.publishedAtMs != null ||
+                summary.latestNotices.any { it.publishedAtMs != null },
+        )
+    }
+}

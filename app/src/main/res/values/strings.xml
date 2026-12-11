@@ -376,4 +376,41 @@
     <string name="link_check_path_label">पाथ</string>
     <string name="link_check_code_label">त्रुटि कोड</string>
     <string name="link_check_hint_label">उपाय</string>
+
+    <!-- Parent Chapters: Homework, Fees, Notices, Attendance Calendar, Results, Rich Diagnostics -->
+    <string name="home_stale_data_chip">डेटा पुराना हो सकता है</string>
+    <string name="home_unread_count_format">%1$d नया</string>
+    <string name="home_open_homework_chip">गृहकार्य खोलें</string>
+    <string name="homework_screen_title">गृहकार्य व डायरी</string>
+    <string name="homework_filter_all">सभी</string>
+    <string name="homework_filter_homework">गृहकार्य</string>
+    <string name="homework_filter_notes">टिप्पणी</string>
+    <string name="homework_kind_homework">गृहकार्य</string>
+    <string name="homework_kind_note">टिप्पणी</string>
+    <string name="homework_kind_diary">डायरी</string>
+    <string name="homework_due_today">आज अंतिम तिथि</string>
+    <string name="homework_due_tomorrow">कल अंतिम तिथि</string>
+    <string name="homework_overdue">समय-सीमा बीती</string>
+    <string name="empty_homework_title">अभी कोई गृहकार्य नहीं</string>
+    <string name="empty_homework_subtitle">चुनी गई श्रेणी के लिए कोई प्रविष्टि उपलब्ध नहीं है।</string>
+    <string name="notices_open_homework_button">गृहकार्य स्क्रीन खोलें</string>
+    <string name="fees_all_dues_cleared">सब चुका हुआ</string>
+    <string name="fees_installments_title">किस्त अनुसूची</string>
+    <string name="fees_installment_paid">चुकाया गया</string>
+    <string name="fees_installment_pending">बकाया</string>
+    <string name="fees_installment_default_label">किस्त #%1$d</string>
+    <string name="fees_policy_note_title">विद्यालय शुल्क नोट</string>
+    <string name="fees_receipt_for_months_label">महीने / अवधि</string>
+    <string name="notice_pinned_badge">पिन किया गया</string>
+    <string name="notice_unread_badge">नया</string>
+    <string name="notices_mark_all_read">सभी पढ़ा चिह्नित करें</string>
+    <string name="notices_unread_summary_format">%1$d नया</string>
+    <string name="attendance_recent_calendar_title">उपस्थिति कैलेंडर (पिछले %1$d दिन)</string>
+    <string name="results_marks_unpublished">अंक अभी प्रकाशित नहीं हुए हैं</string>
+    <string name="results_marks_unpublished_hint">विषयवार अंक विद्यालय द्वारा जारी किए जाने पर यहाँ दिखेंगे।</string>
+    <string name="results_detail_score_summary_format">कुल प्रतिशत: %1$.1f%%</string>
+    <string name="results_subject_grade_format">ग्रेड %1$s</string>
+    <string name="link_check_rich_fields_title">रिच फ़ील्ड स्थिति (M8)</string>
+    <string name="link_check_rich_fields_prefix">रिच फ़ील्ड उपलब्ध</string>
+    <string name="link_check_rich_fields_none">कोई वैकल्पिक रिच फ़ील्ड नहीं</string>
 </resources>
