@@ -13,6 +13,7 @@ import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.model.NextEventKind
 import com.example.parent.model.NoticeItem
+import com.example.parent.model.RecentAttendanceDay
 import com.example.parent.model.SubjectMark
 import com.example.parent.model.TransportInfo
 import com.example.parent.model.UpcomingEvent
@@ -112,7 +113,7 @@ object ChildSummaryMapper {
         val childName = asString(data["childName"]).ifBlank { asString(childMap["name"]) }.trim()
         val className = asString(data["className"]).ifBlank { asString(childMap["className"]) }.trim()
         val section = asString(data["section"]).ifBlank { asString(childMap["section"]) }.trim()
-        val rollNo = asString(data["rollNo"]).ifBlank { asString(childMap["rollNo"]) }.trim()
+        val rollNo = formatRollNo(data["rollNo"] ?: childMap["rollNo"])
         val admissionNo = asString(data["admissionNo"]).ifBlank { asString(childMap["admissionNo"]) }.trim()
         val photoUrl = asString(data["photoUrl"]).ifBlank { asString(childMap["photoUrl"]) }
             .trim()
@@ -159,11 +160,12 @@ object ChildSummaryMapper {
         )
 
         val attendanceMap = asMap(attendanceRaw)
-        val monthlyAttendance = mapAttendanceMonths(childKey, attendanceMap)
+        val parsedRecentDays = mapRecentAttendanceDays(attendanceMap["recentDays"])
+        val monthlyAttendance = mapAttendanceMonths(childKey, attendanceMap, parsedRecentDays)
         val latestAttendance = monthlyAttendance.entries
             .maxByOrNull { it.key }
             ?.value
-            ?: mapAttendance30dSummary(childKey, attendanceMap)
+            ?: mapAttendance30dSummary(childKey, attendanceMap, parsedRecentDays)
 
         val feesSummary = mapFees(childKey, asMap(feesRaw))
         val resultsList = mapResults(asMapList(resultsRaw, MAX_RESULTS))
@@ -190,11 +192,27 @@ object ChildSummaryMapper {
         return if (parts.size >= 4 && parts[0] == "organisations") parts[1].trim() else ""
     }
 
+    private fun formatRollNo(raw: Any?): String {
+        return when (raw) {
+            is Number -> raw.toInt().let { if (it > 0) it.toString() else "" }
+            is String -> {
+                val trimmed = raw.trim()
+                val num = trimmed.toIntOrNull()
+                if (num != null && num <= 0) "" else trimmed
+            }
+            else -> ""
+        }
+    }
+
     private fun mapTransport(transportMap: Map<String, Any?>): TransportInfo? {
         if (transportMap.isEmpty()) return null
-        val routeName = asString(transportMap["routeName"])
-            .ifBlank { asString(transportMap["busName"]) }
+        val busName = asString(transportMap["busName"])
+            .ifBlank { asString(transportMap["routeName"]) }
             .ifBlank { asString(transportMap["bus"]) }
+            .trim()
+        val busNumber = asString(transportMap["busNumber"])
+            .ifBlank { asString(transportMap["vehicleNo"]) }
+            .ifBlank { asString(transportMap["busNo"]) }
             .trim()
         val stopName = asString(transportMap["stopName"])
             .ifBlank { asString(transportMap["stop"]) }
@@ -203,17 +221,46 @@ object ChildSummaryMapper {
         val pickupTime = asString(transportMap["pickupTime"])
             .ifBlank { asString(transportMap["time"]) }
             .trim()
-        if (routeName.isBlank() && stopName.isBlank() && pickupTime.isBlank()) return null
+        if (busName.isBlank() && busNumber.isBlank() && stopName.isBlank() && pickupTime.isBlank()) return null
         return TransportInfo(
-            busName = routeName,
+            busName = busName,
+            busNumber = busNumber,
             stopName = stopName,
             pickupTime = pickupTime,
         )
     }
 
+    private fun mapAttendanceCode(rawCode: String): AttendanceStatus {
+        return when (rawCode.trim().uppercase(Locale.US)) {
+            "P", "PRESENT" -> AttendanceStatus.PRESENT
+            "A", "ABSENT" -> AttendanceStatus.ABSENT
+            "L", "LEAVE" -> AttendanceStatus.LEAVE
+            "H", "HOLIDAY" -> AttendanceStatus.HOLIDAY
+            else -> AttendanceStatus.NO_DATA
+        }
+    }
+
+    private fun mapRecentAttendanceDays(rawList: Any?): List<RecentAttendanceDay> {
+        return asMapList(rawList, maxSize = 31).mapNotNull { item ->
+            val date = asString(item["date"]).trim()
+                .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
+            val rawStatus = asString(item["status"]).trim().uppercase(Locale.US).take(8)
+            if (date.isBlank() && rawStatus.isBlank()) {
+                null
+            } else {
+                RecentAttendanceDay(
+                    date = date,
+                    rawStatus = rawStatus,
+                    status = mapAttendanceCode(rawStatus),
+                )
+            }
+        }
+    }
+
     private fun mapAttendanceMonths(
         childId: String,
         attendanceMap: Map<String, Any?>,
+        recentDays: List<RecentAttendanceDay>,
     ): Map<String, AttendanceSummary> {
         val rawMonths = asMap(attendanceMap["months"])
         if (rawMonths.isEmpty()) return emptyMap()
@@ -250,7 +297,11 @@ object ChildSummaryMapper {
                 computedPct
             }
             val todayStatus = days.lastOrNull { it.status != AttendanceStatus.NO_DATA }?.status
-                ?: AttendanceStatus.NO_DATA
+                ?: if (monthKey == latestKey) {
+                    recentDays.lastOrNull()?.status ?: AttendanceStatus.NO_DATA
+                } else {
+                    AttendanceStatus.NO_DATA
+                }
             val (labelHi, labelEn) = formatMonthLabels(monthKey)
 
             result[monthKey] = AttendanceSummary(
@@ -269,6 +320,7 @@ object ChildSummaryMapper {
                 noDataCount = noData,
                 totalDays30d = if (monthKey == latestKey) totalDays30d else 0,
                 lastMarkedDate = if (monthKey == latestKey) lastMarkedDate else "",
+                recentDays = if (monthKey == latestKey) recentDays else emptyList(),
             )
         }
         return result
@@ -277,23 +329,30 @@ object ChildSummaryMapper {
     private fun mapAttendance30dSummary(
         childId: String,
         attendanceMap: Map<String, Any?>,
+        recentDays: List<RecentAttendanceDay>,
     ): AttendanceSummary {
         val present = asInt(
-            attendanceMap["present30d"] ?: attendanceMap["presentDays"],
+            attendanceMap["present"] ?: attendanceMap["present30d"] ?: attendanceMap["presentDays"],
             default = 0,
         ).coerceAtLeast(0)
         val absent = asInt(
-            attendanceMap["absent30d"] ?: attendanceMap["absentDays"],
+            attendanceMap["absent"] ?: attendanceMap["absent30d"] ?: attendanceMap["absentDays"],
             default = 0,
         ).coerceAtLeast(0)
         val leave = asInt(
-            attendanceMap["leave30d"] ?: attendanceMap["leaveDays"],
+            attendanceMap["leave"] ?: attendanceMap["leave30d"] ?: attendanceMap["leaveDays"],
+            default = 0,
+        ).coerceAtLeast(0)
+        val explicitHoliday = asInt(
+            attendanceMap["holiday"] ?: attendanceMap["holidayDays"],
             default = 0,
         ).coerceAtLeast(0)
         val totalDays30d = asInt(attendanceMap["totalDays30d"], default = 0).coerceAtLeast(0)
         val lastMarkedDate = asString(attendanceMap["lastMarkedDate"]).trim()
+        val monthIso = asString(attendanceMap["monthIso"]).trim()
+            .takeIf { Regex("""^\d{4}-\d{2}$""").matches(it) }
 
-        val monthKey = extractMonthKeyFromDate(lastMarkedDate) ?: currentMonthKey()
+        val monthKey = monthIso ?: extractMonthKeyFromDate(lastMarkedDate) ?: currentMonthKey()
         val (labelHi, labelEn) = formatMonthLabels(monthKey)
 
         val working = present + absent + leave
@@ -301,23 +360,30 @@ object ChildSummaryMapper {
         val explicitPercent = asInt(attendanceMap["percent"], default = -1)
         val computedPct = if (denom > 0) ((present * 100.0) / denom).toInt().coerceIn(0, 100) else 0
         val finalPct = if (explicitPercent in 0..100) explicitPercent else computedPct
+        val todayStatus = recentDays.lastOrNull()?.status ?: AttendanceStatus.NO_DATA
+        val holidayCount = when {
+            explicitHoliday > 0 -> explicitHoliday
+            totalDays30d > 0 -> (totalDays30d - working).coerceAtLeast(0)
+            else -> 0
+        }
 
         return AttendanceSummary(
             childId = childId,
             monthKey = monthKey,
             monthLabelHi = labelHi,
             monthLabelEn = labelEn,
-            todayStatus = AttendanceStatus.NO_DATA,
+            todayStatus = todayStatus,
             presentCount = present,
             absentCount = absent,
             leaveCount = leave,
-            holidayCount = (totalDays30d - working).coerceAtLeast(0),
+            holidayCount = holidayCount,
             percentage = finalPct,
             firstDayOffset = computeFirstDayOffset(monthKey),
             days = emptyList(),
             noDataCount = 0,
             totalDays30d = totalDays30d,
             lastMarkedDate = lastMarkedDate,
+            recentDays = recentDays,
         )
     }
 
@@ -329,33 +395,49 @@ object ChildSummaryMapper {
     }
 
     private fun mapFees(childId: String, feesMap: Map<String, Any?>): FeesSummary {
+        // Real contract v1 uses whole rupees in `fees.totalDue`; fall back to `totalDuePaise` only if absent.
+        val realDueRupees = asLongOrNull(feesMap["totalDue"])?.coerceAtLeast(0L)
         val duePaiseExplicit = asLongOrNull(feesMap["totalDuePaise"])?.coerceAtLeast(0L)
-        val legacyDueRupees = asLongOrNull(feesMap["totalDue"])?.coerceAtLeast(0L)
-        val totalDuePaise = duePaiseExplicit ?: ((legacyDueRupees ?: 0L) * 100L)
+        val totalDuePaise = if (realDueRupees != null) {
+            realDueRupees * 100L
+        } else {
+            duePaiseExplicit ?: 0L
+        }
 
         val paidPaiseExplicit = asLongOrNull(feesMap["totalPaidPaise"])?.coerceAtLeast(0L)
         val legacyPaidRupees = asLongOrNull(feesMap["totalPaid"])?.coerceAtLeast(0L)
 
         val dueItems = asMapList(feesMap["dueItems"], maxSize = 20).map { item ->
-            val dueMs = asLongOrNull(item["dueDateMs"])
+            val dueDateStr = asString(item["dueDate"]).trim()
+                .ifBlank { asLongOrNull(item["dueDateMs"])?.let { formatDateMs(it) }.orEmpty() }
+                .ifBlank { "—" }
             FeeDueItem(
                 label = asString(item["label"]),
                 amountInr = asInt(item["amount"], 0).coerceAtLeast(0),
-                dueDateLabel = dueMs?.let { formatDateMs(it) } ?: "—",
+                dueDateLabel = dueDateStr,
             )
         }
-        val receipts = asMapList(feesMap["receipts"], MAX_RECEIPTS).mapIndexed { idx, item ->
-            val dateMs = asLongOrNull(item["dateMs"])
-            val mode = asString(item["mode"])
-            val forMonths = asString(item["forMonths"])
-            val receiptNo = asString(item["receiptNo"]).ifBlank { "REC-${idx + 1}" }
+
+        val hasRealReceiptsKey = feesMap.containsKey("lastReceipts")
+        val rawReceipts = if (hasRealReceiptsKey) {
+            asMapList(feesMap["lastReceipts"], MAX_RECEIPTS)
+        } else {
+            asMapList(feesMap["receipts"], MAX_RECEIPTS)
+        }
+        val receipts = rawReceipts.mapIndexed { idx, item ->
+            val dateLabel = asString(item["date"]).trim()
+                .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
+                .ifBlank { "—" }
+            val mode = asString(item["mode"]).trim()
+            val forMonths = asString(item["forMonths"]).trim()
+            val receiptNo = asString(item["receiptNo"]).trim().ifBlank { "REC-${idx + 1}" }
             val titleText = forMonths.ifBlank { receiptNo }
             FeeReceipt(
                 receiptId = receiptNo,
                 titleHi = titleText,
                 titleEn = titleText,
                 amountInr = asInt(item["amount"], 0).coerceAtLeast(0),
-                dateLabel = dateMs?.let { formatDateMs(it) } ?: "—",
+                dateLabel = dateLabel,
                 paymentModeHi = mode,
                 paymentModeEn = mode,
                 isPaid = true,
@@ -363,11 +445,24 @@ object ChildSummaryMapper {
             )
         }
 
+        val hasExplicitPaid = paidPaiseExplicit != null || legacyPaidRupees != null
+        val useLegacyReceiptsFallbackTotal = !hasRealReceiptsKey && receipts.isNotEmpty()
+        val hasPaidTotal = hasExplicitPaid || useLegacyReceiptsFallbackTotal
         val totalPaidPaise = paidPaiseExplicit
             ?: legacyPaidRupees?.times(100L)
-            ?: (receipts.sumOf { it.amountInr }.toLong() * 100L)
+            ?: if (useLegacyReceiptsFallbackTotal) receipts.sumOf { it.amountInr }.toLong() * 100L else 0L
+
+        val pendingMonths = (feesMap["pendingMonths"] as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            ?.take(24)
+            .orEmpty()
+        val lateFinePaise = asLongOrNull(feesMap["lateFinePaise"])?.coerceAtLeast(0L) ?: 0L
+        val nextInstallmentDueDate = asString(feesMap["nextInstallmentDueDate"]).trim()
+        val nextInstallmentAmountPaise = asLongOrNull(feesMap["nextInstallmentAmountPaise"])
+            ?.coerceAtLeast(0L) ?: 0L
 
         val nextDueDate = asString(feesMap["nextDueDate"]).trim()
+            .ifBlank { nextInstallmentDueDate }
             .ifBlank { asLongOrNull(feesMap["dueDateMs"])?.let { formatDateMs(it) }.orEmpty() }
             .ifBlank { dueItems.firstOrNull { it.dueDateLabel != "—" }?.dueDateLabel.orEmpty() }
             .ifBlank { "—" }
@@ -384,20 +479,26 @@ object ChildSummaryMapper {
             totalDuePaise = totalDuePaise,
             totalPaidPaise = totalPaidPaise,
             lastReceiptNo = lastReceiptNo,
+            pendingMonths = pendingMonths,
+            lateFinePaise = lateFinePaise,
+            nextInstallmentDueDate = nextInstallmentDueDate,
+            nextInstallmentAmountPaise = nextInstallmentAmountPaise,
+            hasPaidTotal = hasPaidTotal,
         )
     }
 
     private fun mapResults(rawResults: List<Map<String, Any?>>): List<ExamResult> {
         return rawResults.mapIndexed { idx, item ->
             val examName = asString(item["examName"]).trim()
-            val examDateStr = asString(item["examDate"]).trim()
+            val examDateStr = asString(item["date"]).trim()
+                .ifBlank { asString(item["examDate"]).trim() }
                 .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
-            val totalObtained = asInt(item["totalObtained"], 0).coerceAtLeast(0)
+            val totalObtained = asDouble(item["totalObtained"], 0.0).coerceAtLeast(0.0)
             val totalMax = asInt(item["totalMax"], 0).coerceAtLeast(0)
-            val rawPercentage = if (item.containsKey("percentage")) {
-                asDouble(item["percentage"], 0.0)
-            } else {
+            val rawPercentage = if (item.containsKey("percent")) {
                 asDouble(item["percent"], 0.0)
+            } else {
+                asDouble(item["percentage"], 0.0)
             }
             val percent = rawPercentage.coerceIn(0.0, 100.0)
             val grade = asString(item["grade"]).trim()
@@ -433,7 +534,8 @@ object ChildSummaryMapper {
         return rawNotices.mapIndexed { idx, item ->
             val id = asString(item["id"]).ifBlank { "notice_$idx" }
             val title = asString(item["title"]).trim()
-            val body = asString(item["body"]).trim()
+            val body = asString(item["shortBody"]).trim()
+                .ifBlank { asString(item["body"]).trim() }
             val dateLabel = asString(item["date"]).trim()
                 .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
                 .ifBlank { "—" }
@@ -458,9 +560,9 @@ object ChildSummaryMapper {
         return rawDiary.mapIndexed { idx, item ->
             val id = asString(item["id"]).ifBlank { "diary_$idx" }
             val subject = asString(item["subject"]).trim()
-            val homeworkText = asString(item["homeworkText"])
-                .ifBlank { asString(item["text"]) }
-                .trim()
+            val homeworkText = asString(item["shortText"]).trim()
+                .ifBlank { asString(item["homeworkText"]).trim() }
+                .ifBlank { asString(item["text"]).trim() }
             val dateStr = asString(item["date"]).trim()
                 .ifBlank { asLongOrNull(item["dateMs"])?.let { formatDateMs(it) }.orEmpty() }
                 .ifBlank { "—" }

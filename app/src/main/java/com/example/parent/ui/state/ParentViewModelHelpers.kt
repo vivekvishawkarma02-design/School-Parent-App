@@ -13,6 +13,7 @@ internal fun prepareOutcomeErrorRes(outcome: PrepareLinkOutcome): Int = when (ou
     PrepareLinkOutcome.InvalidFormat -> R.string.link_child_error_invalid_format
     PrepareLinkOutcome.AmbiguousCharacters -> R.string.link_child_error_ambiguous
     PrepareLinkOutcome.NotFound -> R.string.link_child_error_not_found
+    PrepareLinkOutcome.CodePermissionDenied -> R.string.link_child_error_code_permission
     PrepareLinkOutcome.Expired -> R.string.link_child_error_expired
     PrepareLinkOutcome.Revoked -> R.string.link_child_error_revoked
     PrepareLinkOutcome.AlreadyUsed -> R.string.link_child_error_used
@@ -30,6 +31,7 @@ internal fun prepareOutcomeErrorRes(outcome: PrepareLinkOutcome): Int = when (ou
 @StringRes
 internal fun redeemOutcomeErrorRes(outcome: LinkChildOutcome): Int = when (outcome) {
     LinkChildOutcome.TooManyGuardians -> R.string.link_child_error_too_many_guardians
+    LinkChildOutcome.BatchPermissionDenied -> R.string.link_child_error_batch_permission
     LinkChildOutcome.Offline -> R.string.link_child_error_offline
     LinkChildOutcome.PermissionDenied -> R.string.link_child_error_permission
     LinkChildOutcome.GenericError,
@@ -122,7 +124,7 @@ internal fun ParentUiState.withAppliedChildSelection(
         dataErrorKind = DataErrorKind.GENERIC,
         childrenState = ScreenDataState.Content(children),
         attendanceByMonth = attendance,
-        attendanceState = if (attendance.days.isEmpty() && !attendance.has30DaySummary) {
+        attendanceState = if (!attendance.hasAnyData) {
             ScreenDataState.Empty
         } else {
             ScreenDataState.Content(attendance)

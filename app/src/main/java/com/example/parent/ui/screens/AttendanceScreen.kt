@@ -81,7 +81,7 @@ fun AttendanceScreen(
     modifier: Modifier = Modifier,
     attendanceState: ScreenDataState<AttendanceSummary> = when {
         summary == null -> ScreenDataState.Empty
-        summary.days.isEmpty() && !summary.has30DaySummary -> ScreenDataState.Empty
+        !summary.hasAnyData -> ScreenDataState.Empty
         else -> ScreenDataState.Content(summary)
     },
     isRefreshing: Boolean = false,
@@ -162,7 +162,7 @@ fun AttendanceScreen(
                             onRetry = onRetry,
                             cardTestTag = "attendance_error_state",
                             retryTestTag = "attendance_retry_button",
-                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                            errorKind = dataErrorKind,
                         )
 
                         is ScreenDataState.Content -> {
@@ -175,6 +175,20 @@ fun AttendanceScreen(
                                         cornerRadius = 24.dp,
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth()) {
+                                            val monthTitle = ParentDisplayFormatters.formatMonthYear(
+                                                monthKeyOrLabel = data.monthKey.ifBlank { data.displayMonth(isHindi) },
+                                                isHindi = isHindi,
+                                                fallback = data.displayMonth(isHindi),
+                                            )
+                                            if (data.days.isEmpty() && monthTitle.isNotBlank()) {
+                                                Text(
+                                                    text = monthTitle,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                            }
                                             val rateLabel = if (data.days.isEmpty() && data.has30DaySummary) {
                                                 stringResource(R.string.attendance_30d_summary_label)
                                             } else {
@@ -258,6 +272,64 @@ fun AttendanceScreen(
                                                         ),
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (data.days.isEmpty() && data.recentDays.isNotEmpty()) {
+                                    StaggeredGlassEntrance(index = 1) {
+                                        LiquidGlassCard(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("attendance_recent_days_card"),
+                                            cornerRadius = 24.dp,
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.attendance_recent_days_title,
+                                                    data.recentDays.size,
+                                                ),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            FlowRow(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                data.recentDays.forEachIndexed { idx, recentDay ->
+                                                    val chipTone = when (recentDay.status) {
+                                                        AttendanceStatus.PRESENT -> StatusTone.SUCCESS
+                                                        AttendanceStatus.ABSENT -> StatusTone.DANGER
+                                                        AttendanceStatus.LEAVE -> StatusTone.WARNING
+                                                        AttendanceStatus.HOLIDAY,
+                                                        AttendanceStatus.NO_DATA,
+                                                        -> StatusTone.NEUTRAL
+                                                    }
+                                                    val dateText = ParentDisplayFormatters.formatDate(
+                                                        raw = recentDay.date,
+                                                        isHindi = isHindi,
+                                                        compact = true,
+                                                    )
+                                                    val codeLabel = recentDay.rawStatus.ifBlank {
+                                                        stringResource(R.string.attendance_code_no_data)
+                                                    }
+                                                    val chipLabel = if (dateText.isNotBlank()) {
+                                                        "$dateText • $codeLabel"
+                                                    } else {
+                                                        codeLabel
+                                                    }
+                                                    StatusChip(
+                                                        text = chipLabel,
+                                                        tone = chipTone,
+                                                        cornerRadius = 12.dp,
+                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                        modifier = Modifier.testTag("attendance_recent_day_chip_$idx"),
                                                     )
                                                 }
                                             }

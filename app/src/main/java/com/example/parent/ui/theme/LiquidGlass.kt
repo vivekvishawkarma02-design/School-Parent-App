@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.DataErrorKind
 import kotlinx.coroutines.delay
 
 @Immutable
@@ -344,11 +345,24 @@ fun GlassErrorStateCard(
     retryTestTag: String,
     modifier: Modifier = Modifier,
     isPermissionDenied: Boolean = false,
+    errorKind: DataErrorKind = if (isPermissionDenied) {
+        DataErrorKind.PERMISSION_DENIED
+    } else {
+        DataErrorKind.GENERIC
+    },
     title: String = stringResource(
-        if (isPermissionDenied) R.string.permission_denied_title else R.string.error_loading_title,
+        when (errorKind) {
+            DataErrorKind.PERMISSION_DENIED -> R.string.permission_denied_title
+            DataErrorKind.MISSING_INDEX -> R.string.error_missing_index_title
+            DataErrorKind.GENERIC -> R.string.error_loading_title
+        },
     ),
     subtitle: String = stringResource(
-        if (isPermissionDenied) R.string.permission_denied_body else R.string.error_loading_subtitle,
+        when (errorKind) {
+            DataErrorKind.PERMISSION_DENIED -> R.string.permission_denied_body
+            DataErrorKind.MISSING_INDEX -> R.string.error_missing_index_body
+            DataErrorKind.GENERIC -> R.string.error_loading_subtitle
+        },
     ),
 ) {
     val toneColors = rememberStatusToneColors(StatusTone.DANGER)

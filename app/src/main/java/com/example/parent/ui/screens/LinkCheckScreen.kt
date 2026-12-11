@@ -1,0 +1,437 @@
+package com.example.parent.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.parent.R
+import com.example.parent.data.LinkCodeValidator
+import com.example.parent.diagnostics.LinkCheckMasking
+import com.example.parent.diagnostics.LinkCheckReport
+import com.example.parent.diagnostics.LinkCheckStepId
+import com.example.parent.diagnostics.LinkCheckStepStatus
+import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.LogoLoadingInline
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberScrollBottomPadding
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LinkCheckScreen(
+    uid: String?,
+    isDemoUser: Boolean,
+    isOnline: Boolean,
+    isUsingFirestore: Boolean,
+    selectedChildDocumentPath: String?,
+    onRunDiagnostics: suspend (optionalLinkCode: String) -> LinkCheckReport,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCopyFeedback: () -> Unit = {},
+    onShareReport: ((String) -> Unit)? = null,
+    isDemoSession: Boolean = true,
+) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val scrollBottomPadding = rememberScrollBottomPadding()
+
+    var optionalCodeInput by rememberSaveable { mutableStateOf("") }
+    var isRunning by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<LinkCheckReport?>(null) }
+
+    fun triggerRun(codeToCheck: String) {
+        if (isRunning) return
+        scope.launch {
+            isRunning = true
+            try {
+                report = onRunDiagnostics(codeToCheck)
+            } finally {
+                isRunning = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        isRunning = true
+        try {
+            report = onRunDiagnostics(optionalCodeInput)
+        } finally {
+            isRunning = false
+        }
+    }
+
+    val maskedUidLabel = when {
+        isDemoUser -> "demo"
+        uid.isNullOrBlank() -> "none"
+        else -> LinkCheckMasking.maskToken(uid)
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
+            .testTag("link_check_list"),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = scrollBottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            AppTopHeader(
+                title = stringResource(R.string.link_check_title),
+                titleStyle = MaterialTheme.typography.titleLarge,
+                onBackClick = onBack,
+                backButtonTestTag = "link_check_back_button",
+                showDemoBadge = isDemoSession,
+                applySystemTopInsets = true,
+                headerTestTag = "link_check_header",
+                horizontalPadding = 0.dp,
+                topSpacingAfterInset = 0.dp,
+                bottomSpacing = 0.dp,
+            )
+        }
+
+        item {
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("link_check_controls_card"),
+                elevated = true,
+                cornerRadius = 24.dp,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.FactCheck,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.link_check_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StatusChip(
+                        text = "UID: $maskedUidLabel",
+                        tone = if (!isDemoUser && !uid.isNullOrBlank()) StatusTone.INFO else StatusTone.WARNING,
+                        cornerRadius = 10.dp,
+                    )
+                    StatusChip(
+                        text = if (isOnline) "Online" else "Offline",
+                        tone = if (isOnline) StatusTone.SUCCESS else StatusTone.DANGER,
+                        cornerRadius = 10.dp,
+                    )
+                    StatusChip(
+                        text = if (isUsingFirestore) "Firestore" else "Demo",
+                        tone = if (isUsingFirestore) StatusTone.INFO else StatusTone.NEUTRAL,
+                        cornerRadius = 10.dp,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = optionalCodeInput,
+                    onValueChange = { raw ->
+                        optionalCodeInput = LinkCodeValidator.normalizeInput(raw)
+                    },
+                    label = { Text(stringResource(R.string.link_check_optional_code_hint)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("link_check_code_input"),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { triggerRun(optionalCodeInput) },
+                    enabled = !isRunning,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("link_check_run_button"),
+                ) {
+                    if (isRunning) {
+                        LogoLoadingInline(
+                            size = 18.dp,
+                            ringColor = MaterialTheme.colorScheme.onPrimary,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.link_check_running_label))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (report == null) R.string.link_check_run_button else R.string.link_check_rerun_button,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        val currentReport = report
+        if (currentReport != null) {
+            item {
+                val summaryTone = when {
+                    currentReport.failedCount > 0 -> StatusTone.DANGER
+                    currentReport.steps.any { it.status == LinkCheckStepStatus.WARN } -> StatusTone.WARNING
+                    else -> StatusTone.SUCCESS
+                }
+                StatusChip(
+                    text = stringResource(
+                        R.string.link_check_summary_format,
+                        currentReport.passedCount,
+                        currentReport.steps.size,
+                        currentReport.readsUsed,
+                        currentReport.maxReads,
+                    ),
+                    tone = summaryTone,
+                    cornerRadius = 12.dp,
+                    modifier = Modifier.testTag("link_check_summary_chip"),
+                )
+            }
+
+            val failure = currentReport.firstFailure
+            if (failure != null) {
+                item {
+                    val failureBody = buildString {
+                        append(stringResource(R.string.link_check_op_label))
+                        append(": ")
+                        appendLine(failure.operation)
+                        append(stringResource(R.string.link_check_path_label))
+                        append(": ")
+                        appendLine(failure.maskedPath)
+                        append(stringResource(R.string.link_check_code_label))
+                        append(": ")
+                        appendLine(failure.exceptionCode)
+                        append(stringResource(R.string.link_check_hint_label))
+                        append(": ")
+                        append(failure.fixHint)
+                    }
+                    StatusMessageBox(
+                        tone = if (currentReport.failedCount > 0) StatusTone.DANGER else StatusTone.WARNING,
+                        title = stringResource(R.string.link_check_failure_card_title),
+                        message = failureBody,
+                        icon = Icons.Rounded.ErrorOutline,
+                        cornerRadius = 22.dp,
+                        testTag = "link_check_failure_box",
+                    )
+                }
+            }
+
+            items(currentReport.steps, key = { it.id.name }) { step ->
+                val stepTitleRes = when (step.id) {
+                    LinkCheckStepId.AUTH_UID -> R.string.link_check_step_auth
+                    LinkCheckStepId.REMOTE_CONFIG -> R.string.link_check_step_config
+                    LinkCheckStepId.CHILD_SUMMARIES_QUERY -> R.string.link_check_step_query
+                    LinkCheckStepId.SELECTED_CHILD_DOC -> R.string.link_check_step_child_doc
+                    LinkCheckStepId.LINK_CODE_LOOKUP -> R.string.link_check_step_code_lookup
+                }
+                val (statusTone, statusLabelRes, statusIcon) = when (step.status) {
+                    LinkCheckStepStatus.PASS -> Triple(
+                        StatusTone.SUCCESS,
+                        R.string.link_check_status_pass,
+                        Icons.Rounded.CheckCircle,
+                    )
+                    LinkCheckStepStatus.WARN -> Triple(
+                        StatusTone.WARNING,
+                        R.string.link_check_status_warn,
+                        Icons.Rounded.WarningAmber,
+                    )
+                    LinkCheckStepStatus.FAIL -> Triple(
+                        StatusTone.DANGER,
+                        R.string.link_check_status_fail,
+                        Icons.Rounded.ErrorOutline,
+                    )
+                    LinkCheckStepStatus.SKIPPED -> Triple(
+                        StatusTone.NEUTRAL,
+                        R.string.link_check_status_skipped,
+                        null,
+                    )
+                }
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("link_check_step_${step.id.name}"),
+                    cornerRadius = 20.dp,
+                ) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(stepTitleRes),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(end = 8.dp),
+                        )
+                        StatusChip(
+                            text = stringResource(statusLabelRes),
+                            tone = statusTone,
+                            icon = statusIcon,
+                            cornerRadius = 10.dp,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = step.summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    step.failure?.let { detail ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "${detail.maskedPath} • ${detail.exceptionCode}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item {
+                val shareableText = currentReport.toShareableReport()
+                val shareSubject = stringResource(R.string.link_check_title)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(ClipData.newPlainText(shareSubject, shareableText))
+                            }
+                            onCopyFeedback()
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .minimumInteractiveComponentSize()
+                            .testTag("link_check_copy_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.link_check_copy_button))
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            if (onShareReport != null) {
+                                onShareReport(shareableText)
+                            } else {
+                                runCatching {
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, shareSubject)
+                                        putExtra(Intent.EXTRA_TEXT, shareableText)
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, shareSubject))
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .minimumInteractiveComponentSize()
+                            .testTag("link_check_share_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.link_check_share_button))
+                    }
+                }
+            }
+        }
+    }
+}

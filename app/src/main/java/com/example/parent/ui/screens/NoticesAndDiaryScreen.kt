@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,8 +81,12 @@ fun NoticesAndDiaryScreen(
     isDemoSession: Boolean = true,
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    initialSegment: Int = 0,
 ) {
-    var selectedSegment by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSegment by rememberSaveable { mutableIntStateOf(initialSegment.coerceIn(0, 1)) }
+    LaunchedEffect(initialSegment) {
+        selectedSegment = initialSegment.coerceIn(0, 1)
+    }
     val reduceMotion = LocalReduceMotion.current
     val scrollBottomPadding = rememberScrollBottomPadding()
 
@@ -175,7 +180,7 @@ fun NoticesAndDiaryScreen(
                                 onRetry = onRetry,
                                 cardTestTag = "notices_error_state",
                                 retryTestTag = "notices_retry_button",
-                                isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                                errorKind = dataErrorKind,
                             )
 
                             is ScreenDataState.Content -> {
@@ -293,7 +298,7 @@ fun NoticesAndDiaryScreen(
                                 onRetry = onRetry,
                                 cardTestTag = "notices_error_state",
                                 retryTestTag = "notices_retry_button",
-                                isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                                errorKind = dataErrorKind,
                             )
 
                             is ScreenDataState.Content -> {
@@ -364,14 +369,43 @@ fun NoticesAndDiaryScreen(
                                                 )
                                                 val diaryDescription = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
                                                 if (diaryDescription.isNotBlank()) {
-                                                    Spacer(modifier = Modifier.height(4.dp))
-                                                    Text(
-                                                        text = diaryDescription,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    val segments = ParentDisplayFormatters.parseDiaryLines(diaryDescription)
+                                                    if (segments.any { it.prefix != null }) {
+                                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                            segments.take(3).forEach { seg ->
+                                                                Row(
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                                ) {
+                                                                    if (seg.prefix != null) {
+                                                                        Text(
+                                                                            text = seg.prefix,
+                                                                            style = MaterialTheme.typography.labelMedium,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = MaterialTheme.colorScheme.primary,
+                                                                        )
+                                                                    }
+                                                                    Text(
+                                                                        text = seg.text,
+                                                                        style = MaterialTheme.typography.bodyMedium,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                        maxLines = 2,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                        modifier = Modifier.weight(1f),
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    } else {
+                                                        Text(
+                                                            text = diaryDescription,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
                                                 }
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 FlowRow(

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 enum class DataErrorKind {
     PERMISSION_DENIED,
+    MISSING_INDEX,
     GENERIC,
 }
 

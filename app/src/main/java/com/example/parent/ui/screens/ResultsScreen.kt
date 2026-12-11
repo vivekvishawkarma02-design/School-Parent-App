@@ -150,7 +150,7 @@ fun ResultsScreen(
                             onRetry = onRetry,
                             cardTestTag = "results_error_state",
                             retryTestTag = "results_retry_button",
-                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                            errorKind = dataErrorKind,
                         )
 
                         is ScreenDataState.Content -> {
@@ -239,8 +239,8 @@ fun ResultsScreen(
                                                     append(" • ")
                                                     append(
                                                         stringResource(
-                                                            R.string.results_subject_marks_format,
-                                                            exam.totalObtained,
+                                                            R.string.results_subject_marks_str_format,
+                                                            ParentDisplayFormatters.formatScoreNumber(exam.totalObtained),
                                                             exam.totalMax,
                                                         ),
                                                     )

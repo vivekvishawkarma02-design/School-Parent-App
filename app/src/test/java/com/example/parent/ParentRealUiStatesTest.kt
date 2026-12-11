@@ -481,7 +481,7 @@ class ParentRealUiStatesTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("₹125.50").assertIsDisplayed()
-        composeRule.onNodeWithText("₹2850").assertIsDisplayed()
+        composeRule.onNodeWithText("₹2,850").assertIsDisplayed()
         composeRule.onNodeWithTag("fees_last_receipt_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("fees_no_receipts_card").assertDoesNotExist()
     }
@@ -498,7 +498,7 @@ class ParentRealUiStatesTest {
             remarksHi = "",
             remarksEn = "",
             subjects = emptyList(),
-            totalObtained = 129,
+            totalObtained = 129.0,
             totalMax = 200,
             passed = false,
         )

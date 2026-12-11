@@ -45,6 +45,8 @@ import com.example.parent.data.UnlinkWriteResult
 import com.example.parent.diagnostics.CrashCustomKey
 import com.example.parent.diagnostics.CrashReporter
 import com.example.parent.diagnostics.FirebaseCrashReporter
+import com.example.parent.diagnostics.FirebaseLinkCheckGateway
+import com.example.parent.diagnostics.LinkCheckRunner
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildSummary
@@ -937,6 +939,7 @@ class ParentAppViewModel(
                         feedbackController.showSuccess(localizedString(R.string.link_child_success_banner))
                     }
                     LinkChildOutcome.TooManyGuardians,
+                    LinkChildOutcome.BatchPermissionDenied,
                     LinkChildOutcome.Offline,
                     LinkChildOutcome.PermissionDenied,
                     LinkChildOutcome.GenericError,
@@ -1340,7 +1343,7 @@ class ParentAppViewModel(
         }
         val state = result.fold(
             onSuccess = { summary ->
-                if (summary.days.isEmpty() && !summary.has30DaySummary) {
+                if (!summary.hasAnyData) {
                     ScreenDataState.Empty
                 } else {
                     ScreenDataState.Content(summary)
@@ -1387,6 +1390,15 @@ class ParentAppViewModel(
         (dataSource as? FirestoreParentDataSource)?.close()
         (dataSource as? SwitchableParentDataSource)?.close()
     }
+
+    fun createLinkCheckRunner(): LinkCheckRunner = LinkCheckRunner(
+        gateway = FirebaseLinkCheckGateway(
+            context = getApplication(),
+            featureFlagsGateway = featureFlagsGateway,
+        ),
+        crashReporter = crashReporter,
+        nowProvider = nowProvider,
+    )
 
     companion object {
         private const val KEY_LAST_TAB = "parent_last_tab"

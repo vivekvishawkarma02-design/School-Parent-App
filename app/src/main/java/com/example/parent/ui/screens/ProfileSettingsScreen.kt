@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BugReport
@@ -71,6 +73,7 @@ import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.ui.theme.ChildAvatarImage
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.ParentDisplayFormatters
@@ -119,6 +122,7 @@ fun ProfileSettingsScreen(
     selfUnlinkSupported: Boolean = true,
     debugDataSourceOverride: DebugDataSourceOverride = DebugDataSourceOverride.AUTO,
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit = {},
+    onOpenLinkCheck: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val bottomPadding = rememberScrollBottomPadding()
@@ -221,13 +225,18 @@ fun ProfileSettingsScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    ChildAvatarImage(
+                        photoUrl = summary.child.photoUrl,
+                        contentDescription = summary.child.displayName(isHindi),
+                        size = 40.dp,
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 8.dp),
+                            .padding(end = 6.dp),
                     ) {
                         Text(
                             text = summary.child.displayName(isHindi),
@@ -249,25 +258,30 @@ fun ProfileSettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (summary.child.status == ChildEnrollmentStatus.LEFT) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            val untilText = summary.child.readOnlyUntilMs
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val isLeft = summary.child.status == ChildEnrollmentStatus.LEFT
+                        val untilText = if (isLeft) {
+                            summary.child.readOnlyUntilMs
                                 ?.takeIf { it > 0L }
                                 ?.let { ParentDisplayFormatters.formatDateMs(it, isHindi = isHindi) }
                                 .orEmpty()
-                            val leftBadgeText = if (untilText.isNotBlank()) {
-                                stringResource(R.string.child_left_view_only_until_format, untilText)
-                            } else {
-                                stringResource(R.string.child_left_banner_title)
-                            }
-                            StatusChip(
-                                text = leftBadgeText,
-                                tone = StatusTone.DANGER,
-                                cornerRadius = 8.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                                textStyle = MaterialTheme.typography.labelSmall,
-                            )
+                        } else {
+                            ""
                         }
+                        val statusChipText = when {
+                            isLeft && untilText.isNotBlank() ->
+                                stringResource(R.string.child_left_view_only_until_format, untilText)
+                            isLeft -> stringResource(R.string.child_status_left)
+                            else -> stringResource(R.string.child_status_active)
+                        }
+                        StatusChip(
+                            text = statusChipText,
+                            tone = if (isLeft) StatusTone.DANGER else StatusTone.SUCCESS,
+                            cornerRadius = 8.dp,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                            textStyle = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.testTag("profile_child_status_${summary.child.id}"),
+                        )
                     }
                     if (summary.child.isDemo && isDemoSession) {
                         DemoBadge()
@@ -798,6 +812,70 @@ fun ProfileSettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(text = stringResource(R.string.dev_test_crash_button))
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = stringResource(R.string.profile_help_section),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .testTag("profile_help_heading"),
+            )
+        }
+
+        item {
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_help_card"),
+                cornerRadius = 24.dp,
+            ) {
+                TextButton(
+                    onClick = onOpenLinkCheck,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("profile_link_check_button"),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.FactCheck,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_link_check_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.profile_link_check_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

@@ -131,7 +131,7 @@ class ChildSummaryMapperTest {
 
         assertEquals(1, summary.results.size)
         assertEquals("Mid Term", summary.results.first().examNameEn)
-        assertEquals(430, summary.results.first().totalObtained)
+        assertEquals(430.0, summary.results.first().totalObtained, 0.001)
         assertEquals(500, summary.results.first().totalMax)
 
         assertEquals(1, summary.latestNotices.size)
@@ -469,7 +469,7 @@ class ChildSummaryMapperTest {
         assertEquals("REC-2026-88", summary.feesSummary.lastReceiptNo)
         assertTrue(summary.feesSummary.hasAnyFeeData)
         assertEquals("₹125.50", ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectiveDuePaise))
-        assertEquals("₹2850", ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectivePaidPaise))
+        assertEquals("₹2,850", ParentDisplayFormatters.formatRupeesFromPaise(summary.feesSummary.effectivePaidPaise))
 
         assertEquals(1, summary.results.size)
         assertEquals(false, summary.results.first().passed)

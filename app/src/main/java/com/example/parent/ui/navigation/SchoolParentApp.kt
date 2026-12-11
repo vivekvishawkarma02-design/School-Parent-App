@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,6 +81,7 @@ import com.example.parent.ui.screens.FeesScreen
 import com.example.parent.ui.screens.HomeScreen
 import com.example.parent.ui.screens.InfoPlaceholderScreen
 import com.example.parent.ui.screens.InfoPlaceholderType
+import com.example.parent.ui.screens.LinkCheckScreen
 import com.example.parent.ui.screens.LinkChildConfirmationDialog
 import com.example.parent.ui.screens.NoticeDiaryDetailScreen
 import com.example.parent.ui.screens.NoticesAndDiaryScreen
@@ -110,6 +112,7 @@ private sealed interface SubScreen {
     data object None : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
+    data object LinkCheck : SubScreen
     data class InfoPlaceholder(val type: InfoPlaceholderType) : SubScreen
 }
 
@@ -125,6 +128,7 @@ fun SchoolParentApp(
     val reduceMotion = LocalReduceMotion.current
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
+    var requestedNoticesSegment by remember { mutableIntStateOf(0) }
 
     val showBannerOnCurrentDestination =
         uiState.currentScreen == AppScreen.MAIN &&
@@ -137,6 +141,7 @@ fun SchoolParentApp(
     val signOutCancel = stringResource(R.string.cancel_label)
     val removeChildTitle = stringResource(R.string.remove_child_confirm_title)
     val removeChildConfirmLabel = stringResource(R.string.remove_child_access_button)
+    val linkCheckCopiedMsg = stringResource(R.string.link_check_copied_banner)
 
     LaunchedEffect(showBannerOnCurrentDestination) {
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
@@ -147,6 +152,7 @@ fun SchoolParentApp(
             uiState.currentScreen != AppScreen.MAIN -> uiState.currentScreen.name
             uiState.appLock.isLocked -> "APP_LOCK"
             subScreen is SubScreen.Profile -> "PROFILE"
+            subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
             subScreen is SubScreen.Detail -> "DETAIL"
             subScreen is SubScreen.InfoPlaceholder -> "LEGAL_OR_DELETE"
             else -> uiState.currentTab.name
@@ -157,6 +163,7 @@ fun SchoolParentApp(
     LaunchedEffect(uiState.currentScreen) {
         if (uiState.currentScreen != AppScreen.MAIN) {
             subScreen = SubScreen.None
+            requestedNoticesSegment = 0
         }
     }
 
@@ -239,14 +246,37 @@ fun SchoolParentApp(
                             uiState = uiState,
                             isHindi = isHindi,
                             subScreen = subScreen,
+                            requestedNoticesSegment = requestedNoticesSegment,
                             showBanner = showBannerOnCurrentDestination,
                             bannerAdUnitId = viewModel.adsController.bannerAdUnitId,
                             isBottomBarInteractionBlocked = isBlockingOverlayActive,
                             onSelectTab = { tab ->
+                                requestedNoticesSegment = 0
                                 subScreen = SubScreen.None
                                 viewModel.selectTab(tab)
                             },
+                            onOpenDiaryTab = {
+                                requestedNoticesSegment = 1
+                                subScreen = SubScreen.None
+                                viewModel.selectTab(MainTab.NOTICES)
+                            },
                             onOpenProfile = { subScreen = SubScreen.Profile },
+                            onOpenLinkCheck = { subScreen = SubScreen.LinkCheck },
+                            onCloseLinkCheck = { subScreen = SubScreen.Profile },
+                            onRunLinkDiagnostics = { optionalCode ->
+                                val runner = viewModel.createLinkCheckRunner()
+                                runner.runDiagnostics(
+                                    uid = uiState.currentUser?.uid,
+                                    isDemoUser = uiState.currentUser?.isDemoMode ?: true,
+                                    isOnline = uiState.isOnline,
+                                    effectiveUsingFirestore = uiState.isUsingFirestore,
+                                    selectedChildDocumentPath = uiState.selectedChild?.child?.documentPath,
+                                    optionalRawLinkCode = optionalCode,
+                                )
+                            },
+                            onLinkCheckCopied = {
+                                viewModel.feedbackController.showInfo(linkCheckCopiedMsg)
+                            },
                             onOpenDetail = { payload -> subScreen = SubScreen.Detail(payload) },
                             onCloseDetail = {
                                 subScreen = SubScreen.None
@@ -370,11 +400,17 @@ private fun MainPortalShell(
     uiState: ParentUiState,
     isHindi: Boolean,
     subScreen: SubScreen,
+    requestedNoticesSegment: Int,
     showBanner: Boolean,
     bannerAdUnitId: String,
     isBottomBarInteractionBlocked: Boolean,
     onSelectTab: (MainTab) -> Unit,
+    onOpenDiaryTab: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenLinkCheck: () -> Unit,
+    onCloseLinkCheck: () -> Unit,
+    onRunLinkDiagnostics: suspend (String) -> com.example.parent.diagnostics.LinkCheckReport,
+    onLinkCheckCopied: () -> Unit,
     onOpenDetail: (DetailPayload) -> Unit,
     onCloseDetail: () -> Unit,
     onCloseProfile: () -> Unit,
@@ -576,6 +612,20 @@ private fun MainPortalShell(
                                         selfUnlinkSupported = uiState.selfUnlinkSupported,
                                         debugDataSourceOverride = uiState.debugDataSourceOverride,
                                         onDebugDataSourceOverrideChange = onDebugDataSourceOverrideChange,
+                                        onOpenLinkCheck = onOpenLinkCheck,
+                                        modifier = contentModifier,
+                                    )
+
+                                    SubScreen.LinkCheck -> LinkCheckScreen(
+                                        uid = uiState.currentUser?.uid,
+                                        isDemoUser = uiState.currentUser?.isDemoMode ?: true,
+                                        isOnline = uiState.isOnline,
+                                        isUsingFirestore = uiState.isUsingFirestore,
+                                        selectedChildDocumentPath = uiState.selectedChild?.child?.documentPath,
+                                        onRunDiagnostics = onRunLinkDiagnostics,
+                                        onBack = onCloseLinkCheck,
+                                        onCopyFeedback = onLinkCheckCopied,
+                                        isDemoSession = uiState.isDemoSession,
                                         modifier = contentModifier,
                                     )
 
@@ -597,6 +647,7 @@ private fun MainPortalShell(
                                                 onOpenFees = { onSelectTab(MainTab.FEES) },
                                                 onOpenNotices = { onSelectTab(MainTab.NOTICES) },
                                                 onOpenResults = { onSelectTab(MainTab.RESULTS) },
+                                                onOpenDiary = onOpenDiaryTab,
                                                 childrenState = uiState.childrenState,
                                                 isRefreshing = uiState.isRefreshing,
                                                 onRefresh = onRefresh,
@@ -684,6 +735,7 @@ private fun MainPortalShell(
                                                 isDemoSession = uiState.isDemoSession,
                                                 requiresAppUpdate = uiState.requiresAppUpdate,
                                                 dataErrorKind = uiState.dataErrorKind,
+                                                initialSegment = requestedNoticesSegment,
                                                 modifier = contentModifier,
                                             )
                                         }

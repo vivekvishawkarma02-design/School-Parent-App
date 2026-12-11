@@ -122,6 +122,7 @@ class LocalizationAndArchitectureTest {
             "ResultsScreen.kt",
             "NoticesAndDiaryScreen.kt",
             "ProfileSettingsScreen.kt",
+            "LinkCheckScreen.kt",
             "NoticeDiaryDetailScreen.kt",
             "LegalAndDeletionScreens.kt",
         )

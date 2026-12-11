@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Adarsh Model School",
+  "childKey": "stu_active_01",
+  "childName": "Aarav Verma",
+  "className": "7",
+  "section": "A",
+  "rollNo": 14,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_parent_01"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "sha256:a1b2c3d4e5f6",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 18,
+    "absent": 1,
+    "leave": 1,
+    "recentDays": [
+      {
+        "date": "2026-12-03",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-04",
+        "status": "L"
+      },
+      {
+        "date": "2026-12-05",
+        "status": "P"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 0,
+    "nextDueDate": "",
+    "lastReceipts": [
+      {
+        "receiptNo": "REC-2026-101",
+        "date": "2026-10-08",
+        "amount": 4200,
+        "mode": "UPI"
+      }
+    ],
+    "pendingMonths": []
+  },
+  "results": [],
+  "notices": [],
+  "diary": []
+}

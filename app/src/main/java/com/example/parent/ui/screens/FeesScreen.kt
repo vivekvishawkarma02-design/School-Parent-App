@@ -177,46 +177,149 @@ fun FeesScreen(
                             onRetry = onRetry,
                             cardTestTag = "fees_error_state",
                             retryTestTag = "fees_retry_button",
-                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                            errorKind = dataErrorKind,
                         )
 
                         is ScreenDataState.Content -> {
                             val data = state.data
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                    val stackVertically = maxWidth < 340.dp
-                                    if (stackVertically) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                if (!data.hasPaidTotal) {
+                                    PendingFeesCard(
+                                        summary = data,
+                                        isHindi = isHindi,
+                                        presentColor = semantics.present,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                        val stackVertically = maxWidth < 340.dp
+                                        if (stackVertically) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                PendingFeesCard(
+                                                    summary = data,
+                                                    isHindi = isHindi,
+                                                    presentColor = semantics.present,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                                PaidFeesCard(
+                                                    summary = data,
+                                                    presentColor = semantics.present,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                            }
+                                        } else {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                PendingFeesCard(
+                                                    summary = data,
+                                                    isHindi = isHindi,
+                                                    presentColor = semantics.present,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                PaidFeesCard(
+                                                    summary = data,
+                                                    presentColor = semantics.present,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (data.pendingMonths.isNotEmpty()) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_pending_months_card"),
+                                        cornerRadius = 24.dp,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.fees_pending_months_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            PendingFeesCard(
-                                                summary = data,
-                                                isHindi = isHindi,
-                                                presentColor = semantics.present,
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                            PaidFeesCard(
-                                                summary = data,
-                                                presentColor = semantics.present,
-                                                modifier = Modifier.fillMaxWidth(),
+                                            data.pendingMonths.forEachIndexed { idx, monthTag ->
+                                                StatusChip(
+                                                    text = monthTag,
+                                                    tone = StatusTone.WARNING,
+                                                    cornerRadius = 10.dp,
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                                    modifier = Modifier.testTag("fees_pending_month_chip_$idx"),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (data.lateFinePaise > 0L ||
+                                    data.nextInstallmentAmountPaise > 0L ||
+                                    data.nextInstallmentDueDate.isNotBlank()
+                                ) {
+                                    LiquidGlassCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("fees_policy_card"),
+                                        cornerRadius = 24.dp,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.fees_policy_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        if (data.lateFinePaise > 0L) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.fees_late_fine_format,
+                                                    ParentDisplayFormatters.formatRupeesFromPaise(data.lateFinePaise),
+                                                ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.tertiary,
                                             )
                                         }
-                                    } else {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            PendingFeesCard(
-                                                summary = data,
-                                                isHindi = isHindi,
-                                                presentColor = semantics.present,
-                                                modifier = Modifier.weight(1f),
+                                        val formattedInstDate = ParentDisplayFormatters.formatDate(
+                                            raw = data.nextInstallmentDueDate,
+                                            isHindi = isHindi,
+                                        ).takeIf { it.isNotBlank() && it != "—" }
+                                        val formattedInstAmt = if (data.nextInstallmentAmountPaise > 0L) {
+                                            ParentDisplayFormatters.formatRupeesFromPaise(data.nextInstallmentAmountPaise)
+                                        } else {
+                                            null
+                                        }
+                                        val instLine = when {
+                                            formattedInstDate != null && formattedInstAmt != null -> stringResource(
+                                                R.string.fees_next_installment_format,
+                                                formattedInstDate,
+                                                formattedInstAmt,
                                             )
-                                            PaidFeesCard(
-                                                summary = data,
-                                                presentColor = semantics.present,
-                                                modifier = Modifier.weight(1f),
+                                            formattedInstDate != null -> stringResource(
+                                                R.string.fees_next_installment_only_date_format,
+                                                formattedInstDate,
+                                            )
+                                            formattedInstAmt != null -> stringResource(
+                                                R.string.fees_next_installment_only_amount_format,
+                                                formattedInstAmt,
+                                            )
+                                            else -> ""
+                                        }
+                                        if (instLine.isNotBlank()) {
+                                            Text(
+                                                text = instLine,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                     }
@@ -269,7 +372,7 @@ fun FeesScreen(
                                                     }
                                                 }
                                                 Text(
-                                                    text = "₹${due.amountInr}",
+                                                    text = ParentDisplayFormatters.formatRupees(due.amountInr.toLong()),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.tertiary,
@@ -382,8 +485,9 @@ fun FeesScreen(
                                                         raw = receipt.dateLabel,
                                                         isHindi = isHindi,
                                                     )
+                                                    val formattedAmt = ParentDisplayFormatters.formatRupees(receipt.amountInr.toLong())
                                                     Text(
-                                                        text = "$formattedReceiptDate • ₹${receipt.amountInr}",
+                                                        text = "$formattedReceiptDate • $formattedAmt",
                                                         style = MaterialTheme.typography.bodySmall,
                                                         fontWeight = FontWeight.Medium,
                                                         color = semantics.present,
@@ -471,7 +575,7 @@ fun FeesScreen(
                     )
                     ReceiptDetailRow(
                         label = stringResource(R.string.fees_amount_label),
-                        value = "₹${receiptToShow.amountInr}",
+                        value = ParentDisplayFormatters.formatRupees(receiptToShow.amountInr.toLong()),
                     )
                     ReceiptDetailRow(
                         label = stringResource(R.string.fees_date_label),

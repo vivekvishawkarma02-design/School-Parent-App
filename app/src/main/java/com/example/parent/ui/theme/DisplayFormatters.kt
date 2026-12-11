@@ -290,18 +290,101 @@ object ParentDisplayFormatters {
     }
 
     /**
-     * Converts integer paise amounts (per Parent Data Contract v1) into readable INR strings
-     * (e.g. `285000` -> `"₹2850"`, `12550` -> `"₹125.50"`, `0` -> `"₹0"`).
+     * Formats non-negative integers using standard Indian numbering grouping (`##,##,###`),
+     * e.g. `5850` -> `"5,850"`, `125000` -> `"1,25,000"`.
      */
-    fun formatRupeesFromPaise(paise: Long): String {
+    fun formatIndianNumber(value: Long): String {
+        val isNegative = value < 0L
+        val absVal = if (value == Long.MIN_VALUE) Long.MAX_VALUE else kotlin.math.abs(value)
+        val digits = absVal.toString()
+        if (digits.length <= 3) {
+            return if (isNegative) "-$digits" else digits
+        }
+        val lastThree = digits.takeLast(3)
+        val prefix = digits.dropLast(3)
+        val sb = StringBuilder()
+        var count = 0
+        for (i in prefix.length - 1 downTo 0) {
+            sb.append(prefix[i])
+            count += 1
+            if (count % 2 == 0 && i > 0) {
+                sb.append(',')
+            }
+        }
+        val groupedPrefix = sb.reverse().toString()
+        val combined = "$groupedPrefix,$lastThree"
+        return if (isNegative) "-$combined" else combined
+    }
+
+    /**
+     * Formats whole-rupee INR amounts (such as `fees.totalDue` and `lastReceipts[].amount` in
+     * childSummaries schema v1) with Indian grouping, e.g. `5850` -> `"₹5,850"`.
+     */
+    fun formatRupees(amountInr: Long): String {
+        return "₹${formatIndianNumber(amountInr.coerceAtLeast(0L))}"
+    }
+
+    /**
+     * Converts integer paise amounts (such as `lateFinePaise` or `nextInstallmentAmountPaise`)
+     * into readable INR strings with Indian grouping
+     * (e.g. `285000` -> `"₹2,850"`, `75000` -> `"₹750"`, `12550` -> `"₹125.50"`, `0` -> `"₹0"`).
+     */
+    fun formatRupeesFromPaise(
+        paise: Long,
+        alwaysShowPaise: Boolean = false,
+    ): String {
         val safePaise = paise.coerceAtLeast(0L)
         val wholeRupees = safePaise / 100L
         val remPaise = safePaise % 100L
-        return if (remPaise == 0L) {
-            "₹$wholeRupees"
+        val grouped = formatIndianNumber(wholeRupees)
+        return if (remPaise == 0L && !alwaysShowPaise) {
+            "₹$grouped"
         } else {
-            String.format(Locale.ENGLISH, "₹%d.%02d", wholeRupees, remPaise)
+            String.format(Locale.ENGLISH, "₹%s.%02d", grouped, remPaise)
         }
+    }
+
+    /**
+     * Formats decimal exam scores cleanly: `442.5 -> "442.5"`, `430.0 -> "430"`.
+     */
+    fun formatScoreNumber(score: Double): String {
+        val safe = score.coerceAtLeast(0.0)
+        val rounded = safe.toLong()
+        if (kotlin.math.abs(safe - rounded.toDouble()) < 1e-6) {
+            return rounded.toString()
+        }
+        val fixed = String.format(Locale.ENGLISH, "%.2f", safe)
+        return fixed.trimEnd('0').trimEnd('.')
+    }
+
+    data class DiarySegment(
+        val prefix: String?,
+        val text: String,
+    )
+
+    /**
+     * Splits combined diary strings like `"HW: Read Ch 4 • CW: Ex 2.1"` into distinct lines
+     * with normalized `HW:` / `CW:` labels.
+     */
+    fun parseDiaryLines(raw: String): List<DiarySegment> {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        return trimmed.split("•")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { segment ->
+                when {
+                    segment.startsWith("HW:", ignoreCase = true) -> DiarySegment(
+                        prefix = "HW:",
+                        text = segment.drop(3).trim(),
+                    )
+                    segment.startsWith("CW:", ignoreCase = true) -> DiarySegment(
+                        prefix = "CW:",
+                        text = segment.drop(3).trim(),
+                    )
+                    else -> DiarySegment(prefix = null, text = segment)
+                }
+            }
     }
 
     private fun formatParts(

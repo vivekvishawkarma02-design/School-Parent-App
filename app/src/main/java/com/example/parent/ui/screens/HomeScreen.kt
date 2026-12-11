@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
@@ -68,6 +69,7 @@ import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.ui.theme.ChildAvatarImage
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
@@ -114,6 +116,7 @@ fun HomeScreen(
     isLinkingChild: Boolean = false,
     linkCodeError: String? = null,
     linkCooldownRemainingMinutes: Int = 0,
+    onOpenDiary: () -> Unit = onOpenNotices,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -235,7 +238,7 @@ fun HomeScreen(
                             onRetry = onRetry,
                             cardTestTag = "home_error_state",
                             retryTestTag = "home_retry_button",
-                            isPermissionDenied = dataErrorKind == DataErrorKind.PERMISSION_DENIED,
+                            errorKind = dataErrorKind,
                         )
 
                         is ScreenDataState.Content -> {
@@ -413,13 +416,49 @@ fun HomeScreen(
                                         )
                                     }
 
+                                    val latestDiary = activeSummary.diaryEntries.firstOrNull()
+                                    val formattedDiaryDate = latestDiary?.let {
+                                        ParentDisplayFormatters.formatDate(
+                                            raw = it.assignedDate,
+                                            isHindi = isHindi,
+                                        )
+                                    }?.takeIf { it.isNotBlank() && it != "—" }
+                                    val diaryTitlePreview = latestDiary?.let { entry ->
+                                        val desc = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
+                                        val subject = (if (isHindi) entry.subjectHi else entry.subjectEn).trim()
+                                        val firstSegment = ParentDisplayFormatters.parseDiaryLines(desc)
+                                            .firstOrNull()
+                                            ?.let { seg ->
+                                                if (seg.prefix != null) "${seg.prefix} ${seg.text}" else seg.text
+                                            }
+                                            .orEmpty()
+                                        listOf(subject, firstSegment.ifBlank { desc })
+                                            .filter { s -> s.isNotBlank() }
+                                            .joinToString(" • ")
+                                            .ifBlank { if (isHindi) entry.titleHi else entry.titleEn }
+                                    }
+                                    StaggeredGlassEntrance(index = 4) {
+                                        SummaryGlassCard(
+                                            title = stringResource(R.string.card_latest_diary),
+                                            headline = diaryTitlePreview?.ifBlank {
+                                                stringResource(R.string.home_no_diary)
+                                            } ?: stringResource(R.string.home_no_diary),
+                                            subtitle = formattedDiaryDate ?: stringResource(R.string.tap_to_view),
+                                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                            iconTone = StatusTone.INFO,
+                                            showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                            testTag = "home_card_diary",
+                                            onClick = onOpenDiary,
+                                        )
+                                    }
+
                                     val event = activeSummary.upcomingEvent
                                     if (event.titleEn.isNotBlank() || event.titleHi.isNotBlank()) {
                                         val formattedEventDate = ParentDisplayFormatters.formatDate(
                                             raw = event.dateLabel,
                                             isHindi = isHindi,
                                         )
-                                        StaggeredGlassEntrance(index = 4) {
+                                        StaggeredGlassEntrance(index = 5) {
                                             SummaryGlassCard(
                                                 title = stringResource(R.string.card_upcoming_event),
                                                 headline = if (isHindi) event.titleHi else event.titleEn,
@@ -439,7 +478,7 @@ fun HomeScreen(
 
                                     val transportInfo = activeSummary.child.transport
                                     if (transportInfo != null) {
-                                        StaggeredGlassEntrance(index = 5) {
+                                        StaggeredGlassEntrance(index = 6) {
                                             TransportSummaryCard(transport = transportInfo)
                                         }
                                     }
@@ -498,6 +537,13 @@ private fun TransportSummaryCard(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        if (transport.busNumber.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.transport_bus_number_format, transport.busNumber),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (transport.stopName.isNotBlank()) {
@@ -577,19 +623,11 @@ private fun SingleChildInfoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(46.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Person,
-                        contentDescription = stringResource(R.string.single_child_label),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
+            ChildAvatarImage(
+                photoUrl = summary.child.photoUrl,
+                contentDescription = stringResource(R.string.single_child_label),
+                size = 46.dp,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = summary.child.displayName(isHindi),

@@ -199,7 +199,7 @@ class ParentRealDataAndLinkFlowTest {
     private class FakeLinkClient(
         private val childClient: FakeChildClient,
     ) : ParentLinkCodeClient {
-        var lookupResult: LinkCodeLookupResult = LinkCodeLookupResult.NotFoundOrDenied
+        var lookupResult: LinkCodeLookupResult = LinkCodeLookupResult.NotFound
         var previewResult: LinkSummaryPreview = LinkSummaryPreview.AccessGatedByRules
         var selfLinkResult: SelfLinkWriteResult = SelfLinkWriteResult.Success
         var unlinkResult: UnlinkWriteResult = UnlinkWriteResult.Success

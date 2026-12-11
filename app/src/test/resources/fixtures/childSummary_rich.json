@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Sarvodaya Academy",
+  "childKey": "stu_rich_03",
+  "childName": "काव्या पटेल",
+  "className": "8",
+  "section": "C",
+  "rollNo": 7,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_parent_01",
+    "uid_parent_02"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "sha256:rich003",
+  "truncated": false,
+  "lastLinkCode": "K7M9P2XQ",
+  "photoUrl": "https://cdn.example.edu/students/kavya_07.jpg",
+  "transport": {
+    "busName": "North Express",
+    "busNumber": "UP32-AB-1234",
+    "stopName": "Civil Lines Chowk"
+  },
+  "nextEvent": {
+    "title": "Half-Yearly PTM",
+    "date": "2026-12-19",
+    "kind": "PTM"
+  },
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 19,
+    "absent": 1,
+    "leave": 1,
+    "recentDays": [
+      {
+        "date": "2026-12-02",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-03",
+        "status": "A"
+      },
+      {
+        "date": "2026-12-04",
+        "status": "L"
+      },
+      {
+        "date": "2026-12-05",
+        "status": "H"
+      },
+      {
+        "date": "2026-12-06",
+        "status": "HD"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 3250,
+    "nextDueDate": "2026-12-22",
+    "lastReceipts": [
+      {
+        "receiptNo": "REC-2026-412",
+        "date": "2026-11-10",
+        "amount": 5400,
+        "mode": "Counter Cash"
+      },
+      {
+        "receiptNo": "REC-2026-288",
+        "date": "2026-08-05",
+        "amount": 5400,
+        "mode": "UPI"
+      }
+    ],
+    "pendingMonths": [
+      "NOV",
+      "DEC"
+    ]
+  },
+  "results": [
+    {
+      "examName": "Half-Yearly Exam 2026",
+      "date": "2026-11-18",
+      "totalObtained": 442.5,
+      "totalMax": 500,
+      "percent": 88.5,
+      "grade": "A+"
+    },
+    {
+      "examName": "Unit Test 2",
+      "date": "2026-10-04",
+      "totalObtained": 91.0,
+      "totalMax": 100,
+      "percent": 91.0,
+      "grade": "A+"
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_201",
+      "title": "शीतकालीन अवकाश सूचना / Winter Break Notice",
+      "shortBody": "विद्यालय 26 दिसंबर से 5 जनवरी तक शीतकालीन अवकाश हेतु बंद रहेगा।",
+      "date": "2026-12-08"
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_301",
+      "date": "2026-12-09",
+      "subject": "Mathematics",
+      "shortText": "HW: Complete Ex 7.2 Q1-Q6 • CW: Fractions and Decimals revision"
+    }
+  ]
+}

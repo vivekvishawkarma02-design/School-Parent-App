@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Adarsh Model School",
+  "childKey": "stu_left_02",
+  "childName": "Meera Joshi",
+  "className": "9",
+  "section": "B",
+  "rollNo": 22,
+  "status": "LEFT",
+  "readOnlyUntilMs": 1798761599999,
+  "guardianUids": [
+    "uid_parent_01"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "sha256:left002",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 10,
+    "absent": 0,
+    "leave": 2,
+    "recentDays": [
+      {
+        "date": "2026-12-01",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-02",
+        "status": "H"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 0,
+    "lastReceipts": [],
+    "pendingMonths": []
+  },
+  "results": [],
+  "notices": [],
+  "diary": []
+}

@@ -31,6 +31,8 @@ object LinkCodeValidator {
         (('0'..'9') + ('A'..'Z')).toSet() - CROCKFORD_EXCLUDED_CHARS
 
     private val ZERO_WIDTH_CHARS = setOf('\u200B', '\u200C', '\u200D', '\uFEFF', '\u2060')
+    private val TILDE_VARIANTS = setOf('~', '～', '〜', '∼', '˜')
+    private val UNICODE_DASH_SEPARATORS = setOf('—', '–', '－', '−', '﹣')
 
     sealed interface ValidationResult {
         data class Valid(
@@ -54,21 +56,48 @@ object LinkCodeValidator {
         return sb.toString()
     }
 
+    private fun canonicalizeSeparator(stripped: String): String {
+        val tildeReplaced = buildString(stripped.length) {
+            for (ch in stripped) {
+                append(if (ch in TILDE_VARIANTS) TOKEN_SEPARATOR else ch)
+            }
+        }
+        if (TOKEN_SEPARATOR in tildeReplaced) return tildeReplaced
+
+        val dashIdx = tildeReplaced.lastIndexOfAny(UNICODE_DASH_SEPARATORS.toCharArray())
+        if (dashIdx > 0 && dashIdx < tildeReplaced.lastIndex) {
+            val suffixClean = buildString {
+                for (ch in tildeReplaced.substring(dashIdx + 1)) {
+                    if (ch == '-' || ch == '_' || ch in UNICODE_DASH_SEPARATORS) continue
+                    append(ch)
+                }
+            }
+            if (suffixClean.length in LEGACY_MIN_LENGTH..LEGACY_MAX_LENGTH) {
+                return buildString(tildeReplaced.length) {
+                    append(tildeReplaced, 0, dashIdx)
+                    append(TOKEN_SEPARATOR)
+                    append(tildeReplaced, dashIdx + 1, tildeReplaced.length)
+                }
+            }
+        }
+        return tildeReplaced
+    }
+
     /**
      * Normalizes pasted or typed input while preserving `<orgId>` case before `~` and
-     * uppercasing/cleaning `<CODE>` after `~`.
+     * uppercasing/cleaning `<CODE>` after `~`. Supports full-width/Unicode tilde and dash separators.
      */
     fun normalizeInput(raw: String): String {
-        val stripped = stripInvisibleAndWhitespace(raw)
-        val tildeIndex = stripped.indexOf(TOKEN_SEPARATOR)
+        val cleaned = canonicalizeSeparator(stripInvisibleAndWhitespace(raw))
+        val tildeIndex = cleaned.indexOf(TOKEN_SEPARATOR)
         if (tildeIndex < 0) {
-            return stripped
+            return cleaned
         }
-        val orgPart = stripped.substring(0, tildeIndex)
-        val rawCodePart = stripped.substring(tildeIndex + 1)
+        val orgPart = cleaned.substring(0, tildeIndex)
+        val rawCodePart = cleaned.substring(tildeIndex + 1)
         val cleanCode = buildString(rawCodePart.length) {
             for (ch in rawCodePart.uppercase(Locale.US)) {
-                if (ch == '-' || ch == '–' || ch == '—' || ch == '_') continue
+                if (ch == '-' || ch == '_' || ch in UNICODE_DASH_SEPARATORS) continue
                 append(ch)
             }
         }
@@ -76,16 +105,17 @@ object LinkCodeValidator {
     }
 
     fun validate(raw: String): ValidationResult {
-        val cleaned = stripInvisibleAndWhitespace(raw)
+        val cleaned = canonicalizeSeparator(stripInvisibleAndWhitespace(raw))
         if (cleaned.isEmpty()) return ValidationResult.InvalidLength
 
         val tildeCount = cleaned.count { it == TOKEN_SEPARATOR }
         if (tildeCount == 0) {
-            val bareUpper = cleaned.replace("-", "")
-                .replace("–", "")
-                .replace("—", "")
-                .replace("_", "")
-                .uppercase(Locale.US)
+            val bareUpper = buildString(cleaned.length) {
+                for (ch in cleaned.uppercase(Locale.US)) {
+                    if (ch == '-' || ch == '_' || ch in UNICODE_DASH_SEPARATORS) continue
+                    append(ch)
+                }
+            }
             return if (
                 bareUpper.length in LEGACY_MIN_LENGTH..LEGACY_MAX_LENGTH &&
                 bareUpper.all { it in 'A'..'Z' || it in '0'..'9' }
@@ -100,17 +130,18 @@ object LinkCodeValidator {
 
         val tildeIdx = cleaned.indexOf(TOKEN_SEPARATOR)
         val orgId = cleaned.substring(0, tildeIdx).trim()
-        val codePart = cleaned.substring(tildeIdx + 1)
-            .replace("-", "")
-            .replace("–", "")
-            .replace("—", "")
-            .replace("_", "")
-            .uppercase(Locale.US)
+        val rawCodePart = cleaned.substring(tildeIdx + 1)
+        val codePart = buildString(rawCodePart.length) {
+            for (ch in rawCodePart.uppercase(Locale.US)) {
+                if (ch == '-' || ch == '_' || ch in UNICODE_DASH_SEPARATORS) continue
+                append(ch)
+            }
+        }
 
         if (orgId.isEmpty() || orgId.contains('/')) {
             return ValidationResult.InvalidCharacters
         }
-        if (codePart.length != CODE_LENGTH) {
+        if (codePart.length !in LEGACY_MIN_LENGTH..LEGACY_MAX_LENGTH) {
             return ValidationResult.InvalidLength
         }
         if (codePart.any { it in CROCKFORD_EXCLUDED_CHARS }) {
@@ -173,7 +204,8 @@ data class LinkCodeRecord(
 
 sealed interface LinkCodeLookupResult {
     data class Found(val record: LinkCodeRecord) : LinkCodeLookupResult
-    data object NotFoundOrDenied : LinkCodeLookupResult
+    data object NotFound : LinkCodeLookupResult
+    data object PermissionDenied : LinkCodeLookupResult
     data object Offline : LinkCodeLookupResult
     data object Error : LinkCodeLookupResult
 }
@@ -276,7 +308,7 @@ class FirebaseParentLinkCodeClient(
         }.fold(
             onSuccess = { doc ->
                 if (!doc.exists()) {
-                    LinkCodeLookupResult.NotFoundOrDenied
+                    LinkCodeLookupResult.NotFound
                 } else {
                     val docOrgId = doc.getString(FIELD_ORG_ID)?.trim().orEmpty().ifBlank { orgId }
                     val schoolId = doc.getString(FIELD_SCHOOL_ID)?.trim().orEmpty()
@@ -290,7 +322,7 @@ class FirebaseParentLinkCodeClient(
                     val revoked = (doc.getBoolean(FIELD_REVOKED)) ?: false
                     val storedCode = doc.getString(FIELD_CODE)?.trim().orEmpty().ifBlank { code }
                     if (docOrgId.isBlank() || childKey.isBlank()) {
-                        LinkCodeLookupResult.NotFoundOrDenied
+                        LinkCodeLookupResult.NotFound
                     } else {
                         LinkCodeLookupResult.Found(
                             LinkCodeRecord(
@@ -312,7 +344,8 @@ class FirebaseParentLinkCodeClient(
             onFailure = { err ->
                 val ffeCode = (err as? FirebaseFirestoreException)?.code
                 when (ffeCode) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkCodeLookupResult.NotFoundOrDenied
+                    FirebaseFirestoreException.Code.NOT_FOUND -> LinkCodeLookupResult.NotFound
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> LinkCodeLookupResult.PermissionDenied
                     FirebaseFirestoreException.Code.UNAVAILABLE,
                     FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
                     -> LinkCodeLookupResult.Offline
@@ -530,6 +563,7 @@ sealed interface PrepareLinkOutcome {
     data object AmbiguousCharacters : PrepareLinkOutcome
     data class RateLimited(val remainingMinutes: Int) : PrepareLinkOutcome
     data object NotFound : PrepareLinkOutcome
+    data object CodePermissionDenied : PrepareLinkOutcome
     data object Expired : PrepareLinkOutcome
     data object Revoked : PrepareLinkOutcome
     data object AlreadyUsed : PrepareLinkOutcome
@@ -544,6 +578,7 @@ sealed interface PrepareLinkOutcome {
 sealed interface LinkChildOutcome {
     data class Success(val linkedSummary: ChildSummary?) : LinkChildOutcome
     data object TooManyGuardians : LinkChildOutcome
+    data object BatchPermissionDenied : LinkChildOutcome
     data object Offline : LinkChildOutcome
     data object PermissionDenied : LinkChildOutcome
     data object GenericError : LinkChildOutcome
@@ -599,9 +634,16 @@ class ParentLinkCoordinator(
                 crashReporter?.recordNonFatal(IllegalStateException("Link token lookup failed"), "link_code_lookup")
                 PrepareLinkOutcome.GenericError
             }
-            LinkCodeLookupResult.NotFoundOrDenied -> {
+            LinkCodeLookupResult.NotFound -> {
                 recordFailureAndCheckCooldown(currentAttempts, nowMs, onRateLimitStateChanged)
                     ?: PrepareLinkOutcome.NotFound
+            }
+            LinkCodeLookupResult.PermissionDenied -> {
+                crashReporter?.recordNonFatal(
+                    IllegalStateException("Link token lookup permission denied"),
+                    "link_code_lookup",
+                )
+                PrepareLinkOutcome.CodePermissionDenied
             }
             is LinkCodeLookupResult.Found -> {
                 val record = lookup.record
@@ -709,7 +751,7 @@ class ParentLinkCoordinator(
             }
             SelfLinkWriteResult.PermissionDenied -> {
                 crashReporter?.recordNonFatal(IllegalStateException("Self-link denied by rule"), "link_self_write")
-                LinkChildOutcome.PermissionDenied
+                LinkChildOutcome.BatchPermissionDenied
             }
             SelfLinkWriteResult.Offline -> LinkChildOutcome.Offline
             SelfLinkWriteResult.Error -> {

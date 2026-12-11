@@ -41,6 +41,7 @@ sealed interface SnapshotEvent {
 
     data class Failure(
         val isPermissionDenied: Boolean,
+        val isMissingIndex: Boolean = false,
         val isUnavailableOrOffline: Boolean = false,
         val message: String? = null,
     ) : SnapshotEvent
@@ -92,9 +93,13 @@ class FirebaseChildSummaryClient(
                 )
             },
             onFailure = { err ->
-                val code = (err as? FirebaseFirestoreException)?.code
+                val ffe = err as? FirebaseFirestoreException
+                val code = ffe?.code
+                val msg = ffe?.message.orEmpty()
                 SnapshotEvent.Failure(
                     isPermissionDenied = code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                    isMissingIndex = code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ||
+                        msg.contains("requires an index", ignoreCase = true),
                     isUnavailableOrOffline = code == FirebaseFirestoreException.Code.UNAVAILABLE ||
                         code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
                     message = err.localizedMessage,
@@ -372,6 +377,23 @@ class FirestoreParentDataSource(
             detachListenerNow()
             latestSummariesById = linkedMapOf()
             stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.PERMISSION_DENIED)
+            return
+        }
+        if (failure.isMissingIndex) {
+            crashReporter?.recordNonFatal(
+                IllegalStateException(failure.message ?: "missing_index"),
+                "child_summaries_query",
+            )
+            if (latestSummariesById.isEmpty()) {
+                stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.MISSING_INDEX)
+            } else {
+                lastListFromCache = true
+                stateFlow.value = ParentChildrenLoadState.Success(
+                    children = latestSummariesById.values.toList(),
+                    requiresAppUpdate = false,
+                    isFromCache = true,
+                )
+            }
             return
         }
         if (failure.isUnavailableOrOffline && latestSummariesById.isNotEmpty()) {

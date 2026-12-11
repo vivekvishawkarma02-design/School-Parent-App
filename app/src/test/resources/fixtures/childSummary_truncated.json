@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Adarsh Model School",
+  "childKey": "stu_trunc_05",
+  "childName": "अनन्या मिश्रा",
+  "className": "5",
+  "section": "A",
+  "rollNo": 11,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_parent_01"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "sha256:trunc005",
+  "truncated": true,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 15,
+    "absent": 0,
+    "leave": 0,
+    "recentDays": []
+  },
+  "fees": {
+    "totalDue": 0,
+    "lastReceipts": [],
+    "pendingMonths": []
+  },
+  "results": [
+    {
+      "examName": "Exam 1",
+      "date": "2026-11-01",
+      "totalObtained": 80.0,
+      "totalMax": 100,
+      "percent": 80.0,
+      "grade": "A"
+    },
+    {
+      "examName": "Exam 2",
+      "date": "2026-10-01",
+      "totalObtained": 75.0,
+      "totalMax": 100,
+      "percent": 75.0,
+      "grade": "B+"
+    },
+    {
+      "examName": "Exam 3",
+      "date": "2026-09-01",
+      "totalObtained": 70.0,
+      "totalMax": 100,
+      "percent": 70.0,
+      "grade": "B"
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_t1",
+      "title": "Annual Day Rehearsal",
+      "shortBody": "Rehearsal timings are 9:00 AM to 11:30 AM.",
+      "date": "2026-12-07"
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_t1",
+      "date": "2026-12-07",
+      "subject": "Hindi",
+      "shortText": "पाठ 6 के प्रश्न उत्तर लिखें।"
+    }
+  ]
+}

@@ -59,6 +59,7 @@ enum class NextEventKind {
 
 data class TransportInfo(
     val busName: String = "",
+    val busNumber: String = "",
     val stopName: String = "",
     val pickupTime: String = "",
 )
@@ -99,6 +100,12 @@ data class AttendanceDay(
     val status: AttendanceStatus,
 )
 
+data class RecentAttendanceDay(
+    val date: String,
+    val rawStatus: String,
+    val status: AttendanceStatus,
+)
+
 data class AttendanceSummary(
     val childId: String,
     val monthKey: String,
@@ -115,10 +122,19 @@ data class AttendanceSummary(
     val noDataCount: Int = 0,
     val totalDays30d: Int = 0,
     val lastMarkedDate: String = "",
+    val recentDays: List<RecentAttendanceDay> = emptyList(),
 ) {
     fun displayMonth(isHindi: Boolean): String = if (isHindi) monthLabelHi else monthLabelEn
     val has30DaySummary: Boolean
-        get() = totalDays30d > 0 || presentCount > 0 || absentCount > 0 || leaveCount > 0 || lastMarkedDate.isNotBlank()
+        get() = totalDays30d > 0 ||
+            presentCount > 0 ||
+            absentCount > 0 ||
+            leaveCount > 0 ||
+            recentDays.isNotEmpty() ||
+            lastMarkedDate.isNotBlank()
+
+    val hasAnyData: Boolean
+        get() = days.isNotEmpty() || has30DaySummary
 }
 
 data class FeeDueItem(
@@ -149,6 +165,11 @@ data class FeesSummary(
     val totalDuePaise: Long = pendingAmountInr.toLong() * 100L,
     val totalPaidPaise: Long = paidTotalInr.toLong() * 100L,
     val lastReceiptNo: String = "",
+    val pendingMonths: List<String> = emptyList(),
+    val lateFinePaise: Long = 0L,
+    val nextInstallmentDueDate: String = "",
+    val nextInstallmentAmountPaise: Long = 0L,
+    val hasPaidTotal: Boolean = (paidTotalInr > 0 || totalPaidPaise > 0L),
 ) {
     val effectiveDuePaise: Long
         get() = if (totalDuePaise > 0L) totalDuePaise else pendingAmountInr.toLong() * 100L
@@ -158,9 +179,13 @@ data class FeesSummary(
 
     val hasAnyFeeData: Boolean
         get() = effectiveDuePaise > 0L ||
-            effectivePaidPaise > 0L ||
+            (hasPaidTotal && effectivePaidPaise > 0L) ||
             receipts.isNotEmpty() ||
             dueItems.isNotEmpty() ||
+            pendingMonths.isNotEmpty() ||
+            lateFinePaise > 0L ||
+            nextInstallmentAmountPaise > 0L ||
+            nextInstallmentDueDate.isNotBlank() ||
             lastReceiptNo.isNotBlank()
 }
 
@@ -182,7 +207,7 @@ data class ExamResult(
     val remarksHi: String,
     val remarksEn: String,
     val subjects: List<SubjectMark>,
-    val totalObtained: Int = 0,
+    val totalObtained: Double = 0.0,
     val totalMax: Int = 0,
     val passed: Boolean? = null,
 )
