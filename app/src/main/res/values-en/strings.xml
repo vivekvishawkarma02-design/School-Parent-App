@@ -455,4 +455,44 @@
     <string name="delete_success_body">Your parent app account, guardian links, and local data have been deleted.</string>
     <string name="delete_success_demo_body">Demo session and local preferences have been cleared. No server account was stored.</string>
     <string name="delete_done_sign_out_button">Return to Sign-In</string>
+
+    <!-- Curriculum & Library (M9) -->
+    <string name="home_card_curriculum_title">Syllabus Progress</string>
+    <string name="home_card_curriculum_headline_format">%1$d%% completed</string>
+    <string name="home_card_curriculum_subtitle_format">%1$d subjects</string>
+    <string name="home_card_curriculum_no_plan">Plan not shared yet</string>
+    <string name="home_card_library_title">School Library</string>
+    <string name="home_card_library_books_one">1 book with child</string>
+    <string name="home_card_library_books_many">%1$d books with child</string>
+    <string name="home_card_library_overdue_chip">%1$d overdue</string>
+    <string name="home_card_library_fine_subtitle">Pending fine: %1$s</string>
+    <string name="home_card_library_fine_only">Pending library fine</string>
+    <string name="curriculum_screen_title">Syllabus Progress</string>
+    <string name="curriculum_disclaimer_title">Class-level syllabus progress</string>
+    <string name="curriculum_disclaimer_body">Shows overall chapters completed for your child\'s class as updated by teachers, not individual grades.</string>
+    <string name="curriculum_chapters_format">%1$d / %2$d chapters</string>
+    <string name="curriculum_percent_format">%1$d%%</string>
+    <string name="curriculum_no_plan_chip">No plan</string>
+    <string name="curriculum_no_plan_subtitle">Chapter plan has not been added for this subject yet.</string>
+    <string name="curriculum_next_chapter_format">Next: %1$s</string>
+    <string name="curriculum_planned_end_format">Planned by: %1$s</string>
+    <string name="curriculum_empty_title">Not available yet</string>
+    <string name="curriculum_empty_subtitle">School has not shared syllabus progress for this class yet.</string>
+    <string name="cd_curriculum_progress_format">%1$s syllabus progress %2$d percent</string>
+    <string name="library_screen_title">School Library</string>
+    <string name="library_open_count_chip">Issued: %1$d</string>
+    <string name="library_overdue_count_chip">Overdue: %1$d</string>
+    <string name="library_due_date_format">Due date: %1$s</string>
+    <string name="library_due_date_missing">Due date not listed</string>
+    <string name="library_badge_overdue_one">Overdue by 1 day</string>
+    <string name="library_badge_overdue_many">Overdue by %1$d days</string>
+    <string name="library_badge_overdue_generic">Overdue</string>
+    <string name="library_badge_due_today">Due today</string>
+    <string name="library_badge_due_tomorrow">Due tomorrow</string>
+    <string name="library_badge_due_in_days">Due in %1$d days</string>
+    <string name="library_fine_title_format">Pending fine: %1$s</string>
+    <string name="library_fine_counter_note">Pay at school counter. This read-only app does not process payments.</string>
+    <string name="library_loans_unavailable_note">Book loan titles are not listed right now. Please check with the school library.</string>
+    <string name="library_empty_title">No books currently issued to your child</string>
+    <string name="library_empty_subtitle">Books issued from the school library and their due dates will appear here.</string>
 </resources>

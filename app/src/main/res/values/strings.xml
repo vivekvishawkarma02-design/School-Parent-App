@@ -455,4 +455,44 @@
     <string name="delete_success_body">आपका अभिभावक ऐप खाता, जुड़े लिंक और स्थानीय डेटा सफलतापूर्वक हटा दिए गए हैं।</string>
     <string name="delete_success_demo_body">डेमो सत्र और स्थानीय प्राथमिकताएँ साफ़ कर दी गईं। कोई सर्वर खाता मौजूद नहीं था।</string>
     <string name="delete_done_sign_out_button">साइन-इन स्क्रीन पर जाएँ</string>
+
+    <!-- Curriculum & Library (M9) -->
+    <string name="home_card_curriculum_title">पाठ्यक्रम प्रगति</string>
+    <string name="home_card_curriculum_headline_format">%1$d%% पूर्ण</string>
+    <string name="home_card_curriculum_subtitle_format">%1$d विषय</string>
+    <string name="home_card_curriculum_no_plan">अभी योजना साझा नहीं</string>
+    <string name="home_card_library_title">विद्यालय पुस्तकालय</string>
+    <string name="home_card_library_books_one">बच्चे के पास 1 पुस्तक</string>
+    <string name="home_card_library_books_many">बच्चे के पास %1$d पुस्तकें</string>
+    <string name="home_card_library_overdue_chip">%1$d देय से अधिक</string>
+    <string name="home_card_library_fine_subtitle">लंबित शुल्क: %1$s</string>
+    <string name="home_card_library_fine_only">पुस्तकालय शुल्क शेष</string>
+    <string name="curriculum_screen_title">पाठ्यक्रम प्रगति</string>
+    <string name="curriculum_disclaimer_title">कक्षा-स्तरीय पाठ्यक्रम प्रगति</string>
+    <string name="curriculum_disclaimer_body">यह आपके बच्चे की पूरी कक्षा के लिए अब तक पढ़ाए गए अध्यायों की प्रगति दर्शाता है (व्यक्तिगत अंक नहीं)।</string>
+    <string name="curriculum_chapters_format">%1$d / %2$d अध्याय</string>
+    <string name="curriculum_percent_format">%1$d%%</string>
+    <string name="curriculum_no_plan_chip">योजना नहीं</string>
+    <string name="curriculum_no_plan_subtitle">इस विषय की अध्याय योजना अभी जोड़ी नहीं गई है।</string>
+    <string name="curriculum_next_chapter_format">अगला अध्याय: %1$s</string>
+    <string name="curriculum_planned_end_format">अनुमानित समाप्ति: %1$s</string>
+    <string name="curriculum_empty_title">अभी उपलब्ध नहीं है</string>
+    <string name="curriculum_empty_subtitle">विद्यालय ने अभी इस कक्षा की पाठ्यक्रम प्रगति साझा नहीं की है।</string>
+    <string name="cd_curriculum_progress_format">%1$s पाठ्यक्रम प्रगति %2$d प्रतिशत</string>
+    <string name="library_screen_title">विद्यालय पुस्तकालय</string>
+    <string name="library_open_count_chip">जारी पुस्तकें: %1$d</string>
+    <string name="library_overdue_count_chip">समय सीमा समाप्त: %1$d</string>
+    <string name="library_due_date_format">वापसी तिथि: %1$s</string>
+    <string name="library_due_date_missing">वापसी तिथि दर्ज नहीं है</string>
+    <string name="library_badge_overdue_one">1 दिन की देरी</string>
+    <string name="library_badge_overdue_many">%1$d दिन की देरी</string>
+    <string name="library_badge_overdue_generic">समय सीमा समाप्त</string>
+    <string name="library_badge_due_today">आज वापसी देय</string>
+    <string name="library_badge_due_tomorrow">कल वापसी देय</string>
+    <string name="library_badge_due_in_days">%1$d दिन में देय</string>
+    <string name="library_fine_title_format">लंबित पुस्तकालय शुल्क: %1$s</string>
+    <string name="library_fine_counter_note">कृपया विद्यालय काउंटर पर जमा करें। यह केवल पढ़ने के लिए ऐप है; इसमें कोई भुगतान विकल्प नहीं है।</string>
+    <string name="library_loans_unavailable_note">जारी पुस्तकों का विवरण अभी उपलब्ध नहीं है। कृपया विद्यालय पुस्तकालय से संपर्क करें।</string>
+    <string name="library_empty_title">बच्चे के नाम कोई पुस्तक जारी नहीं है</string>
+    <string name="library_empty_subtitle">विद्यालय पुस्तकालय से पुस्तक जारी होने पर यहाँ शीर्षक और वापसी तिथि दिखेगी।</string>
 </resources>

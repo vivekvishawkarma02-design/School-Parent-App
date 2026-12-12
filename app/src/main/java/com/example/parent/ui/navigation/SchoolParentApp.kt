@@ -79,12 +79,14 @@ import com.example.parent.ui.feedback.AppFeedbackHost
 import com.example.parent.ui.screens.AddChildDialog
 import com.example.parent.ui.screens.AppLockScreen
 import com.example.parent.ui.screens.AttendanceScreen
+import com.example.parent.ui.screens.CurriculumScreen
 import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.FeesScreen
 import com.example.parent.ui.screens.HomeScreen
 import com.example.parent.ui.screens.HomeworkScreen
 import com.example.parent.ui.screens.InfoPlaceholderScreen
 import com.example.parent.ui.screens.InfoPlaceholderType
+import com.example.parent.ui.screens.LibraryScreen
 import com.example.parent.ui.screens.LinkCheckScreen
 import com.example.parent.ui.screens.LinkChildConfirmationDialog
 import com.example.parent.ui.screens.NoticeDiaryDetailScreen
@@ -115,6 +117,8 @@ import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 private sealed interface SubScreen {
     data object None : SubScreen
     data object Homework : SubScreen
+    data object Curriculum : SubScreen
+    data object Library : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
     data object LinkCheck : SubScreen
@@ -175,6 +179,8 @@ fun SchoolParentApp(
             uiState.currentScreen != AppScreen.MAIN -> uiState.currentScreen.name
             uiState.appLock.isLocked -> "APP_LOCK"
             subScreen is SubScreen.Homework -> "HOMEWORK"
+            subScreen is SubScreen.Curriculum -> "CURRICULUM"
+            subScreen is SubScreen.Library -> "LIBRARY"
             subScreen is SubScreen.Profile -> "PROFILE"
             subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
             subScreen is SubScreen.OpenSourceLicenses -> "LICENSES"
@@ -291,6 +297,18 @@ fun SchoolParentApp(
                                 subScreen = SubScreen.Homework
                             },
                             onCloseHomework = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.None
+                            },
+                            onOpenCurriculum = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.Curriculum
+                            },
+                            onOpenLibrary = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.Library
+                            },
+                            onCloseSubScreen = {
                                 detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
                             },
@@ -477,6 +495,9 @@ private fun MainPortalShell(
     onSelectTab: (MainTab) -> Unit,
     onOpenHomework: () -> Unit,
     onCloseHomework: () -> Unit,
+    onOpenCurriculum: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onCloseSubScreen: () -> Unit,
     onMarkAllNoticesRead: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenLinkCheck: () -> Unit,
@@ -659,6 +680,75 @@ private fun MainPortalShell(
                                         modifier = contentModifier,
                                     )
 
+                                    SubScreen.Curriculum -> {
+                                        val selectedChild = uiState.selectedChild
+                                        val curriculumList = selectedChild?.curriculum.orEmpty()
+                                        val curriculumState = when (uiState.childrenState) {
+                                            ScreenDataState.Loading -> ScreenDataState.Loading
+                                            ScreenDataState.Error -> ScreenDataState.Error
+                                            ScreenDataState.Empty -> ScreenDataState.Empty
+                                            is ScreenDataState.Content -> {
+                                                if (curriculumList.isEmpty()) {
+                                                    ScreenDataState.Empty
+                                                } else {
+                                                    ScreenDataState.Content(curriculumList)
+                                                }
+                                            }
+                                        }
+                                        CurriculumScreen(
+                                            curriculum = curriculumList,
+                                            isHindi = isHindi,
+                                            onBack = onCloseSubScreen,
+                                            curriculumState = curriculumState,
+                                            childStatus = selectedChild?.child?.status
+                                                ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
+                                            readOnlyUntilMs = selectedChild?.child?.readOnlyUntilMs,
+                                            leftDateLabel = selectedChild?.child?.leftDateLabel.orEmpty(),
+                                            isRefreshing = uiState.isRefreshing,
+                                            onRefresh = onRefresh,
+                                            onRetry = onRetry,
+                                            isDemoSession = uiState.isDemoSession,
+                                            requiresAppUpdate = uiState.requiresAppUpdate,
+                                            dataErrorKind = uiState.dataErrorKind,
+                                            modifier = contentModifier,
+                                        )
+                                    }
+
+                                    SubScreen.Library -> {
+                                        val selectedChild = uiState.selectedChild
+                                        val libraryData = selectedChild?.library
+                                        val libraryState = when (uiState.childrenState) {
+                                            ScreenDataState.Loading -> ScreenDataState.Loading
+                                            ScreenDataState.Error -> ScreenDataState.Error
+                                            ScreenDataState.Empty -> ScreenDataState.Empty
+                                            is ScreenDataState.Content -> {
+                                                if (libraryData == null || !libraryData.hasDisplayableSummary) {
+                                                    ScreenDataState.Empty
+                                                } else {
+                                                    ScreenDataState.Content(libraryData)
+                                                }
+                                            }
+                                        }
+                                        LibraryScreen(
+                                            library = libraryData,
+                                            isHindi = isHindi,
+                                            onBack = onCloseSubScreen,
+                                            libraryState = libraryState,
+                                            childStatus = selectedChild?.child?.status
+                                                ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
+                                            readOnlyUntilMs = selectedChild?.child?.readOnlyUntilMs,
+                                            leftDateLabel = selectedChild?.child?.leftDateLabel.orEmpty(),
+                                            isRefreshing = uiState.isRefreshing,
+                                            onRefresh = onRefresh,
+                                            onRetry = onRetry,
+                                            isDemoSession = uiState.isDemoSession,
+                                            requiresAppUpdate = uiState.requiresAppUpdate,
+                                            dataErrorKind = uiState.dataErrorKind,
+                                            nowMsProvider = nowMsProvider,
+                                            modifier = contentModifier,
+                                        )
+                                    }
+
                                     is SubScreen.Detail -> NoticeDiaryDetailScreen(
                                         payload = subScreen.payload,
                                         isHindi = isHindi,
@@ -759,6 +849,8 @@ private fun MainPortalShell(
                                                 onOpenNotices = { onSelectTab(MainTab.NOTICES) },
                                                 onOpenResults = { onSelectTab(MainTab.RESULTS) },
                                                 onOpenDiary = onOpenHomework,
+                                                onOpenCurriculum = onOpenCurriculum,
+                                                onOpenLibrary = onOpenLibrary,
                                                 unreadNoticesCount = unreadNoticeCount,
                                                 childrenState = uiState.childrenState,
                                                 isRefreshing = uiState.isRefreshing,

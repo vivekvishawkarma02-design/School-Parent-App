@@ -6,6 +6,7 @@ import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildProfile
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.CurriculumSubjectProgress
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.DiaryKind
 import com.example.parent.model.ExamResult
@@ -13,6 +14,8 @@ import com.example.parent.model.FeeDueItem
 import com.example.parent.model.FeeInstallment
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
+import com.example.parent.model.LibraryLoanItem
+import com.example.parent.model.LibrarySummary
 import com.example.parent.model.NextEventKind
 import com.example.parent.model.NoticeItem
 import com.example.parent.model.RecentAttendanceDay
@@ -45,6 +48,8 @@ object ChildSummaryMapper {
     const val MAX_RESULTS = 5
     const val MAX_NOTICES = 10
     const val MAX_DIARY = 10
+    const val MAX_CURRICULUM = 12
+    const val MAX_LIBRARY_LOANS = 5
 
     sealed interface MapResult {
         data class Success(val summary: ChildSummary) : MapResult
@@ -134,6 +139,8 @@ object ChildSummaryMapper {
         val diaryRaw = data["diary"] ?: blocksMap["diary"]
         val nextEventRaw = data["nextEvent"] ?: blocksMap["nextEvent"]
         val transportRaw = data["transport"] ?: blocksMap["transport"] ?: childMap["transport"]
+        val curriculumRaw = data["curriculum"] ?: blocksMap["curriculum"]
+        val libraryRaw = data["library"] ?: blocksMap["library"]
 
         val transport = mapTransport(asMap(transportRaw))
         val effectiveLeftBannerDateMs = readOnlyUntilMs?.takeIf { it > 0L } ?: leftDateMs?.takeIf { it > 0L }
@@ -180,6 +187,8 @@ object ChildSummaryMapper {
         val noticesList = mapNotices(asMapList(noticesRaw, MAX_NOTICES))
         val diaryList = mapDiary(asMapList(diaryRaw, MAX_DIARY))
         val upcomingEvent = mapNextEvent(asMap(nextEventRaw))
+        val (curriculumList, curriculumWarnings) = mapCurriculum(curriculumRaw)
+        val (librarySummary, libraryWarnings) = mapLibrary(libraryRaw)
 
         return MapResult.Success(
             ChildSummary(
@@ -191,6 +200,9 @@ object ChildSummaryMapper {
                 upcomingEvent = upcomingEvent,
                 monthlyAttendance = monthlyAttendance,
                 diaryEntries = diaryList,
+                curriculum = curriculumList,
+                library = librarySummary,
+                m9ParseWarningsCount = curriculumWarnings + libraryWarnings,
             ),
         )
     }
@@ -673,6 +685,198 @@ object ChildSummaryMapper {
             subtitleEn = categoryStr,
             kind = kind,
         )
+    }
+
+    internal fun countM9Warnings(data: Map<String, Any?>): Int {
+        val blocksMap = asMap(data["blocks"])
+        val curriculumRaw = data["curriculum"] ?: blocksMap["curriculum"]
+        val libraryRaw = data["library"] ?: blocksMap["library"]
+        return mapCurriculum(curriculumRaw).second + mapLibrary(libraryRaw).second
+    }
+
+    private fun mapCurriculum(raw: Any?): Pair<List<CurriculumSubjectProgress>, Int> {
+        if (raw == null) return emptyList<CurriculumSubjectProgress>() to 0
+        if (raw !is List<*>) return emptyList<CurriculumSubjectProgress>() to 1
+        var warnings = 0
+        if (raw.size > MAX_CURRICULUM) {
+            warnings += 1
+        }
+        val items = ArrayList<CurriculumSubjectProgress>(minOf(raw.size, MAX_CURRICULUM))
+        for (rawEntry in raw) {
+            if (items.size >= MAX_CURRICULUM) break
+            if (rawEntry !is Map<*, *>) {
+                warnings += 1
+                continue
+            }
+            val item = asMap(rawEntry)
+            val subject = asString(item["subject"]).trim()
+            if (subject.isBlank()) {
+                warnings += 1
+                continue
+            }
+            val rawTotal = asLongOrNull(item["totalChapters"])
+            if (item["totalChapters"] != null && (rawTotal == null || rawTotal < 0L)) {
+                warnings += 1
+            }
+            val totalChapters = (rawTotal ?: 0L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+            val rawCompleted = asLongOrNull(item["completedChapters"])
+            if (item["completedChapters"] != null &&
+                (rawCompleted == null || rawCompleted < 0L || rawCompleted > totalChapters)
+            ) {
+                warnings += 1
+            }
+            val completedChapters = (rawCompleted ?: 0L)
+                .coerceIn(0L, totalChapters.toLong())
+                .toInt()
+
+            val rawPercent = asLongOrNull(item["percentDone"])
+            val percentDone = if (totalChapters == 0) {
+                if (rawPercent != null && rawPercent > 0L) {
+                    warnings += 1
+                }
+                0
+            } else if (rawPercent != null) {
+                if (rawPercent !in 0L..100L) {
+                    warnings += 1
+                }
+                rawPercent.coerceIn(0L, 100L).toInt()
+            } else {
+                if (item["percentDone"] != null) warnings += 1
+                ((completedChapters.toLong() * 100L) / totalChapters.toLong())
+                    .coerceIn(0L, 100L)
+                    .toInt()
+            }
+
+            val nextChapterTitle = if (item["nextChapterTitle"] == null) {
+                ""
+            } else {
+                val str = (item["nextChapterTitle"] as? String)?.trim()
+                if (str == null) {
+                    warnings += 1
+                    ""
+                } else {
+                    str
+                }
+            }
+
+            val (nextPlannedEnd, dateWarn) = sanitizeIsoDateField(item["nextPlannedEnd"])
+            if (dateWarn) warnings += 1
+
+            items += CurriculumSubjectProgress(
+                subject = subject,
+                completedChapters = completedChapters,
+                totalChapters = totalChapters,
+                percentDone = percentDone,
+                nextChapterTitle = nextChapterTitle,
+                nextPlannedEnd = nextPlannedEnd,
+            )
+        }
+        return items to warnings
+    }
+
+    private fun mapLibrary(raw: Any?): Pair<LibrarySummary?, Int> {
+        if (raw == null) return null to 0
+        if (raw !is Map<*, *>) return null to 1
+        val libraryMap = asMap(raw)
+        var warnings = 0
+
+        val openLoansRaw = libraryMap["openLoans"]
+        val loans = ArrayList<LibraryLoanItem>(MAX_LIBRARY_LOANS)
+        if (openLoansRaw != null) {
+            if (openLoansRaw !is List<*>) {
+                warnings += 1
+            } else {
+                if (openLoansRaw.size > MAX_LIBRARY_LOANS) {
+                    warnings += 1
+                }
+                for (rawLoan in openLoansRaw) {
+                    if (loans.size >= MAX_LIBRARY_LOANS) break
+                    if (rawLoan !is Map<*, *>) {
+                        warnings += 1
+                        continue
+                    }
+                    val loanMap = asMap(rawLoan)
+                    val title = asString(loanMap["title"]).trim()
+                    if (title.isBlank()) {
+                        warnings += 1
+                        continue
+                    }
+                    val (dueDate, dueWarn) = sanitizeIsoDateField(loanMap["dueDate"])
+                    if (dueWarn) warnings += 1
+                    val rawOverdue = loanMap["overdue"]
+                    if (rawOverdue != null && rawOverdue !is Boolean) {
+                        warnings += 1
+                    }
+                    val overdue = (rawOverdue as? Boolean) ?: false
+                    loans += LibraryLoanItem(
+                        title = title,
+                        dueDate = dueDate,
+                        overdue = overdue,
+                    )
+                }
+            }
+        }
+
+        val rawOpenCount = asLongOrNull(libraryMap["openCount"])
+        if (libraryMap["openCount"] != null && (rawOpenCount == null || rawOpenCount < 0L)) {
+            warnings += 1
+        }
+        val openCount = maxOf(
+            (rawOpenCount ?: loans.size.toLong()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+            loans.size,
+        )
+
+        val rawOverdueCount = asLongOrNull(libraryMap["overdueCount"])
+        if (libraryMap["overdueCount"] != null && (rawOverdueCount == null || rawOverdueCount < 0L)) {
+            warnings += 1
+        }
+        val overdueCount = (rawOverdueCount ?: loans.count { it.overdue }.toLong())
+            .coerceIn(0L, Int.MAX_VALUE.toLong())
+            .toInt()
+
+        val rawFine = libraryMap["pendingFinePaise"]
+        val parsedFine = asLongOrNull(rawFine)
+        if (rawFine != null && (parsedFine == null || parsedFine < 0L)) {
+            warnings += 1
+        }
+        val pendingFinePaise = (parsedFine ?: 0L).coerceAtLeast(0L)
+
+        return LibrarySummary(
+            openLoans = loans,
+            openCount = openCount,
+            overdueCount = overdueCount,
+            pendingFinePaise = pendingFinePaise,
+        ) to warnings
+    }
+
+    private fun sanitizeIsoDateField(raw: Any?): Pair<String, Boolean> {
+        if (raw == null) return "" to false
+        val str = raw as? String ?: return "" to true
+        val trimmed = str.trim()
+        if (trimmed.isEmpty()) return "" to false
+        val isoOnly = Regex("""^(\d{4})-(\d{1,2})-(\d{1,2})$""").matchEntire(trimmed)
+        if (isoOnly != null) {
+            val y = isoOnly.groupValues[1].toIntOrNull()
+            val m = isoOnly.groupValues[2].toIntOrNull()
+            val d = isoOnly.groupValues[3].toIntOrNull()
+            if (y != null && m != null && d != null &&
+                ParentDisplayFormatters.isValidCalendarDate(y, m, d)
+            ) {
+                return String.format(Locale.US, "%04d-%02d-%02d", y, m, d) to false
+            }
+            return "" to true
+        }
+        val parsedMs = parseDateLabelToMs(trimmed) ?: return "" to true
+        val cal = Calendar.getInstance(IST_TIME_ZONE).apply { timeInMillis = parsedMs }
+        val normalized = String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+        )
+        return normalized to false
     }
 
     private fun asString(value: Any?, default: String = ""): String {

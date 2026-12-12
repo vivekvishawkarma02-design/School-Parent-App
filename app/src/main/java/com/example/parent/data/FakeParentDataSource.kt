@@ -5,6 +5,7 @@ import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildProfile
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.CurriculumSubjectProgress
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.DiaryKind
@@ -12,6 +13,8 @@ import com.example.parent.model.ExamResult
 import com.example.parent.model.FeeInstallment
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
+import com.example.parent.model.LibraryLoanItem
+import com.example.parent.model.LibrarySummary
 import com.example.parent.model.NoticeItem
 import com.example.parent.model.RecentAttendanceDay
 import com.example.parent.model.SubjectMark
@@ -129,6 +132,8 @@ class FakeParentDataSource : ParentDataSource {
                 },
                 monthlyAttendance = mapOf("2026-10" to oct, "2026-11" to nov, "2026-12" to dec),
                 diaryEntries = buildDiarySync(child.id),
+                curriculum = buildCurriculumSync(child.id),
+                library = buildLibrarySync(child.id),
             )
         }
     }
@@ -637,6 +642,75 @@ class FakeParentDataSource : ParentDataSource {
                     kind = DiaryKind.HOMEWORK,
                 ),
             )
+        }
+    }
+
+    private fun buildCurriculumSync(childId: String): List<CurriculumSubjectProgress> {
+        return if (childId == "child_1") {
+            listOf(
+                CurriculumSubjectProgress(
+                    subject = "Mathematics",
+                    completedChapters = 8,
+                    totalChapters = 10,
+                    percentDone = 80,
+                    nextChapterTitle = "Ratio and Proportion",
+                    nextPlannedEnd = "2026-12-22",
+                ),
+                CurriculumSubjectProgress(
+                    subject = "Science",
+                    completedChapters = 7,
+                    totalChapters = 10,
+                    percentDone = 70,
+                    nextChapterTitle = "Light, Shadows and Reflections",
+                    nextPlannedEnd = "2026-12-26",
+                ),
+                CurriculumSubjectProgress(
+                    subject = "English",
+                    completedChapters = 9,
+                    totalChapters = 10,
+                    percentDone = 90,
+                    nextChapterTitle = "Desert Animals",
+                    nextPlannedEnd = "2026-12-20",
+                ),
+                CurriculumSubjectProgress(
+                    subject = "Hindi",
+                    completedChapters = 10,
+                    totalChapters = 10,
+                    percentDone = 100,
+                ),
+                CurriculumSubjectProgress(
+                    subject = "Sanskrit",
+                    completedChapters = 0,
+                    totalChapters = 0,
+                    percentDone = 0,
+                ),
+            )
+        } else {
+            emptyList()
+        }
+    }
+
+    private fun buildLibrarySync(childId: String): LibrarySummary? {
+        return if (childId == "child_1") {
+            LibrarySummary(
+                openLoans = listOf(
+                    LibraryLoanItem(
+                        title = "Wings of Fire (Young Readers Edition)",
+                        dueDate = "2026-12-08",
+                        overdue = true,
+                    ),
+                    LibraryLoanItem(
+                        title = "Junior Science Encyclopedia",
+                        dueDate = "2026-12-15",
+                        overdue = false,
+                    ),
+                ),
+                openCount = 2,
+                overdueCount = 1,
+                pendingFinePaise = 2500L,
+            )
+        } else {
+            null
         }
     }
 

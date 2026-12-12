@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Adarsh Model School",
+  "childKey": "stu_v1_m9_07",
+  "childName": "Ananya Joshi",
+  "className": "7",
+  "section": "B",
+  "rollNo": 19,
+  "admissionNo": "ADM-2023-219",
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_parent_01"
+  ],
+  "updatedAtMs": 1797244800000,
+  "publishedAtMs": 1797244900000,
+  "summaryHash": "sha256:v1m9007",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 21,
+    "absent": 1,
+    "leave": 1,
+    "holiday": 8,
+    "percent": 91
+  },
+  "fees": {
+    "totalDue": 1800,
+    "nextDueDate": "2026-12-20",
+    "lateFinePaise": 5000,
+    "lastReceipts": [
+      {
+        "receiptNo": "REC-110",
+        "date": "2026-11-12",
+        "amount": 2200,
+        "mode": "UPI",
+        "forMonths": "Nov"
+      }
+    ]
+  },
+  "results": [
+    {
+      "examName": "Half Yearly Exam",
+      "date": "2026-10-15",
+      "totalObtained": 425.0,
+      "totalMax": 500,
+      "percent": 85.0,
+      "grade": "A",
+      "passed": true
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_m9_1",
+      "title": "Library Stock Verification Week",
+      "shortBody": "Students should return overdue books before Dec 20.",
+      "date": "2026-12-10",
+      "publishedAtMs": 1796860800000,
+      "pinned": true
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_m9_1",
+      "date": "2026-12-11",
+      "dueDate": "2026-12-13",
+      "subject": "Science",
+      "kind": "HOMEWORK",
+      "shortText": "HW: Revise Chapter 9 reflection diagrams."
+    }
+  ],
+  "curriculum": [
+    {
+      "subject": "Mathematics",
+      "completedChapters": 9,
+      "totalChapters": 12,
+      "percentDone": 75,
+      "nextChapterTitle": "Symmetry and Transformations",
+      "nextPlannedEnd": "2026-12-24"
+    },
+    {
+      "subject": "Science",
+      "completedChapters": 8,
+      "totalChapters": 10,
+      "percentDone": 80,
+      "nextChapterTitle": "Electric Current and Circuits",
+      "nextPlannedEnd": "2026-12-28"
+    },
+    {
+      "subject": "English",
+      "completedChapters": 10,
+      "totalChapters": 10,
+      "percentDone": 100
+    },
+    {
+      "subject": "Hindi",
+      "completedChapters": 6,
+      "totalChapters": 12,
+      "percentDone": 50,
+      "nextChapterTitle": "वीर कुँवर सिंह",
+      "nextPlannedEnd": "2027-01-10"
+    },
+    {
+      "subject": "Sanskrit",
+      "completedChapters": 0,
+      "totalChapters": 0,
+      "percentDone": 0
+    }
+  ],
+  "library": {
+    "openLoans": [
+      {
+        "title": "The Blue Umbrella",
+        "dueDate": "2026-12-08",
+        "overdue": true
+      },
+      {
+        "title": "Mathematics Olympiad Workbook",
+        "dueDate": "2026-12-15",
+        "overdue": false
+      }
+    ],
+    "openCount": 2,
+    "overdueCount": 1,
+    "pendingFinePaise": 2550
+  }
+}

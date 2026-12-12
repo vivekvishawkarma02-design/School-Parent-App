@@ -118,6 +118,8 @@ fun HomeScreen(
     linkCodeError: String? = null,
     linkCooldownRemainingMinutes: Int = 0,
     onOpenDiary: () -> Unit = onOpenNotices,
+    onOpenCurriculum: () -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
     unreadNoticesCount: Int = 0,
     nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
@@ -486,9 +488,30 @@ fun HomeScreen(
                                         }
                                     }
 
+                                    if (activeSummary.curriculum.isNotEmpty()) {
+                                        StaggeredGlassEntrance(index = 6) {
+                                            CurriculumHomeSummaryCard(
+                                                curriculum = activeSummary.curriculum,
+                                                showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                                onClick = onOpenCurriculum,
+                                            )
+                                        }
+                                    }
+
+                                    val libraryInfo = activeSummary.library
+                                    if (libraryInfo != null && libraryInfo.hasDisplayableSummary) {
+                                        StaggeredGlassEntrance(index = 7) {
+                                            LibraryHomeSummaryCard(
+                                                library = libraryInfo,
+                                                showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                                onClick = onOpenLibrary,
+                                            )
+                                        }
+                                    }
+
                                     val transportInfo = activeSummary.child.transport
                                     if (transportInfo != null) {
-                                        StaggeredGlassEntrance(index = 6) {
+                                        StaggeredGlassEntrance(index = 8) {
                                             TransportSummaryCard(transport = transportInfo)
                                         }
                                     }

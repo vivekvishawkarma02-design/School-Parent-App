@@ -40,6 +40,24 @@ object RichFieldsInspector {
             (item as? Map<*, *>)?.get("publishedAtMs") is Number
         } == true
 
+        val curriculumList = (data["curriculum"] ?: blocks?.get("curriculum")) as? List<*>
+        val curriculumCount = curriculumList?.count { item ->
+            val subj = ((item as? Map<*, *>)?.get("subject") as? String)?.trim().orEmpty()
+            subj.isNotEmpty()
+        } ?: 0
+
+        val libraryMap = (data["library"] ?: blocks?.get("library")) as? Map<*, *>
+        val libraryOpenCount = if (libraryMap != null) {
+            val explicit = (libraryMap["openCount"] as? Number)?.toInt()?.coerceAtLeast(0)
+            val loansSize = (libraryMap["openLoans"] as? List<*>)?.count { it is Map<*, *> } ?: 0
+            maxOf(explicit ?: loansSize, loansSize)
+        } else {
+            -1
+        }
+
+        val stringData = LinkedHashMap<String, Any?>(data.size)
+        data.forEach { (k, v) -> stringData[k] = v }
+
         return RichFieldsPresence(
             attendance31 = !recentDays.isNullOrEmpty(),
             receipts10 = !lastReceipts.isNullOrEmpty(),
@@ -48,6 +66,9 @@ object RichFieldsInspector {
             homeworkKind = hasHomeworkKind,
             pinned = hasPinned,
             publishedAt = data["publishedAtMs"] is Number || hasNoticePublishedAt,
+            curriculumCount = curriculumCount,
+            libraryOpenCount = libraryOpenCount,
+            parseWarningsCount = com.example.parent.data.ChildSummaryMapper.countM9Warnings(stringData),
         )
     }
 
@@ -61,6 +82,9 @@ object RichFieldsInspector {
             pinned = summary.latestNotices.any { it.pinned },
             publishedAt = summary.child.publishedAtMs != null ||
                 summary.latestNotices.any { it.publishedAtMs != null },
+            curriculumCount = summary.curriculum.size,
+            libraryOpenCount = summary.library?.openCount ?: -1,
+            parseWarningsCount = summary.m9ParseWarningsCount,
         )
     }
 }

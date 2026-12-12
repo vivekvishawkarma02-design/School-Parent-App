@@ -415,27 +415,54 @@ fun LinkCheckScreen(
                         modifier = Modifier.testTag("link_check_rich_fields_text"),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    val indicators = listOf(
-                        "attendance31" to (effectiveRich?.attendance31 == true),
-                        "receipts10" to (effectiveRich?.receipts10 == true),
-                        "installments" to (effectiveRich?.installments == true),
-                        "subjects" to (effectiveRich?.subjects == true),
-                        "homework kind" to (effectiveRich?.homeworkKind == true),
-                        "pinned" to (effectiveRich?.pinned == true),
-                        "publishedAt" to (effectiveRich?.publishedAt == true),
-                    )
+                    val curriculumPresent = (effectiveRich?.curriculumCount ?: 0) > 0
+                    val libraryPresent = (effectiveRich?.libraryOpenCount ?: -1) >= 0
+                    val warningsCount = effectiveRich?.parseWarningsCount ?: 0
+                    val indicators = buildList {
+                        add(Triple("attendance31", effectiveRich?.attendance31 == true, "link_check_rich_chip_attendance31"))
+                        add(Triple("receipts10", effectiveRich?.receipts10 == true, "link_check_rich_chip_receipts10"))
+                        add(Triple("installments", effectiveRich?.installments == true, "link_check_rich_chip_installments"))
+                        add(Triple("subjects", effectiveRich?.subjects == true, "link_check_rich_chip_subjects"))
+                        add(Triple("homework kind", effectiveRich?.homeworkKind == true, "link_check_rich_chip_homework_kind"))
+                        add(Triple("pinned", effectiveRich?.pinned == true, "link_check_rich_chip_pinned"))
+                        add(Triple("publishedAt", effectiveRich?.publishedAt == true, "link_check_rich_chip_publishedAt"))
+                        add(
+                            Triple(
+                                if (curriculumPresent) "curriculum (${effectiveRich?.curriculumCount ?: 0})" else "curriculum",
+                                curriculumPresent,
+                                "link_check_rich_chip_curriculum",
+                            ),
+                        )
+                        add(
+                            Triple(
+                                if (libraryPresent) "library (open ${effectiveRich?.libraryOpenCount ?: 0})" else "library",
+                                libraryPresent,
+                                "link_check_rich_chip_library",
+                            ),
+                        )
+                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        indicators.forEach { (label, present) ->
+                        indicators.forEach { (label, present, chipTag) ->
                             StatusChip(
                                 text = label,
                                 tone = if (present) StatusTone.SUCCESS else StatusTone.NEUTRAL,
                                 cornerRadius = 10.dp,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
                                 textStyle = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.testTag("link_check_rich_chip_${label.replace(" ", "_")}"),
+                                modifier = Modifier.testTag(chipTag),
+                            )
+                        }
+                        if (warningsCount > 0) {
+                            StatusChip(
+                                text = "warnings: $warningsCount",
+                                tone = StatusTone.WARNING,
+                                cornerRadius = 10.dp,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                                textStyle = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.testTag("link_check_rich_chip_warnings"),
                             )
                         }
                     }

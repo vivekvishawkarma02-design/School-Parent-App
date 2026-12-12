@@ -14,23 +14,37 @@ enum class DiaryDueBadge {
     DUE_TOMORROW,
 }
 
+enum class LibraryLoanDueKind {
+    OVERDUE_DAYS,
+    OVERDUE_NO_DATE,
+    DUE_TODAY,
+    DUE_TOMORROW,
+    DUE_IN_DAYS,
+    NO_DUE_DATE,
+}
+
+data class LibraryLoanDueClassification(
+    val kind: LibraryLoanDueKind,
+    val dayCount: Int = 0,
+)
+
 data class DiaryDateGroup(
     val dateKey: String,
     val entries: List<DiaryEntry>,
 )
 
 /**
- * Pure date-based due classification and grouping helper for Homework / Diary entries.
- * All date comparisons normalize to calendar day counts in the provided [timeZone].
+ * Pure date-based due classification and grouping helper for Homework / Diary and Library loans.
+ * All date comparisons normalize to calendar day counts in the provided [timeZone] (default Asia/Kolkata).
  */
 object DiaryDueClassifier {
 
-    fun classifyDueDate(
+    fun daysUntilDate(
         rawDueDate: String,
         nowMs: Long = System.currentTimeMillis(),
         timeZone: TimeZone = TimeZone.getTimeZone("Asia/Kolkata"),
-    ): DiaryDueBadge {
-        val dueDayNumber = parseDateToEpochDay(rawDueDate) ?: return DiaryDueBadge.NONE
+    ): Long? {
+        val dueDayNumber = parseDateToEpochDay(rawDueDate) ?: return null
         val todayCal = Calendar.getInstance(timeZone).apply {
             time = Date(nowMs)
         }
@@ -39,12 +53,48 @@ object DiaryDueClassifier {
             month = todayCal.get(Calendar.MONTH) + 1,
             day = todayCal.get(Calendar.DAY_OF_MONTH),
         )
-        val diff = dueDayNumber - todayDayNumber
+        return dueDayNumber - todayDayNumber
+    }
+
+    fun classifyDueDate(
+        rawDueDate: String,
+        nowMs: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getTimeZone("Asia/Kolkata"),
+    ): DiaryDueBadge {
+        val diff = daysUntilDate(rawDueDate, nowMs, timeZone) ?: return DiaryDueBadge.NONE
         return when {
             diff < 0L -> DiaryDueBadge.OVERDUE
             diff == 0L -> DiaryDueBadge.DUE_TODAY
             diff == 1L -> DiaryDueBadge.DUE_TOMORROW
             else -> DiaryDueBadge.NONE
+        }
+    }
+
+    fun classifyLibraryLoanDue(
+        rawDueDate: String,
+        fallbackOverdueFlag: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getTimeZone("Asia/Kolkata"),
+    ): LibraryLoanDueClassification {
+        val diff = daysUntilDate(rawDueDate, nowMs, timeZone)
+        if (diff == null) {
+            return if (fallbackOverdueFlag) {
+                LibraryLoanDueClassification(LibraryLoanDueKind.OVERDUE_NO_DATE)
+            } else {
+                LibraryLoanDueClassification(LibraryLoanDueKind.NO_DUE_DATE)
+            }
+        }
+        return when {
+            diff < 0L -> LibraryLoanDueClassification(
+                kind = LibraryLoanDueKind.OVERDUE_DAYS,
+                dayCount = (-diff).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt(),
+            )
+            diff == 0L -> LibraryLoanDueClassification(LibraryLoanDueKind.DUE_TODAY)
+            diff == 1L -> LibraryLoanDueClassification(LibraryLoanDueKind.DUE_TOMORROW)
+            else -> LibraryLoanDueClassification(
+                kind = LibraryLoanDueKind.DUE_IN_DAYS,
+                dayCount = diff.coerceIn(2L, Int.MAX_VALUE.toLong()).toInt(),
+            )
         }
     }
 
