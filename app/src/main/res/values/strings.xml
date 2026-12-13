@@ -495,4 +495,44 @@
     <string name="library_loans_unavailable_note">जारी पुस्तकों का विवरण अभी उपलब्ध नहीं है। कृपया विद्यालय पुस्तकालय से संपर्क करें।</string>
     <string name="library_empty_title">बच्चे के नाम कोई पुस्तक जारी नहीं है</string>
     <string name="library_empty_subtitle">विद्यालय पुस्तकालय से पुस्तक जारी होने पर यहाँ शीर्षक और वापसी तिथि दिखेगी।</string>
+
+    <!-- Two-Step Add Child Flow (V2) -->
+    <string name="add_child_step_1_badge">चरण 1 / 2</string>
+    <string name="add_child_step_2_badge">चरण 2 / 2</string>
+    <string name="add_child_advanced_badge">उन्नत मोड</string>
+    <string name="find_school_title">अपना स्कूल खोजें</string>
+    <string name="find_school_subtitle">स्कूल कार्यालय से मिला स्कूल कोड दर्ज करें। एक बार चुनने के बाद यह फोन पर सहेजा रहेगा।</string>
+    <string name="school_code_label">स्कूल का कोड</string>
+    <string name="school_code_helper">4 से 16 अक्षर या अंक (जैसे SCH01)</string>
+    <string name="find_school_button">स्कूल खोजें</string>
+    <string name="finding_school_loading">स्कूल खोजा जा रहा है…</string>
+    <string name="school_confirm_title">क्या यही आपका स्कूल है?</string>
+    <string name="school_confirm_code_format">स्कूल कोड: %1$s</string>
+    <string name="school_confirm_yes_button">हाँ, यही मेरा स्कूल है</string>
+    <string name="school_confirm_no_button">नहीं, फिर से खोजें</string>
+    <string name="confirmed_school_chip_label">चयनित स्कूल</string>
+    <string name="change_school_button">स्कूल बदलें</string>
+    <string name="enter_child_code_title">बच्चे का कोड दर्ज करें</string>
+    <string name="enter_child_code_subtitle">स्कूल से मिला एक बार का बच्चे का कोड दर्ज करें। किसी प्रतीक्षा के बिना तुरंत जुड़ जाएगा।</string>
+    <string name="child_code_label">बच्चे का कोड</string>
+    <string name="child_code_helper">6 से 8 अक्षर (I, L, O, U नहीं होते) या पूरा कोड पेस्ट करें</string>
+    <string name="add_child_submit_button">बच्चा जोड़ें</string>
+    <string name="add_child_success_banner">बच्चा जुड़ गया</string>
+    <string name="add_child_advanced_toggle">उन्नत / मेरे पास पूरा लिंक कोड है</string>
+    <string name="add_child_back_to_steps">स्कूल कोड से खोजें पर वापस जाएँ</string>
+    <string name="add_child_retry_button">पुनः प्रयास करें</string>
+    <string name="add_child_use_full_code_cta">पूरा लिंक कोड उपयोग करें</string>
+    <string name="add_child_faq_title">बच्चा कैसे जोड़ें?</string>
+    <string name="add_child_faq_body">1. पहले स्कूल से मिला 4–16 अक्षरों का स्कूल कोड डालें और अपने स्कूल के नाम की पुष्टि करें।\n2. फिर बच्चे का एक बार वाला कोड डालें — बच्चा तुरंत आपके खाते से जुड़ जाएगा।\n3. यदि स्कूल ने पूरा कोड (orgId~CODE) दिया है, तो \"मेरे पास पूरा लिंक कोड है\" चुनें या सीधे चरण 2 में पेस्ट करें।</string>
+    <string name="link_error_school_not_found">स्कूल का कोड नहीं मिला। कृपया स्कूल कार्यालय से जाँच करें।</string>
+    <string name="link_error_school_permission_denied">स्कूल कोड खोज अभी उपलब्ध नहीं है। कृपया नीचे \"उन्नत / मेरे पास पूरा लिंक कोड है\" से पूरा कोड दर्ज करें।</string>
+    <string name="link_error_school_invalid_format">कृपया 4 से 16 अक्षरों/अंकों का सही स्कूल कोड दर्ज करें।</string>
+    <string name="link_error_child_invalid_format">कृपया 6 से 8 अक्षरों का सही बच्चे का कोड (या पूरा कोड) दर्ज करें।</string>
+    <string name="link_error_school_mismatch">यह कोड किसी दूसरे स्कूल का है। स्कूल बदलने के लिए \"स्कूल बदलें\" दबाएँ।</string>
+    <string name="link_check_school_lookup_title">स्कूल खोज स्थिति (School lookup)</string>
+    <string name="link_check_school_code_entered">दर्ज स्कूल कोड</string>
+    <string name="link_check_school_org_tail">Org ID भाग</string>
+    <string name="link_check_school_result">खोज परिणाम</string>
+    <string name="link_check_school_last_error">अंतिम त्रुटि कोड</string>
+    <string name="link_check_value_none">कोई नहीं</string>
 </resources>

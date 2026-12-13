@@ -321,7 +321,7 @@ fun ProfileSettingsScreen(
             }
         }
 
-        if (isUsingFirestore && !isDemoSession) {
+        if (isUsingFirestore || isDemoSession) {
             item {
                 OutlinedButton(
                     onClick = onOpenAddChildDialog,
@@ -881,6 +881,22 @@ fun ProfileSettingsScreen(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.add_child_faq_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.add_child_faq_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("profile_add_child_faq_body"),
+                )
             }
         }
 

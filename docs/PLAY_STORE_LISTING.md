@@ -22,7 +22,7 @@
   • Fee Summary & Receipts: Check pending fee breakdowns, installment schedules, and receipts recorded at your school counter (this app does not collect online payments).
   • Exam Results & Subject Marks: Review published report card grades and subject-wise marks when released by your school.
   • Homework Diary & School Notices: Track teacher diary notes, due dates, pinned announcements, and unread notices.
-  • Multiple Children Support: Link one or more children securely using a one-time link code provided by your school office.
+  • Multiple Children Support: Link one or more children in two simple steps using your school code and the one-time child code provided by your school office (full link tokens are also supported).
   • Optional Device App Lock: Protect children's updates with your phone's built-in fingerprint, face lock, or screen PIN.
   • Bilingual Interface: Switch cleanly between Hindi (हिंदी) and English with Light/Dark/System themes.
 
@@ -39,7 +39,7 @@
   • फ़ीस विवरण व रसीदें: बकाया शुल्क, किस्त अनुसूची और विद्यालय काउंटर से जारी रसीदें देखें (यह ऐप ऑनलाइन भुगतान नहीं लेता)।
   • परीक्षा परिणाम: विद्यालय द्वारा जारी अंक तालिका और विषयवार अंक।
   • गृहकार्य व स्कूल सूचनाएँ: डायरी कार्य, अंतिम तिथि अनुस्मारक और विद्यालय की ज़रूरी सूचनाएँ।
-  • एक से अधिक बच्चों का जुड़ाव: स्कूल से मिले एक बार के लिंक कोड से अपने बच्चों की प्रोफ़ाइल जोड़ें।
+  • एक से अधिक बच्चों का जुड़ाव: स्कूल कोड और एक बार के बच्चे के कोड से दो आसान चरणों में अपने बच्चों की प्रोफ़ाइल तुरंत जोड़ें।
   • वैकल्पिक ऐप लॉक: फ़ोन के फ़िंगरप्रिंट, फ़ेस या स्क्रीन लॉक से सुरक्षा।
   • द्विभाषी (हिंदी और English) व डार्क/लाइट थीम।
 
@@ -47,7 +47,7 @@
   ```
 
 - **What's New (`v1.0` Initial Release):**
-  `Initial release for parents: link your child using your school's link code to view attendance, fees, exam results, homework diary, and school notices in Hindi or English.` *(Have lawyer/CA approve)*
+  `Initial release for parents: find your school with your school code, enter your child's one-time code, and view attendance, fees, exam results, homework diary, and notices in Hindi or English.` *(Have lawyer/CA approve)*
 
 ---
 
@@ -118,9 +118,9 @@ Prepare clean screenshots (16:9 or 9:16 portrait PNG/JPEG, `min 320px`, `max 384
 3. **Build Signed AAB:** Run **GitHub Actions → `Release Signed AAB`** (`release-aab.yml`) with incremented `version_code` & `version_name`. Download both `app-release.aab` and `mapping.txt`.
 4. **Internal Testing Track First:** Upload `app-release.aab` + R8 `mapping.txt` to **Internal testing**; install via Play Store internal link on a real Android phone to verify:
    - Google Sign-In works with Play App Signing SHA-1/SHA-256.
-   - Real child link code flow + real AdMob production banner (`ALLOW_TEST_AD_IDS = false`) + Crashlytics deobfuscation.
+   - Two-step School Code + Child Code flow (and legacy full link code fallback) + real AdMob production banner (`ALLOW_TEST_AD_IDS = false`) + Crashlytics deobfuscation.
    - Pre-launch report in Play Console shows **0 crashes** across test devices and passes 16 KB alignment check.
-5. **App Access Instructions for Play Reviewers:** Under **Play Console → App Content → App Access**, provide reviewer sign-in instructions (e.g., dedicated reviewer Google account pre-linked to a sample `childSummaries` document OR a valid test link code, since Play Reviewers must be able to inspect screens behind login; never ship an unauthenticated debug bypass in release!).
+5. **App Access Instructions for Play Reviewers:** Under **Play Console → App Content → App Access**, provide reviewer sign-in instructions (e.g., dedicated reviewer Google account pre-linked to a sample `childSummaries` document OR a valid School Code + Child Code pair, since Play Reviewers must be able to inspect screens behind login; never ship an unauthenticated debug bypass in release!).
 6. **Closed Testing Requirements:**
    - Check your Play Console account type: **Personal Play Developer accounts created after Nov 2023 require Closed Testing with 12+ opted-in testers continuously opted in for 14+ days before Production access** (exact tester count / duration is governed by your specific Play Console Dashboard status and Organization vs Personal account classification).
 7. **Submit to Production:** Complete **App Content** declarations (Privacy Policy, Ads, Target Audience, Data Safety, Account Deletion URL, App Access) and promote verified release with `mapping.txt`.

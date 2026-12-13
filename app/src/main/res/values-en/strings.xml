@@ -495,4 +495,44 @@
     <string name="library_loans_unavailable_note">Book loan titles are not listed right now. Please check with the school library.</string>
     <string name="library_empty_title">No books currently issued to your child</string>
     <string name="library_empty_subtitle">Books issued from the school library and their due dates will appear here.</string>
+
+    <!-- Two-Step Add Child Flow (V2) -->
+    <string name="add_child_step_1_badge">Step 1 of 2</string>
+    <string name="add_child_step_2_badge">Step 2 of 2</string>
+    <string name="add_child_advanced_badge">Advanced</string>
+    <string name="find_school_title">Find your school</string>
+    <string name="find_school_subtitle">Enter the school code given by your school office. Once confirmed, it stays saved for additional children.</string>
+    <string name="school_code_label">School code</string>
+    <string name="school_code_helper">4 to 16 letters or digits (e.g. SCH01)</string>
+    <string name="find_school_button">Find school</string>
+    <string name="finding_school_loading">Finding school…</string>
+    <string name="school_confirm_title">Confirm your school</string>
+    <string name="school_confirm_code_format">School code: %1$s</string>
+    <string name="school_confirm_yes_button">Yes, this is my school</string>
+    <string name="school_confirm_no_button">No, search again</string>
+    <string name="confirmed_school_chip_label">Selected school</string>
+    <string name="change_school_button">Change school</string>
+    <string name="enter_child_code_title">Enter child code</string>
+    <string name="enter_child_code_subtitle">Enter the one-time child code from your school. Your child is added right away with no approval wait.</string>
+    <string name="child_code_label">Child code</string>
+    <string name="child_code_helper">6 to 8 characters (no I, L, O, U) or paste full code</string>
+    <string name="add_child_submit_button">Add child</string>
+    <string name="add_child_success_banner">Child added</string>
+    <string name="add_child_advanced_toggle">Advanced / I have a full link code</string>
+    <string name="add_child_back_to_steps">Back to 2-step school lookup</string>
+    <string name="add_child_retry_button">Retry</string>
+    <string name="add_child_use_full_code_cta">Use full link code instead</string>
+    <string name="add_child_faq_title">How to add a child</string>
+    <string name="add_child_faq_body">1. Enter the 4–16 character school code given by your school office and confirm your school name.\n2. Enter your child\'s one-time child code — the child is linked immediately with no waiting.\n3. If your school gave you a combined token (orgId~CODE), choose \"I have a full link code\" or paste it directly in Step 2.</string>
+    <string name="link_error_school_not_found">School code not found. Please verify with your school office.</string>
+    <string name="link_error_school_permission_denied">School code lookup is not available yet. Please enter your full link code using \"Advanced / I have a full link code\" below.</string>
+    <string name="link_error_school_invalid_format">Please enter a valid 4 to 16 character school code.</string>
+    <string name="link_error_child_invalid_format">Please enter a valid 6 to 8 character child code (or full token).</string>
+    <string name="link_error_school_mismatch">This code belongs to a different school. Tap \"Change school\" to switch schools.</string>
+    <string name="link_check_school_lookup_title">School lookup</string>
+    <string name="link_check_school_code_entered">School code entered</string>
+    <string name="link_check_school_org_tail">Org ID tail</string>
+    <string name="link_check_school_result">Lookup result</string>
+    <string name="link_check_school_last_error">Last error code</string>
+    <string name="link_check_value_none">None</string>
 </resources>

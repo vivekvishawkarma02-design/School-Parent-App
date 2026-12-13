@@ -21,7 +21,46 @@ import com.example.parent.model.SubjectMark
 import com.example.parent.model.UpcomingEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+
+/**
+ * In-memory registry used only in Demo mode so DEMO01 + DEMO-CHILD1 can add a demo child
+ * immediately without touching Firestore or growing ParentAppViewModel.
+ */
+object DemoJoinedChildrenRegistry {
+    private val mutableExtraChildren = MutableStateFlow<List<ChildProfile>>(emptyList())
+    val extraChildren: StateFlow<List<ChildProfile>> = mutableExtraChildren.asStateFlow()
+
+    fun addDemoChildFromJoinCode(
+        schoolNameEn: String = SchoolCodeNormalizer.DEMO_SCHOOL_NAME,
+        schoolNameHi: String = "डेमो पब्लिक स्कूल",
+    ): ChildProfile {
+        val current = mutableExtraChildren.value
+        val existing = current.firstOrNull { it.id == "demo_joined_1" }
+        if (existing != null) return existing
+        val profile = ChildProfile(
+            id = "demo_joined_1",
+            nameHi = "कबीर वर्मा (डेमो)",
+            nameEn = "Kabir Verma (Demo)",
+            className = "4",
+            section = "A",
+            rollNumber = "21",
+            schoolLabelHi = schoolNameHi,
+            schoolLabelEn = schoolNameEn,
+            isDemo = true,
+            updatedAtMs = 1797244800000L,
+            publishedAtMs = 1797244800000L,
+        )
+        mutableExtraChildren.value = current + profile
+        return profile
+    }
+
+    fun clear() {
+        mutableExtraChildren.value = emptyList()
+    }
+}
 
 /**
  * Universal demo data source for offline-free preview and testing.
@@ -41,7 +80,19 @@ class FakeParentDataSource : ParentDataSource {
 
     override fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState> {
         refreshObservedState()
-        return observedState.asStateFlow()
+        return combine(observedState, DemoJoinedChildrenRegistry.extraChildren) { baseState, extra ->
+            when {
+                extra.isEmpty() -> baseState
+                debugDataMode == DemoDataMode.LOADING -> ParentChildrenLoadState.Loading
+                debugDataMode == DemoDataMode.ERROR -> ParentChildrenLoadState.Error(DataErrorKind.GENERIC)
+                debugDataMode == DemoDataMode.EMPTY -> ParentChildrenLoadState.Success(
+                    children = buildChildrenSummaries(extra),
+                )
+                else -> ParentChildrenLoadState.Success(
+                    children = buildDemoChildren(extra),
+                )
+            }
+        }
     }
 
     override fun setDataScreenActive(active: Boolean) {
@@ -98,12 +149,19 @@ class FakeParentDataSource : ParentDataSource {
 
     override suspend fun children(): List<ChildSummary> {
         checkSimulatedError()
-        if (debugDataMode == DemoDataMode.EMPTY) return emptyList()
-        return buildDemoChildren()
+        val extra = DemoJoinedChildrenRegistry.extraChildren.value
+        if (debugDataMode == DemoDataMode.EMPTY) {
+            return buildChildrenSummaries(extra)
+        }
+        return buildDemoChildren(extra)
     }
 
-    private fun buildDemoChildren(): List<ChildSummary> {
-        return demoChildren.map { child ->
+    private fun buildDemoChildren(extra: List<ChildProfile> = DemoJoinedChildrenRegistry.extraChildren.value): List<ChildSummary> {
+        return buildChildrenSummaries(demoChildren + extra)
+    }
+
+    private fun buildChildrenSummaries(profiles: List<ChildProfile>): List<ChildSummary> {
+        return profiles.map { child ->
             val dec = buildAttendanceSync(child.id, "2026-12")
             val nov = buildAttendanceSync(child.id, "2026-11")
             val oct = buildAttendanceSync(child.id, "2026-10")

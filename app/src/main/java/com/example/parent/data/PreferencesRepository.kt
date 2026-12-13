@@ -22,10 +22,18 @@ private val Context.parentPrefsDataStore: DataStore<Preferences> by preferencesD
     name = "school_parent_prefs",
 )
 
+data class ConfirmedSchool(
+    val orgId: String,
+    val name: String,
+    val code: String,
+)
+
 interface ParentPreferences {
     val languageFlow: Flow<AppLanguage>
     val themeModeFlow: Flow<ThemeMode>
     val selectedChildIdFlow: Flow<String?>
+    val confirmedSchoolFlow: Flow<ConfirmedSchool?>
+        get() = MutableStateFlow(null)
     val appLockEnabledFlow: Flow<Boolean>
         get() = MutableStateFlow(false)
     val appLockGraceDelayFlow: Flow<AppLockGraceDelay>
@@ -45,6 +53,8 @@ interface ParentPreferences {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setSelectedChildId(childId: String)
     suspend fun clearSelectedChildId() {}
+    suspend fun setConfirmedSchool(school: ConfirmedSchool) {}
+    suspend fun clearConfirmedSchool() {}
     suspend fun setAppLockEnabled(enabled: Boolean) {}
     suspend fun setAppLockGraceDelay(delay: AppLockGraceDelay) {}
     suspend fun setCrashReportsEnabled(enabled: Boolean) {}
@@ -64,6 +74,9 @@ class PreferencesRepository(
         val LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SELECTED_CHILD_ID = stringPreferencesKey("selected_child_id")
+        val CONFIRMED_SCHOOL_ORG_ID = stringPreferencesKey("confirmed_school_org_id")
+        val CONFIRMED_SCHOOL_NAME = stringPreferencesKey("confirmed_school_name")
+        val CONFIRMED_SCHOOL_CODE = stringPreferencesKey("confirmed_school_code")
         val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val APP_LOCK_GRACE_DELAY = stringPreferencesKey("app_lock_grace_delay")
         val CRASH_REPORTS_ENABLED = booleanPreferencesKey("crash_reports_enabled")
@@ -90,6 +103,17 @@ class PreferencesRepository(
 
     override val selectedChildIdFlow: Flow<String?> = context.parentPrefsDataStore.data.map { prefs ->
         prefs[Keys.SELECTED_CHILD_ID]
+    }
+
+    override val confirmedSchoolFlow: Flow<ConfirmedSchool?> = context.parentPrefsDataStore.data.map { prefs ->
+        val orgId = prefs[Keys.CONFIRMED_SCHOOL_ORG_ID]?.trim().orEmpty()
+        val name = prefs[Keys.CONFIRMED_SCHOOL_NAME]?.trim().orEmpty()
+        val code = prefs[Keys.CONFIRMED_SCHOOL_CODE]?.trim().orEmpty()
+        if (orgId.isNotEmpty() && name.isNotEmpty()) {
+            ConfirmedSchool(orgId = orgId, name = name, code = code)
+        } else {
+            null
+        }
     }
 
     override val appLockEnabledFlow: Flow<Boolean> = context.parentPrefsDataStore.data.map { prefs ->
@@ -146,6 +170,22 @@ class PreferencesRepository(
     override suspend fun clearSelectedChildId() {
         context.parentPrefsDataStore.edit { prefs ->
             prefs.remove(Keys.SELECTED_CHILD_ID)
+        }
+    }
+
+    override suspend fun setConfirmedSchool(school: ConfirmedSchool) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.CONFIRMED_SCHOOL_ORG_ID] = school.orgId.trim()
+            prefs[Keys.CONFIRMED_SCHOOL_NAME] = school.name.trim()
+            prefs[Keys.CONFIRMED_SCHOOL_CODE] = school.code.trim()
+        }
+    }
+
+    override suspend fun clearConfirmedSchool() {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs.remove(Keys.CONFIRMED_SCHOOL_ORG_ID)
+            prefs.remove(Keys.CONFIRMED_SCHOOL_NAME)
+            prefs.remove(Keys.CONFIRMED_SCHOOL_CODE)
         }
     }
 

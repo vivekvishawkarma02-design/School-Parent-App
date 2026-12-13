@@ -79,6 +79,7 @@ data class LinkCheckReport(
         appendLine("FirestoreDB: ${LinkCheckMasking.maskToken(databaseId)}")
         appendLine("ServerReads: $readsUsed/$maxReads")
         appendLine("AppCheck: ${appCheckStatus.status.name} (${appCheckStatus.providerLabel})")
+        appendLine("SchoolLookup: ${CrashLogScrubber.scrub(com.example.parent.data.SchoolLookupDiagnosticsStore.current().toShareableSummary())}")
         richFields?.let {
             appendLine("RichFields: ${it.toSummaryLine()}")
         }

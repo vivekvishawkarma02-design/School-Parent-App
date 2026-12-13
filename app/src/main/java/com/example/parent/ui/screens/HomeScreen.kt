@@ -122,6 +122,16 @@ fun HomeScreen(
     onOpenLibrary: () -> Unit = {},
     unreadNoticesCount: Int = 0,
     nowMsProvider: () -> Long = System::currentTimeMillis,
+    twoStepAddChildState: com.example.parent.ui.state.AddChildFlowUiState? = null,
+    onTwoStepSchoolCodeChange: (String) -> Unit = {},
+    onTwoStepFindSchool: () -> Unit = {},
+    onTwoStepChangeSchool: () -> Unit = {},
+    onTwoStepChildCodeChange: (String) -> Unit = {},
+    onTwoStepSubmitChildCode: () -> Unit = {},
+    onTwoStepAdvancedTokenChange: (String) -> Unit = {},
+    onTwoStepSubmitAdvancedToken: () -> Unit = {},
+    onTwoStepOpenAdvancedToken: () -> Unit = {},
+    onTwoStepBackToSteps: () -> Unit = {},
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -220,15 +230,32 @@ fun HomeScreen(
 
                         ScreenDataState.Empty -> {
                             if (isUsingFirestore && !isDemoSession) {
-                                LinkChildFormCard(
-                                    codeInput = resolvedCodeInput,
-                                    onCodeInputChange = resolvedCodeChange,
-                                    onSubmitCode = onSubmitLinkCode,
-                                    isSubmitting = isLinkingChild,
-                                    errorMessage = linkCodeError,
-                                    cooldownRemainingMinutes = linkCooldownRemainingMinutes,
-                                    cardTestTag = "link_child_empty_screen",
-                                )
+                                if (twoStepAddChildState != null) {
+                                    TwoStepAddChildCard(
+                                        state = twoStepAddChildState,
+                                        isDemoSession = isDemoSession,
+                                        onSchoolCodeChange = onTwoStepSchoolCodeChange,
+                                        onFindSchool = onTwoStepFindSchool,
+                                        onChangeSchool = onTwoStepChangeSchool,
+                                        onChildCodeChange = onTwoStepChildCodeChange,
+                                        onSubmitChildCode = onTwoStepSubmitChildCode,
+                                        onAdvancedTokenChange = onTwoStepAdvancedTokenChange,
+                                        onSubmitAdvancedToken = onTwoStepSubmitAdvancedToken,
+                                        onOpenAdvancedToken = onTwoStepOpenAdvancedToken,
+                                        onBackToTwoStep = onTwoStepBackToSteps,
+                                        cardTestTag = "link_child_empty_screen",
+                                    )
+                                } else {
+                                    LinkChildFormCard(
+                                        codeInput = resolvedCodeInput,
+                                        onCodeInputChange = resolvedCodeChange,
+                                        onSubmitCode = onSubmitLinkCode,
+                                        isSubmitting = isLinkingChild,
+                                        errorMessage = linkCodeError,
+                                        cooldownRemainingMinutes = linkCooldownRemainingMinutes,
+                                        cardTestTag = "link_child_empty_screen",
+                                    )
+                                }
                             } else {
                                 GlassEmptyStateCard(
                                     icon = Icons.Rounded.FamilyRestroom,

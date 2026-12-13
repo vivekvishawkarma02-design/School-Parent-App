@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.AppCheckRuntimeStatus
 import com.example.parent.data.LinkCodeValidator
+import com.example.parent.data.SchoolLookupDiagnosticSnapshot
+import com.example.parent.data.SchoolLookupDiagnosticsStore
 import com.example.parent.diagnostics.LinkCheckMasking
 import com.example.parent.diagnostics.LinkCheckReport
 import com.example.parent.diagnostics.LinkCheckStepId
@@ -86,6 +88,7 @@ fun LinkCheckScreen(
     onShareReport: ((String) -> Unit)? = null,
     isDemoSession: Boolean = true,
     selectedChildRichFields: RichFieldsPresence? = null,
+    schoolLookupDiagnostic: SchoolLookupDiagnosticSnapshot = SchoolLookupDiagnosticsStore.current(),
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -260,6 +263,73 @@ fun LinkCheckScreen(
                         )
                     }
                 }
+            }
+        }
+
+        item {
+            val noneLabel = stringResource(R.string.link_check_value_none)
+            val codeText = schoolLookupDiagnostic.schoolCodeEntered.ifBlank { noneLabel }
+            val tailText = schoolLookupDiagnostic.orgIdTail.ifBlank { noneLabel }
+            val errText = schoolLookupDiagnostic.lastErrorCode.ifBlank { noneLabel }
+            val resultTone = when (schoolLookupDiagnostic.lookupResultLabel) {
+                "FOUND", "CONFIRMED", "CONFIRMED_SAVED", "LINKED", "DEMO_FOUND", "DEMO_LINKED" -> StatusTone.SUCCESS
+                "NOT_FOUND", "PERMISSION_DENIED", "ERROR", "INVALID_FORMAT" -> StatusTone.DANGER
+                "OFFLINE" -> StatusTone.WARNING
+                else -> StatusTone.NEUTRAL
+            }
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("link_check_school_lookup_card"),
+                cornerRadius = 20.dp,
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.link_check_school_lookup_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    StatusChip(
+                        text = schoolLookupDiagnostic.lookupResultLabel,
+                        tone = resultTone,
+                        cornerRadius = 10.dp,
+                        modifier = Modifier.testTag("link_check_school_result_chip"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${stringResource(R.string.link_check_school_code_entered)}: $codeText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_school_code_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_school_org_tail)}: $tailText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_school_org_tail_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_school_result)}: ${schoolLookupDiagnostic.lookupResultLabel}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_school_result_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_school_last_error)}: $errText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (schoolLookupDiagnostic.lastErrorCode.isNotBlank()) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.testTag("link_check_school_last_error_text"),
+                )
             }
         }
 

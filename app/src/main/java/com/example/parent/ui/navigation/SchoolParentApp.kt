@@ -63,10 +63,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
 import com.example.parent.data.NoticeUnreadStore
+import com.example.parent.data.SchoolLookupDiagnosticSnapshot
+import com.example.parent.data.SchoolLookupDiagnosticsStore
 import com.example.parent.diagnostics.RichFieldsInspector
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
@@ -94,8 +97,12 @@ import com.example.parent.ui.screens.NoticesAndDiaryScreen
 import com.example.parent.ui.screens.OfflineBlockingDialog
 import com.example.parent.ui.screens.ProfileSettingsScreen
 import com.example.parent.ui.screens.ResultsScreen
+import com.example.parent.ui.screens.SchoolConfirmationDialog
 import com.example.parent.ui.screens.SignInScreen
 import com.example.parent.ui.screens.SplashScreen
+import com.example.parent.ui.screens.TwoStepAddChildDialog
+import com.example.parent.ui.state.AddChildFlowUiState
+import com.example.parent.ui.state.AddChildFlowViewModel
 import com.example.parent.ui.state.AppScreen
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
@@ -130,6 +137,7 @@ private sealed interface SubScreen {
 fun SchoolParentApp(
     uiState: ParentUiState,
     viewModel: ParentAppViewModel,
+    addChildViewModel: AddChildFlowViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -137,9 +145,12 @@ fun SchoolParentApp(
     val isHindi = uiState.language == AppLanguage.HINDI
     val reduceMotion = LocalReduceMotion.current
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
+    val addChildUiState by addChildViewModel.uiState.collectAsStateWithLifecycle()
+    val schoolLookupDiagnostic by SchoolLookupDiagnosticsStore.snapshot.collectAsStateWithLifecycle()
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
     var detailReturnSubScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
     var requestedNoticesSegment by remember { mutableIntStateOf(0) }
+    var pendingAddedChildId by remember { mutableStateOf<String?>(null) }
 
     val unreadStore = remember(context) { NoticeUnreadStore(context) }
     val unreadRevision by unreadStore.revision.collectAsStateWithLifecycle()
@@ -154,13 +165,18 @@ fun SchoolParentApp(
     val selectedChildRichFields = remember(uiState.selectedChild) {
         uiState.selectedChild?.let { RichFieldsInspector.fromChildSummary(it) }
     }
+    val alreadyLinkedChildKeys = remember(uiState.children) {
+        uiState.children.map { it.child.id }.toSet()
+    }
 
     val showBannerOnCurrentDestination =
         uiState.currentScreen == AppScreen.MAIN &&
             !uiState.appLock.isLocked &&
             subScreen is SubScreen.None &&
             !uiState.showAddChildDialog &&
-            uiState.pendingLinkConfirmation == null
+            uiState.pendingLinkConfirmation == null &&
+            !addChildUiState.showDialog &&
+            addChildUiState.pendingSchoolConfirmation == null
 
     val signOutTitle = stringResource(R.string.feedback_sign_out_title)
     val signOutMessage = stringResource(R.string.feedback_sign_out_message)
@@ -172,6 +188,27 @@ fun SchoolParentApp(
 
     LaunchedEffect(showBannerOnCurrentDestination) {
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
+    }
+
+    LaunchedEffect(addChildUiState.completedEvent) {
+        val event = addChildUiState.completedEvent ?: return@LaunchedEffect
+        pendingAddedChildId = event.childId
+        addChildViewModel.consumeCompletedEvent()
+        subScreen = SubScreen.None
+        viewModel.selectTab(MainTab.HOME)
+        if (!event.isDemo) {
+            viewModel.retryLoad()
+        }
+        viewModel.feedbackController.showSuccess(event.message)
+    }
+
+    LaunchedEffect(uiState.children, pendingAddedChildId) {
+        val targetId = pendingAddedChildId ?: return@LaunchedEffect
+        val idx = uiState.children.indexOfFirst { it.child.id == targetId }
+        if (idx >= 0) {
+            viewModel.selectChild(idx)
+            pendingAddedChildId = null
+        }
     }
 
     LaunchedEffect(uiState.currentScreen, uiState.appLock.isLocked, uiState.currentTab, subScreen) {
@@ -264,6 +301,7 @@ fun SchoolParentApp(
                                         isDestructive = true,
                                         onConfirm = {
                                             subScreen = SubScreen.None
+                                            addChildViewModel.onSignedOut()
                                             viewModel.signOut()
                                         },
                                     )
@@ -285,6 +323,39 @@ fun SchoolParentApp(
                             readNoticeIds = readNoticeIds,
                             unreadNoticeCount = unreadNoticeCount,
                             selectedChildRichFields = selectedChildRichFields,
+                            schoolLookupDiagnostic = schoolLookupDiagnostic,
+                            twoStepAddChildState = addChildUiState,
+                            onTwoStepSchoolCodeChange = addChildViewModel::onSchoolCodeInputChange,
+                            onTwoStepFindSchool = {
+                                addChildViewModel.findSchool(
+                                    language = uiState.language,
+                                    isOnline = uiState.isOnline,
+                                    isDemoSession = uiState.isDemoSession,
+                                )
+                            },
+                            onTwoStepChangeSchool = addChildViewModel::changeSchool,
+                            onTwoStepChildCodeChange = addChildViewModel::onChildCodeInputChange,
+                            onTwoStepSubmitChildCode = {
+                                addChildViewModel.submitChildCode(
+                                    guardianUid = uiState.currentUser?.uid,
+                                    isOnline = uiState.isOnline,
+                                    isDemoSession = uiState.isDemoSession,
+                                    alreadyLinkedChildKeys = alreadyLinkedChildKeys,
+                                    language = uiState.language,
+                                )
+                            },
+                            onTwoStepAdvancedTokenChange = addChildViewModel::onAdvancedTokenInputChange,
+                            onTwoStepSubmitAdvancedToken = {
+                                addChildViewModel.submitAdvancedFullToken(
+                                    guardianUid = uiState.currentUser?.uid,
+                                    isOnline = uiState.isOnline,
+                                    isDemoSession = uiState.isDemoSession,
+                                    alreadyLinkedChildKeys = alreadyLinkedChildKeys,
+                                    language = uiState.language,
+                                )
+                            },
+                            onTwoStepOpenAdvancedToken = addChildViewModel::openAdvancedFullToken,
+                            onTwoStepBackToSteps = addChildViewModel::returnToTwoStepFlow,
                             nowMsProvider = viewModel::currentTimeMs,
                             onSelectTab = { tab ->
                                 requestedNoticesSegment = 0
@@ -367,6 +438,7 @@ fun SchoolParentApp(
                             onDeleteAccountConfirm = { viewModel.deleteAccount(activity ?: context) },
                             onFinishDeletion = {
                                 subScreen = SubScreen.None
+                                addChildViewModel.onSignedOut()
                                 viewModel.completeAccountDeletion()
                             },
                             onResetDeletion = viewModel::resetAccountDeletion,
@@ -390,7 +462,7 @@ fun SchoolParentApp(
                             onDebugTestCrash = viewModel::triggerDebugTestCrash,
                             onLinkCodeInputChange = viewModel::onLinkCodeInputChange,
                             onSubmitLinkCode = viewModel::submitLinkChildCode,
-                            onOpenAddChildDialog = viewModel::openAddChildDialog,
+                            onOpenAddChildDialog = addChildViewModel::openAddChildDialog,
                             onRemoveChildAccess = { summary ->
                                 viewModel.feedbackController.showConfirm(
                                     title = removeChildTitle,
@@ -414,6 +486,7 @@ fun SchoolParentApp(
                                     isDestructive = true,
                                     onConfirm = {
                                         subScreen = SubScreen.None
+                                        addChildViewModel.onSignedOut()
                                         viewModel.signOut()
                                     },
                                 )
@@ -463,6 +536,54 @@ fun SchoolParentApp(
             )
         }
 
+        if (uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked && addChildUiState.showDialog) {
+            TwoStepAddChildDialog(
+                state = addChildUiState,
+                isDemoSession = uiState.isDemoSession,
+                onSchoolCodeChange = addChildViewModel::onSchoolCodeInputChange,
+                onFindSchool = {
+                    addChildViewModel.findSchool(
+                        language = uiState.language,
+                        isOnline = uiState.isOnline,
+                        isDemoSession = uiState.isDemoSession,
+                    )
+                },
+                onChangeSchool = addChildViewModel::changeSchool,
+                onChildCodeChange = addChildViewModel::onChildCodeInputChange,
+                onSubmitChildCode = {
+                    addChildViewModel.submitChildCode(
+                        guardianUid = uiState.currentUser?.uid,
+                        isOnline = uiState.isOnline,
+                        isDemoSession = uiState.isDemoSession,
+                        alreadyLinkedChildKeys = alreadyLinkedChildKeys,
+                        language = uiState.language,
+                    )
+                },
+                onAdvancedTokenChange = addChildViewModel::onAdvancedTokenInputChange,
+                onSubmitAdvancedToken = {
+                    addChildViewModel.submitAdvancedFullToken(
+                        guardianUid = uiState.currentUser?.uid,
+                        isOnline = uiState.isOnline,
+                        isDemoSession = uiState.isDemoSession,
+                        alreadyLinkedChildKeys = alreadyLinkedChildKeys,
+                        language = uiState.language,
+                    )
+                },
+                onOpenAdvancedToken = addChildViewModel::openAdvancedFullToken,
+                onBackToTwoStep = addChildViewModel::returnToTwoStepFlow,
+                onDismiss = addChildViewModel::dismissAddChildDialog,
+            )
+        }
+
+        val pendingSchool = addChildUiState.pendingSchoolConfirmation
+        if (uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked && pendingSchool != null) {
+            SchoolConfirmationDialog(
+                school = pendingSchool,
+                onConfirm = addChildViewModel::confirmPendingSchool,
+                onSearchAgain = addChildViewModel::rejectPendingSchool,
+            )
+        }
+
         // Top banner, centered confirm dialog, centered loading card
         AppFeedbackHost(controller = viewModel.feedbackController)
 
@@ -492,6 +613,17 @@ private fun MainPortalShell(
     readNoticeIds: Set<String>,
     unreadNoticeCount: Int,
     selectedChildRichFields: RichFieldsPresence?,
+    schoolLookupDiagnostic: SchoolLookupDiagnosticSnapshot,
+    twoStepAddChildState: AddChildFlowUiState,
+    onTwoStepSchoolCodeChange: (String) -> Unit,
+    onTwoStepFindSchool: () -> Unit,
+    onTwoStepChangeSchool: () -> Unit,
+    onTwoStepChildCodeChange: (String) -> Unit,
+    onTwoStepSubmitChildCode: () -> Unit,
+    onTwoStepAdvancedTokenChange: (String) -> Unit,
+    onTwoStepSubmitAdvancedToken: () -> Unit,
+    onTwoStepOpenAdvancedToken: () -> Unit,
+    onTwoStepBackToSteps: () -> Unit,
     onSelectTab: (MainTab) -> Unit,
     onOpenHomework: () -> Unit,
     onCloseHomework: () -> Unit,
@@ -816,6 +948,7 @@ private fun MainPortalShell(
                                         onCopyFeedback = onLinkCheckCopied,
                                         isDemoSession = uiState.isDemoSession,
                                         selectedChildRichFields = selectedChildRichFields,
+                                        schoolLookupDiagnostic = schoolLookupDiagnostic,
                                         modifier = contentModifier,
                                     )
 
@@ -869,6 +1002,16 @@ private fun MainPortalShell(
                                                 isLinkingChild = uiState.isLinkingChild,
                                                 linkCodeError = uiState.linkCodeError,
                                                 linkCooldownRemainingMinutes = uiState.linkCooldownRemainingMinutes,
+                                                twoStepAddChildState = twoStepAddChildState,
+                                                onTwoStepSchoolCodeChange = onTwoStepSchoolCodeChange,
+                                                onTwoStepFindSchool = onTwoStepFindSchool,
+                                                onTwoStepChangeSchool = onTwoStepChangeSchool,
+                                                onTwoStepChildCodeChange = onTwoStepChildCodeChange,
+                                                onTwoStepSubmitChildCode = onTwoStepSubmitChildCode,
+                                                onTwoStepAdvancedTokenChange = onTwoStepAdvancedTokenChange,
+                                                onTwoStepSubmitAdvancedToken = onTwoStepSubmitAdvancedToken,
+                                                onTwoStepOpenAdvancedToken = onTwoStepOpenAdvancedToken,
+                                                onTwoStepBackToSteps = onTwoStepBackToSteps,
                                                 modifier = contentModifier,
                                             )
 
