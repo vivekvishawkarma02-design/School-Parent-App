@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.parent.ads.AdManager
+import com.example.parent.bus.AppForegroundRegistry
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.navigation.SchoolParentApp
@@ -30,11 +32,13 @@ import java.util.Locale
 class MainActivity : FragmentActivity() {
 
     private val viewModel: ParentAppViewModel by viewModels()
+    private val adManager: AdManager by lazy { AdManager.getInstance(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         viewModel.requestAdConsentOnLaunch(this)
+        adManager.initializeConsentAndConfig(this)
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
@@ -88,12 +92,16 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        AppForegroundRegistry.setForeground(true)
         viewModel.onAppForegroundChanged(true)
+        adManager.onForegroundChanged(inForeground = true, activity = this)
     }
 
     override fun onStop() {
         if (!isChangingConfigurations) {
+            AppForegroundRegistry.setForeground(false)
             viewModel.onAppForegroundChanged(false)
+            adManager.onForegroundChanged(inForeground = false)
         }
         super.onStop()
     }

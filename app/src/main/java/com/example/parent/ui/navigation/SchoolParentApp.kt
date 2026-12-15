@@ -65,8 +65,11 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parent.R
+import com.example.parent.ads.AdDiagnosticsSnapshot
+import com.example.parent.ads.AdManager
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.ads.LiquidGlassAdBannerSlot
+import com.example.parent.ads.ProtectedAdScreens
 import com.example.parent.data.NoticeUnreadStore
 import com.example.parent.data.SchoolLookupDiagnosticSnapshot
 import com.example.parent.data.SchoolLookupDiagnosticsStore
@@ -79,9 +82,11 @@ import com.example.parent.model.DemoDataMode
 import com.example.parent.model.RichFieldsPresence
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.feedback.AppFeedbackHost
+import com.example.parent.bus.BusShift
 import com.example.parent.ui.screens.AddChildDialog
 import com.example.parent.ui.screens.AppLockScreen
 import com.example.parent.ui.screens.AttendanceScreen
+import com.example.parent.ui.screens.BusTrackingScreen
 import com.example.parent.ui.screens.CurriculumScreen
 import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.FeesScreen
@@ -104,6 +109,8 @@ import com.example.parent.ui.screens.TwoStepAddChildDialog
 import com.example.parent.ui.state.AddChildFlowUiState
 import com.example.parent.ui.state.AddChildFlowViewModel
 import com.example.parent.ui.state.AppScreen
+import com.example.parent.ui.state.BusTrackingUiState
+import com.example.parent.ui.state.BusTrackingViewModel
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ParentUiState
@@ -126,6 +133,7 @@ private sealed interface SubScreen {
     data object Homework : SubScreen
     data object Curriculum : SubScreen
     data object Library : SubScreen
+    data object BusTracking : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
     data object LinkCheck : SubScreen
@@ -138,6 +146,7 @@ fun SchoolParentApp(
     uiState: ParentUiState,
     viewModel: ParentAppViewModel,
     addChildViewModel: AddChildFlowViewModel = viewModel(),
+    busViewModel: BusTrackingViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -146,6 +155,7 @@ fun SchoolParentApp(
     val reduceMotion = LocalReduceMotion.current
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
     val addChildUiState by addChildViewModel.uiState.collectAsStateWithLifecycle()
+    val busUiState by busViewModel.uiState.collectAsStateWithLifecycle()
     val schoolLookupDiagnostic by SchoolLookupDiagnosticsStore.snapshot.collectAsStateWithLifecycle()
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
     var detailReturnSubScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
@@ -169,10 +179,15 @@ fun SchoolParentApp(
         uiState.children.map { it.child.id }.toSet()
     }
 
+    val adManager = remember(context.applicationContext) { AdManager.getInstance(context.applicationContext) }
+    val parentAdsConfig by adManager.parentConfig.collectAsStateWithLifecycle()
+    val adConsentSnapshot by adManager.consentSnapshot.collectAsStateWithLifecycle()
+    val adDiagnostics by adManager.diagnostics.collectAsStateWithLifecycle()
+
     val showBannerOnCurrentDestination =
         uiState.currentScreen == AppScreen.MAIN &&
             !uiState.appLock.isLocked &&
-            subScreen is SubScreen.None &&
+            (subScreen is SubScreen.None || subScreen is SubScreen.BusTracking) &&
             !uiState.showAddChildDialog &&
             uiState.pendingLinkConfirmation == null &&
             !addChildUiState.showDialog &&
@@ -188,6 +203,73 @@ fun SchoolParentApp(
 
     LaunchedEffect(showBannerOnCurrentDestination) {
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
+    }
+
+    LaunchedEffect(
+        uiState.selectedChild,
+        uiState.isOnline,
+        uiState.isDemoSession,
+        uiState.isUsingFirestore,
+        uiState.currentScreen,
+        uiState.appLock.isLocked,
+        uiState.currentTab,
+        subScreen,
+    ) {
+        val unlocked = uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked
+        busViewModel.updateEnvironment(
+            selectedChild = uiState.selectedChild,
+            isOnline = uiState.isOnline,
+            isDemoSession = uiState.isDemoSession,
+            isUsingFirestore = uiState.isUsingFirestore,
+            isUnlocked = unlocked,
+            isHomeVisible = unlocked && subScreen is SubScreen.None && uiState.currentTab == MainTab.HOME,
+            isBusScreenVisible = unlocked && subScreen is SubScreen.BusTracking,
+        )
+    }
+
+    val isTypingOrDialogForAds =
+        uiState.isSigningIn ||
+            uiState.isLinkingChild ||
+            uiState.showAddChildDialog ||
+            uiState.pendingLinkConfirmation != null ||
+            addChildUiState.showDialog ||
+            addChildUiState.pendingSchoolConfirmation != null ||
+            uiState.accountDeletion.isBusy
+
+    val currentAdScreenName = when {
+        uiState.currentScreen == AppScreen.SPLASH -> ProtectedAdScreens.SPLASH
+        uiState.currentScreen == AppScreen.SIGN_IN -> ProtectedAdScreens.SIGN_IN
+        uiState.appLock.isLocked -> ProtectedAdScreens.APP_LOCK
+        !uiState.isOnline && uiState.children.isEmpty() -> ProtectedAdScreens.OFFLINE_DIALOG
+        uiState.showAddChildDialog || addChildUiState.showDialog -> ProtectedAdScreens.ADD_CHILD
+        uiState.pendingLinkConfirmation != null -> ProtectedAdScreens.LINK_CHILD
+        addChildUiState.pendingSchoolConfirmation != null -> ProtectedAdScreens.SCHOOL_CONFIRMATION
+        subScreen is SubScreen.Profile -> ProtectedAdScreens.PROFILE
+        subScreen is SubScreen.LinkCheck -> ProtectedAdScreens.LINK_CHECK
+        subScreen is SubScreen.OpenSourceLicenses -> ProtectedAdScreens.OPEN_SOURCE_LICENSES
+        subScreen is SubScreen.InfoPlaceholder -> ProtectedAdScreens.LEGAL_OR_DELETE
+        subScreen is SubScreen.BusTracking -> ProtectedAdScreens.BUS_TRACKING
+        subScreen is SubScreen.Homework -> "HOMEWORK"
+        subScreen is SubScreen.Curriculum -> "CURRICULUM"
+        subScreen is SubScreen.Library -> "LIBRARY"
+        subScreen is SubScreen.Detail -> "DETAIL"
+        else -> uiState.currentTab.name
+    }
+
+    LaunchedEffect(
+        currentAdScreenName,
+        uiState.isOnline,
+        uiState.isDemoSession,
+        isTypingOrDialogForAds,
+        activity,
+    ) {
+        adManager.updateUiContext(
+            screenName = currentAdScreenName,
+            isOnline = uiState.isOnline,
+            isDemoMode = uiState.isDemoSession,
+            isTypingOrDialog = isTypingOrDialogForAds,
+            activity = activity,
+        )
     }
 
     LaunchedEffect(addChildUiState.completedEvent) {
@@ -218,6 +300,7 @@ fun SchoolParentApp(
             subScreen is SubScreen.Homework -> "HOMEWORK"
             subScreen is SubScreen.Curriculum -> "CURRICULUM"
             subScreen is SubScreen.Library -> "LIBRARY"
+            subScreen is SubScreen.BusTracking -> "BUS_TRACKING"
             subScreen is SubScreen.Profile -> "PROFILE"
             subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
             subScreen is SubScreen.OpenSourceLicenses -> "LICENSES"
@@ -312,13 +395,25 @@ fun SchoolParentApp(
                             )
                         }
                     } else {
+                        val resolvedBannerUnit = adManager.resolveBannerAdUnitId(
+                            isDemoMode = uiState.isDemoSession,
+                        )
+                        val effectiveBannerEnabled = uiState.bannerAdsEnabled &&
+                            parentAdsConfig.adsEnabled &&
+                            !adDiagnostics.adsDisabledReason.orEmpty().isNotBlank() &&
+                            (!adConsentSnapshot.hasCompletedInitialCheck || adConsentSnapshot.canRequestAds)
                         MainPortalShell(
                             uiState = uiState,
                             isHindi = isHindi,
                             subScreen = subScreen,
                             requestedNoticesSegment = requestedNoticesSegment,
-                            showBanner = showBannerOnCurrentDestination,
-                            bannerAdUnitId = viewModel.adsController.bannerAdUnitId,
+                            showBanner = showBannerOnCurrentDestination && effectiveBannerEnabled,
+                            bannerAdUnitId = resolvedBannerUnit,
+                            bannerRefreshSec = parentAdsConfig.bannerRefreshSec,
+                            bannerNonPersonalizedOnly = adConsentSnapshot.useNonPersonalizedAdsOnly,
+                            onBannerError = adManager::recordBannerError,
+                            adDiagnostics = adDiagnostics,
+                            isPrivacyOptionsRequiredOverride = adConsentSnapshot.isPrivacyOptionsRequired,
                             isBottomBarInteractionBlocked = isBlockingOverlayActive,
                             readNoticeIds = readNoticeIds,
                             unreadNoticeCount = unreadNoticeCount,
@@ -370,6 +465,7 @@ fun SchoolParentApp(
                             onCloseHomework = {
                                 detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
+                                adManager.maybeShowInterstitialOnTransition(activity)
                             },
                             onOpenCurriculum = {
                                 detailReturnSubScreen = SubScreen.None
@@ -382,6 +478,7 @@ fun SchoolParentApp(
                             onCloseSubScreen = {
                                 detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
+                                adManager.maybeShowInterstitialOnTransition(activity)
                             },
                             onMarkAllNoticesRead = {
                                 if (activeChildId.isNotBlank()) {
@@ -423,7 +520,7 @@ fun SchoolParentApp(
                             onCloseDetail = {
                                 subScreen = detailReturnSubScreen
                                 detailReturnSubScreen = SubScreen.None
-                                viewModel.notifyTaskCompletedForInterstitial(activity)
+                                adManager.maybeShowInterstitialOnTransition(activity)
                             },
                             onCloseProfile = { subScreen = SubScreen.None },
                             onOpenLicenses = { subScreen = SubScreen.OpenSourceLicenses },
@@ -444,13 +541,35 @@ fun SchoolParentApp(
                             onResetDeletion = viewModel::resetAccountDeletion,
                             onSelectChild = viewModel::selectChild,
                             onShiftMonth = viewModel::shiftAttendanceMonth,
-                            onRefresh = viewModel::refreshData,
+                            onRefresh = {
+                                viewModel.refreshData()
+                                if (subScreen is SubScreen.None && uiState.currentTab == MainTab.HOME) {
+                                    busViewModel.refreshBoardingStatus()
+                                }
+                            },
                             onRetry = viewModel::retryLoad,
-                            onTaskCompleted = { viewModel.notifyTaskCompletedForInterstitial(activity) },
+                            onTaskCompleted = { adManager.maybeShowInterstitialOnTransition(activity) },
+                            busUiState = busUiState,
+                            onOpenBusTracking = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.BusTracking
+                            },
+                            onCloseBusTracking = {
+                                detailReturnSubScreen = SubScreen.None
+                                subScreen = SubScreen.None
+                            },
+                            onBusSelectShift = busViewModel::selectShift,
+                            onBusTapToContinue = busViewModel::retryRouteAndResume,
                             onLanguageChange = viewModel::setLanguage,
                             onThemeChange = viewModel::setThemeMode,
                             onDemoDataModeChange = viewModel::setDemoDataMode,
-                            onOpenAdPrivacyOptions = { viewModel.showAdPrivacyOptions(activity) },
+                            onOpenAdPrivacyOptions = {
+                                if (uiState.isPrivacyOptionsRequired) {
+                                    viewModel.showAdPrivacyOptions(activity)
+                                } else {
+                                    adManager.showPrivacyOptions(activity)
+                                }
+                            },
                             onDebugConsentGeographyChange = { mode ->
                                 viewModel.setDebugConsentGeography(mode, activity)
                             },
@@ -609,6 +728,11 @@ private fun MainPortalShell(
     requestedNoticesSegment: Int,
     showBanner: Boolean,
     bannerAdUnitId: String,
+    bannerRefreshSec: Long,
+    bannerNonPersonalizedOnly: Boolean,
+    onBannerError: (Int) -> Unit,
+    adDiagnostics: AdDiagnosticsSnapshot,
+    isPrivacyOptionsRequiredOverride: Boolean,
     isBottomBarInteractionBlocked: Boolean,
     readNoticeIds: Set<String>,
     unreadNoticeCount: Int,
@@ -652,6 +776,11 @@ private fun MainPortalShell(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onTaskCompleted: () -> Unit,
+    busUiState: BusTrackingUiState,
+    onOpenBusTracking: () -> Unit,
+    onCloseBusTracking: () -> Unit,
+    onBusSelectShift: (BusShift) -> Unit,
+    onBusTapToContinue: () -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onDemoDataModeChange: (DemoDataMode) -> Unit,
@@ -881,6 +1010,15 @@ private fun MainPortalShell(
                                         )
                                     }
 
+                                    SubScreen.BusTracking -> BusTrackingScreen(
+                                        uiState = busUiState,
+                                        isHindi = isHindi,
+                                        onBack = onCloseBusTracking,
+                                        onSelectShift = onBusSelectShift,
+                                        onTapToContinue = onBusTapToContinue,
+                                        modifier = contentModifier,
+                                    )
+
                                     is SubScreen.Detail -> NoticeDiaryDetailScreen(
                                         payload = subScreen.payload,
                                         isHindi = isHindi,
@@ -911,7 +1049,7 @@ private fun MainPortalShell(
                                         isDebugBuild = uiState.isDebugBuild,
                                         demoDataMode = uiState.demoDataMode,
                                         onDemoDataModeChange = onDemoDataModeChange,
-                                        isPrivacyOptionsRequired = uiState.isPrivacyOptionsRequired,
+                                        isPrivacyOptionsRequired = uiState.isPrivacyOptionsRequired || isPrivacyOptionsRequiredOverride,
                                         onOpenAdPrivacyOptions = onOpenAdPrivacyOptions,
                                         debugConsentGeography = uiState.debugConsentGeography,
                                         onDebugConsentGeographyChange = onDebugConsentGeographyChange,
@@ -949,6 +1087,7 @@ private fun MainPortalShell(
                                         isDemoSession = uiState.isDemoSession,
                                         selectedChildRichFields = selectedChildRichFields,
                                         schoolLookupDiagnostic = schoolLookupDiagnostic,
+                                        adDiagnostics = adDiagnostics,
                                         modifier = contentModifier,
                                     )
 
@@ -1012,6 +1151,8 @@ private fun MainPortalShell(
                                                 onTwoStepSubmitAdvancedToken = onTwoStepSubmitAdvancedToken,
                                                 onTwoStepOpenAdvancedToken = onTwoStepOpenAdvancedToken,
                                                 onTwoStepBackToSteps = onTwoStepBackToSteps,
+                                                busRowUiState = busUiState.toHomeRowState(),
+                                                onOpenBusTracking = onOpenBusTracking,
                                                 modifier = contentModifier,
                                             )
 
@@ -1149,6 +1290,9 @@ private fun MainPortalShell(
                                 refreshTick = uiState.bannerRefreshTick,
                                 adsEnabled = uiState.bannerAdsEnabled && showBanner,
                                 canRequestAds = uiState.canRequestAds,
+                                refreshIntervalSec = bannerRefreshSec,
+                                nonPersonalizedOnly = bannerNonPersonalizedOnly,
+                                onBannerError = onBannerError,
                                 isOnline = uiState.isOnline,
                                 onSlotHeightChanged = { loadedAdSlotHeight = it },
                             )

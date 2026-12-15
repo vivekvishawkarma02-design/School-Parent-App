@@ -3,6 +3,8 @@ package com.example.parent.data
 import android.content.Context
 import com.example.parent.BuildConfig
 import com.example.parent.ads.AdsConfig
+import com.example.parent.bus.BusConfigRegistry
+import com.example.parent.bus.ParentBusConfig
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -27,6 +29,8 @@ object RemoteConfigDefaults {
 
     fun allDefaults(): Map<String, Any> = buildMap {
         putAll(AdsConfig.defaultMap())
+        putAll(com.example.parent.ads.ParentAdsConfig.defaultMap())
+        putAll(ParentBusConfig.defaultMap())
         put(KEY_USE_FIRESTORE_DATA_SOURCE, DEFAULT_USE_FIRESTORE_DATA_SOURCE)
         put(KEY_APP_CHECK_ENABLED, DEFAULT_APP_CHECK_ENABLED)
         put(KEY_PRIVACY_POLICY_URL, BuildConfig.PRIVACY_POLICY_URL.trim())
@@ -63,6 +67,7 @@ data class FeatureFlagsSnapshot(
     val privacyPolicyUrl: String = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.PRIVACY_POLICY_URL),
     val termsUrl: String = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.TERMS_URL),
     val supportEmail: String = LegalSupportConfig.sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL),
+    val busConfig: ParentBusConfig = ParentBusConfig(),
     val fetchSucceeded: Boolean = true,
     val errorMessage: String? = null,
 ) {
@@ -98,14 +103,17 @@ class FirebaseFeatureFlagsGateway(
         val fallbackPrivacy = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.PRIVACY_POLICY_URL)
         val fallbackTerms = LegalSupportConfig.sanitizeLegalUrl(BuildConfig.TERMS_URL)
         val fallbackSupport = LegalSupportConfig.sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL)
+        val fallbackBusConfig = ParentBusConfig()
         val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
         if (!hasFirebase) {
+            BusConfigRegistry.replace(fallbackBusConfig)
             return FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore,
                 appCheckEnabled = fallbackAppCheck,
                 privacyPolicyUrl = fallbackPrivacy,
                 termsUrl = fallbackTerms,
                 supportEmail = fallbackSupport,
+                busConfig = fallbackBusConfig,
                 fetchSucceeded = true,
             )
         }
@@ -132,6 +140,8 @@ class FirebaseFeatureFlagsGateway(
             val remoteSupport = LegalSupportConfig.sanitizeSupportEmail(
                 remoteConfig.getString(RemoteConfigDefaults.KEY_SUPPORT_EMAIL),
             ).ifBlank { fallbackSupport }
+            val remoteBusConfig = ParentBusConfig.fromRemoteConfig(remoteConfig)
+            BusConfigRegistry.replace(remoteBusConfig)
 
             FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore || remoteFirestore,
@@ -139,15 +149,18 @@ class FirebaseFeatureFlagsGateway(
                 privacyPolicyUrl = remotePrivacy,
                 termsUrl = remoteTerms,
                 supportEmail = remoteSupport,
+                busConfig = remoteBusConfig,
                 fetchSucceeded = true,
             )
         }.getOrElse { err ->
+            BusConfigRegistry.replace(fallbackBusConfig)
             FeatureFlagsSnapshot(
                 useFirestore = fallbackFirestore,
                 appCheckEnabled = fallbackAppCheck,
                 privacyPolicyUrl = fallbackPrivacy,
                 termsUrl = fallbackTerms,
                 supportEmail = fallbackSupport,
+                busConfig = fallbackBusConfig,
                 fetchSucceeded = false,
                 errorMessage = err.localizedMessage ?: err::class.java.simpleName,
             )

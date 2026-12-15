@@ -40,9 +40,10 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
-          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APP_ID_PARENT: ${{ secrets.ADMOB_APP_ID_PARENT || secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_PARENT: ${{ secrets.ADMOB_BANNER_PARENT || secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_PARENT: ${{ secrets.ADMOB_INTERSTITIAL_PARENT || secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APPOPEN_PARENT: ${{ secrets.ADMOB_APPOPEN_PARENT }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
@@ -59,10 +60,7 @@ jobs:
             UPLOAD_KEYSTORE_BASE64 \
             STORE_PASSWORD \
             KEY_PASSWORD \
-            GOOGLE_SERVICES_JSON \
-            ADMOB_APP_ID \
-            ADMOB_BANNER_ID \
-            ADMOB_INTERSTITIAL_ID; do
+            GOOGLE_SERVICES_JSON; do
             if [ -z "${!var_name}" ]; then
               echo "::error::Missing required GitHub secret: $var_name"
               exit 1
@@ -70,9 +68,11 @@ jobs:
           done
 
           TEST_PREFIX="ca-app-pub-3940256099942544"
-          for ad_var in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID; do
+          for ad_var in ADMOB_APP_ID_PARENT ADMOB_BANNER_PARENT ADMOB_INTERSTITIAL_PARENT ADMOB_APPOPEN_PARENT; do
             ad_val="${!ad_var}"
-            if [[ "$ad_val" == "$TEST_PREFIX"* ]]; then
+            if [ -z "$ad_val" ]; then
+              echo "::warning::Optional secret $ad_var is empty; ads using it will remain disabled in release."
+            elif [[ "$ad_val" == "$TEST_PREFIX"* ]]; then
               echo "::error::Google sample/test AdMob ID is not allowed for release ($ad_var)."
               exit 1
             fi
@@ -103,9 +103,10 @@ jobs:
       - name: Configure release upload keystore and production AdMob env
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
-          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APP_ID_PARENT: ${{ secrets.ADMOB_APP_ID_PARENT || secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_PARENT: ${{ secrets.ADMOB_BANNER_PARENT || secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_PARENT: ${{ secrets.ADMOB_INTERSTITIAL_PARENT || secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APPOPEN_PARENT: ${{ secrets.ADMOB_APPOPEN_PARENT }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           KEYSTORE_FILE="$RUNNER_TEMP/upload-keystore.jks"
@@ -117,9 +118,18 @@ jobs:
           echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 
           {
-            printf 'ADMOB_APP_ID=%s\n' "$ADMOB_APP_ID"
-            printf 'ADMOB_BANNER_AD_UNIT_ID=%s\n' "$ADMOB_BANNER_ID"
-            printf 'ADMOB_INTERSTITIAL_AD_UNIT_ID=%s\n' "$ADMOB_INTERSTITIAL_ID"
+            if [ -n "$ADMOB_APP_ID_PARENT" ]; then
+              printf 'ADMOB_APP_ID_PARENT=%s\n' "$ADMOB_APP_ID_PARENT"
+            fi
+            if [ -n "$ADMOB_BANNER_PARENT" ]; then
+              printf 'ADMOB_BANNER_PARENT=%s\n' "$ADMOB_BANNER_PARENT"
+            fi
+            if [ -n "$ADMOB_INTERSTITIAL_PARENT" ]; then
+              printf 'ADMOB_INTERSTITIAL_PARENT=%s\n' "$ADMOB_INTERSTITIAL_PARENT"
+            fi
+            if [ -n "$ADMOB_APPOPEN_PARENT" ]; then
+              printf 'ADMOB_APPOPEN_PARENT=%s\n' "$ADMOB_APPOPEN_PARENT"
+            fi
             if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
               printf 'GOOGLE_WEB_CLIENT_ID=%s\n' "$GOOGLE_WEB_CLIENT_ID"
             fi
@@ -130,9 +140,10 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
-          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APP_ID_PARENT: ${{ secrets.ADMOB_APP_ID_PARENT || secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_PARENT: ${{ secrets.ADMOB_BANNER_PARENT || secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_PARENT: ${{ secrets.ADMOB_INTERSTITIAL_PARENT || secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_APPOPEN_PARENT: ${{ secrets.ADMOB_APPOPEN_PARENT }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           TERMS_URL: ${{ vars.TERMS_URL }}

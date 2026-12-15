@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_01",
+  "driverUid": "driver_uid_ended_secret",
+  "tripId": "trip_ended_secret",
+  "status": "ENDED",
+  "shift": "MORNING",
+  "lat": 28.6250,
+  "lng": 77.2240,
+  "speedMps": 5.0,
+  "headingDeg": 45.0,
+  "accuracyM": 12.0,
+  "updatedAtMs": 1765681800000
+}

@@ -322,14 +322,15 @@ class PlayReleaseReadinessTest {
     }
 
     @Test
-    fun `ads code enforces PG rating, omits child-directed tagging, and has zero hardcoded test devices`() {
+    fun `ads code enforces G rating, child-directed false, and zero hardcoded test devices`() {
         val root = locateProjectRoot()
         val adsDir = File(root, "app/src/main/java/com/example/parent/ads")
         val adsFiles = adsDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         val combined = adsFiles.joinToString("\n") { it.readText() }
 
-        assertTrue(combined.contains("MAX_AD_CONTENT_RATING_PG"))
-        assertFalse(combined.contains("setTagForChildDirectedTreatment"))
+        assertTrue(combined.contains("MAX_AD_CONTENT_RATING_G"))
+        assertTrue(combined.contains("TAG_FOR_CHILD_DIRECTED_TREATMENT_FALSE"))
+        assertFalse(combined.contains("TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE"))
         assertFalse(combined.contains("setTagForUnderAgeOfConsent(true)"))
         assertFalse(combined.contains("addTestDeviceHashedId"))
     }
@@ -342,7 +343,10 @@ class PlayReleaseReadinessTest {
         val debugWorkflow = File(root, ".github/workflows/build-apk.yml").readText()
 
         assertTrue(releaseWorkflow.contains("UPLOAD_KEYSTORE_BASE64"))
-        assertTrue(releaseWorkflow.contains("ADMOB_APP_ID"))
+        assertTrue(releaseWorkflow.contains("ADMOB_APP_ID_PARENT"))
+        assertTrue(releaseWorkflow.contains("ADMOB_BANNER_PARENT"))
+        assertTrue(releaseWorkflow.contains("ADMOB_INTERSTITIAL_PARENT"))
+        assertTrue(releaseWorkflow.contains("ADMOB_APPOPEN_PARENT"))
         assertTrue(releaseWorkflow.contains("com.vivek.schoolparent"))
         assertTrue(releaseWorkflow.contains(":app:bundleRelease"))
         assertTrue(releaseWorkflow.contains("mapping.txt"))

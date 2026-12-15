@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_01",
+  "driverUid": "driver_secret",
+  "tripId": "trip_secret",
+  "status": "LIVE",
+  "shift": "UNKNOWN_SHIFT",
+  "lat": 125.5,
+  "lng": "not-a-number",
+  "speedMps": 9999.0,
+  "headingDeg": -45.0,
+  "accuracyM": 99999.0,
+  "atStopOrder": 999,
+  "updatedAtMs": "bad_timestamp"
+}

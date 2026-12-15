@@ -20,21 +20,35 @@ android {
   val propVersionName = project.findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() }
 
   val releaseAdMobAppId = (
-    project.findProperty("ADMOB_APP_ID")?.toString()
+    project.findProperty("ADMOB_APP_ID_PARENT")?.toString()
+      ?: System.getenv("ADMOB_APP_ID_PARENT")
+      ?: project.findProperty("ADMOB_APP_ID")?.toString()
       ?: System.getenv("ADMOB_APP_ID")
     )?.takeIf { it.isNotBlank() } ?: ""
   val releaseAdMobBannerId = (
-    project.findProperty("ADMOB_BANNER_ID")?.toString()
+    project.findProperty("ADMOB_BANNER_PARENT")?.toString()
+      ?: System.getenv("ADMOB_BANNER_PARENT")
+      ?: project.findProperty("ADMOB_BANNER_ID")?.toString()
       ?: System.getenv("ADMOB_BANNER_ID")
       ?: project.findProperty("ADMOB_BANNER_AD_UNIT_ID")?.toString()
       ?: System.getenv("ADMOB_BANNER_AD_UNIT_ID")
     )?.takeIf { it.isNotBlank() } ?: ""
   val releaseAdMobInterstitialId = (
-    project.findProperty("ADMOB_INTERSTITIAL_ID")?.toString()
+    project.findProperty("ADMOB_INTERSTITIAL_PARENT")?.toString()
+      ?: System.getenv("ADMOB_INTERSTITIAL_PARENT")
+      ?: project.findProperty("ADMOB_INTERSTITIAL_ID")?.toString()
       ?: System.getenv("ADMOB_INTERSTITIAL_ID")
       ?: project.findProperty("ADMOB_INTERSTITIAL_AD_UNIT_ID")?.toString()
       ?: System.getenv("ADMOB_INTERSTITIAL_AD_UNIT_ID")
     )?.takeIf { it.isNotBlank() } ?: ""
+  val releaseAdMobAppOpenId = (
+    project.findProperty("ADMOB_APPOPEN_PARENT")?.toString()
+      ?: System.getenv("ADMOB_APPOPEN_PARENT")
+      ?: project.findProperty("ADMOB_APPOPEN_ID")?.toString()
+      ?: System.getenv("ADMOB_APPOPEN_ID")
+    )?.takeIf { it.isNotBlank() } ?: ""
+
+  val googleTestAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 
   fun sanitizeConfigString(raw: String?): String =
     (raw ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"")
@@ -67,6 +81,26 @@ android {
     buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
     buildConfigField(
       "String",
+      "ADMOB_APP_ID_PARENT",
+      "\"${sanitizeConfigString(releaseAdMobAppId)}\"",
+    )
+    buildConfigField(
+      "String",
+      "ADMOB_BANNER_PARENT",
+      "\"${sanitizeConfigString(releaseAdMobBannerId)}\"",
+    )
+    buildConfigField(
+      "String",
+      "ADMOB_INTERSTITIAL_PARENT",
+      "\"${sanitizeConfigString(releaseAdMobInterstitialId)}\"",
+    )
+    buildConfigField(
+      "String",
+      "ADMOB_APPOPEN_PARENT",
+      "\"${sanitizeConfigString(releaseAdMobAppOpenId)}\"",
+    )
+    buildConfigField(
+      "String",
       "RELEASE_ADMOB_BANNER_OVERRIDE",
       "\"${sanitizeConfigString(releaseAdMobBannerId)}\"",
     )
@@ -76,8 +110,7 @@ android {
       "\"${sanitizeConfigString(releaseAdMobInterstitialId)}\"",
     )
     manifestPlaceholders["ADMOB_APP_ID"] =
-      System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
-        ?: "ca-app-pub-3940256099942544~3347511713"
+      releaseAdMobAppId.takeIf { it.isNotBlank() } ?: googleTestAdMobAppId
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -119,7 +152,10 @@ android {
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
       buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "true")
       buildConfigField("boolean", "ALLOW_TEST_AD_IDS", "false")
-      manifestPlaceholders["ADMOB_APP_ID"] = releaseAdMobAppId
+      // Fallback to official Google test App ID placeholder if secret is empty so build succeeds;
+      // runtime AdsConfig disables ads whenever ADMOB_*_PARENT is empty or test-prefixed in release.
+      manifestPlaceholders["ADMOB_APP_ID"] =
+        releaseAdMobAppId.takeIf { it.isNotBlank() } ?: googleTestAdMobAppId
       manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "true"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -130,6 +166,7 @@ android {
       buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", useFirestoreInDebug.toString())
       buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "false")
       buildConfigField("boolean", "ALLOW_TEST_AD_IDS", "true")
+      manifestPlaceholders["ADMOB_APP_ID"] = googleTestAdMobAppId
       manifestPlaceholders["FIREBASE_CRASHLYTICS_COLLECTION_ENABLED"] = "false"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -143,13 +180,15 @@ android {
   if (isReleaseTaskRequested) {
     val testPrefix = "ca-app-pub-3940256099942544"
     val missingIds = buildList {
-      if (releaseAdMobAppId.isBlank() || releaseAdMobAppId.startsWith(testPrefix)) add("ADMOB_APP_ID")
-      if (releaseAdMobBannerId.isBlank() || releaseAdMobBannerId.startsWith(testPrefix)) add("ADMOB_BANNER_ID")
-      if (releaseAdMobInterstitialId.isBlank() || releaseAdMobInterstitialId.startsWith(testPrefix)) add("ADMOB_INTERSTITIAL_ID")
+      if (releaseAdMobAppId.isBlank() || releaseAdMobAppId.startsWith(testPrefix)) add("ADMOB_APP_ID_PARENT")
+      if (releaseAdMobBannerId.isBlank() || releaseAdMobBannerId.startsWith(testPrefix)) add("ADMOB_BANNER_PARENT")
+      if (releaseAdMobInterstitialId.isBlank() || releaseAdMobInterstitialId.startsWith(testPrefix)) add("ADMOB_INTERSTITIAL_PARENT")
+      if (releaseAdMobAppOpenId.isBlank() || releaseAdMobAppOpenId.startsWith(testPrefix)) add("ADMOB_APPOPEN_PARENT")
     }
     if (missingIds.isNotEmpty()) {
-      throw GradleException(
-        "Release build blocked: missing or test AdMob IDs for ${missingIds.joinToString(", ")}. Provide production secrets.",
+      logger.warn(
+        "AdMob secrets missing or using test IDs for ${missingIds.joinToString(", ")}. " +
+          "Release build will succeed, and affected ad formats will remain disabled at runtime.",
       )
     }
   }

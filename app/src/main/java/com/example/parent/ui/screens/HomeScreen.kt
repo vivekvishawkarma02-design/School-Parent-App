@@ -132,6 +132,8 @@ fun HomeScreen(
     onTwoStepSubmitAdvancedToken: () -> Unit = {},
     onTwoStepOpenAdvancedToken: () -> Unit = {},
     onTwoStepBackToSteps: () -> Unit = {},
+    busRowUiState: com.example.parent.ui.state.HomeBusRowState? = null,
+    onOpenBusTracking: () -> Unit = {},
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -539,7 +541,12 @@ fun HomeScreen(
                                     val transportInfo = activeSummary.child.transport
                                     if (transportInfo != null) {
                                         StaggeredGlassEntrance(index = 8) {
-                                            TransportSummaryCard(transport = transportInfo)
+                                            TransportSummaryCard(
+                                                transport = transportInfo,
+                                                busRowUiState = busRowUiState,
+                                                isHindi = isHindi,
+                                                onOpenBusTracking = onOpenBusTracking,
+                                            )
                                         }
                                     }
 
@@ -593,9 +600,13 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TransportSummaryCard(
     transport: com.example.parent.model.TransportInfo,
+    busRowUiState: com.example.parent.ui.state.HomeBusRowState? = null,
+    isHindi: Boolean = true,
+    onOpenBusTracking: () -> Unit = {},
 ) {
     LiquidGlassCard(
         modifier = Modifier
@@ -638,6 +649,66 @@ private fun TransportSummaryCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (busRowUiState != null && busRowUiState.visible) {
+            Spacer(modifier = Modifier.height(10.dp))
+            androidx.compose.material3.HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_bus_row"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.bus_row_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    val boarding = busRowUiState.boardingStatus
+                    val boardingLabel = if (boarding != null) {
+                        com.example.parent.bus.BusTrackingEngine.formatBoardingSummary(boarding, isHindi)
+                    } else {
+                        stringResource(R.string.bus_boarding_waiting)
+                    }
+                    val boardingTone = when (boarding?.status) {
+                        com.example.parent.bus.BusBoardingStatus.BOARDED -> StatusTone.INFO
+                        com.example.parent.bus.BusBoardingStatus.DROPPED -> StatusTone.SUCCESS
+                        else -> StatusTone.NEUTRAL
+                    }
+                    StatusChip(
+                        text = boardingLabel,
+                        tone = boardingTone,
+                        cornerRadius = 10.dp,
+                        modifier = Modifier.testTag("home_bus_boarding_chip"),
+                    )
+                }
+
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = onOpenBusTracking,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_track_bus_button"),
+                ) {
+                    val eta = busRowUiState.liveEta
+                    val etaSuffix = when {
+                        eta?.arrivingNow == true -> " • ${com.example.parent.bus.BusTrackingEngine.formatEtaLabel(eta, isHindi)}"
+                        eta?.minutes != null -> " • ${stringResource(R.string.bus_eta_short_format, eta.minutes)}"
+                        else -> ""
+                    }
+                    Text(
+                        text = "${stringResource(R.string.track_bus_button)}$etaSuffix",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
     }
 }

@@ -32,110 +32,28 @@ interface AdConsentGateway {
 }
 
 /**
- * Wraps Google User Messaging Platform (UMP) consent handling.
- * - Parent app: never tags users as under age of consent or child-directed.
+ * Wraps [ConsentManager] so [ParentAppViewModel] and [AdManager] share a single UMP state.
+ * - Parent app: tags childDirectedTreatment=false and underAgeOfConsent=false.
  * - Blocks ad requests until canRequestAds is true.
  * - Shows consent form only when required (EEA/UK); non-EEA (e.g., India) skips prompt cleanly.
  */
 class UmpAdConsentManager(
     context: Context,
-    private val isDebugBuild: Boolean = BuildConfig.DEBUG,
+    isDebugBuild: Boolean = BuildConfig.DEBUG,
+    private val delegate: ConsentManager = ConsentManager.shared(context, isDebugBuild),
 ) : AdConsentGateway {
 
-    private val consentInformation: ConsentInformation? =
-        runCatching { UserMessagingPlatform.getConsentInformation(context) }.getOrNull()
-
-    private val _consentState = MutableStateFlow(
-        AdConsentState(
-            canRequestAds = false,
-            isPrivacyOptionsRequired = isPrivacyRequired(consentInformation),
-            hasCompletedInitialCheck = false,
-        ),
-    )
-    override val consentState: StateFlow<AdConsentState> = _consentState.asStateFlow()
+    override val consentState: StateFlow<AdConsentState> = delegate.consentState
 
     override fun refreshConsentOnLaunch(activity: Activity, onReady: () -> Unit) {
-        val info = consentInformation
-        if (info == null) {
-            _consentState.value = _consentState.value.copy(
-                canRequestAds = false,
-                isPrivacyOptionsRequired = false,
-                hasCompletedInitialCheck = true,
-            )
-            onReady()
-            return
-        }
-
-        val params = buildConsentRequestParameters(activity)
-        runCatching {
-            info.requestConsentInfoUpdate(
-                activity,
-                params,
-                {
-                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
-                        syncFromConsentInformation(info)
-                        onReady()
-                    }
-                },
-                {
-                    syncFromConsentInformation(info)
-                    onReady()
-                },
-            )
-        }.onFailure {
-            syncFromConsentInformation(info)
-            onReady()
-        }
+        delegate.refreshConsentOnLaunch(activity, onReady)
     }
 
     override fun showPrivacyOptionsForm(activity: Activity) {
-        val info = consentInformation ?: return
-        runCatching {
-            UserMessagingPlatform.showPrivacyOptionsForm(activity) {
-                syncFromConsentInformation(info)
-            }
-        }
+        delegate.showPrivacyOptionsForm(activity)
     }
 
     override fun setDebugGeography(mode: DebugConsentGeography, activity: Activity?) {
-        if (!isDebugBuild) return
-        _consentState.value = _consentState.value.copy(debugGeography = mode)
-        if (activity != null) {
-            runCatching { consentInformation?.reset() }
-            refreshConsentOnLaunch(activity)
-        }
-    }
-
-    private fun buildConsentRequestParameters(activity: Activity): ConsentRequestParameters {
-        val builder = ConsentRequestParameters.Builder()
-            .setTagForUnderAgeOfConsent(false)
-
-        if (isDebugBuild && _consentState.value.debugGeography != DebugConsentGeography.DISABLED) {
-            val geographyValue = when (_consentState.value.debugGeography) {
-                DebugConsentGeography.EEA -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA
-                DebugConsentGeography.NOT_EEA -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_NOT_EEA
-                DebugConsentGeography.DISABLED -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_DISABLED
-            }
-            val debugSettings = ConsentDebugSettings.Builder(activity)
-                .setDebugGeography(geographyValue)
-                .build()
-            builder.setConsentDebugSettings(debugSettings)
-        }
-        return builder.build()
-    }
-
-    private fun syncFromConsentInformation(info: ConsentInformation) {
-        _consentState.value = _consentState.value.copy(
-            canRequestAds = runCatching { info.canRequestAds() }.getOrDefault(false),
-            isPrivacyOptionsRequired = isPrivacyRequired(info),
-            hasCompletedInitialCheck = true,
-        )
-    }
-
-    private fun isPrivacyRequired(info: ConsentInformation?): Boolean {
-        if (info == null) return false
-        return runCatching {
-            info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-        }.getOrDefault(false)
+        delegate.setDebugGeography(mode, activity)
     }
 }

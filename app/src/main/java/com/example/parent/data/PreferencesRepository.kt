@@ -16,7 +16,10 @@ import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
+import java.security.MessageDigest
 
 private val Context.parentPrefsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "school_parent_prefs",
@@ -26,6 +29,12 @@ data class ConfirmedSchool(
     val orgId: String,
     val name: String,
     val code: String,
+)
+
+data class CachedBusRouteRecord(
+    val routeJson: String,
+    val updatedAtMs: Long,
+    val fetchedAtMs: Long,
 )
 
 interface ParentPreferences {
@@ -48,6 +57,14 @@ interface ParentPreferences {
         get() = MutableStateFlow(0L)
     val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride>
         get() = MutableStateFlow(DebugDataSourceOverride.AUTO)
+    val adLastInterstitialShownMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
+    val adLastStartupShownMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
+    val adFirstSessionStartedAtMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
+    val adDailyInterstitialStateFlow: Flow<Pair<String, Int>>
+        get() = MutableStateFlow("" to 0)
 
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setThemeMode(mode: ThemeMode)
@@ -62,6 +79,12 @@ interface ParentPreferences {
     suspend fun setLinkWrongAttempts(attempts: Int) {}
     suspend fun setLinkCooldownUntilMs(untilMs: Long) {}
     suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {}
+    suspend fun setAdLastInterstitialShownMs(epochMs: Long) {}
+    suspend fun setAdLastStartupShownMs(epochMs: Long) {}
+    suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {}
+    suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {}
+    suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? = null
+    suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {}
     suspend fun clearAllPreferences() {}
 }
 
@@ -84,6 +107,11 @@ class PreferencesRepository(
         val LINK_WRONG_ATTEMPTS = intPreferencesKey("link_wrong_attempts")
         val LINK_COOLDOWN_UNTIL_MS = longPreferencesKey("link_cooldown_until_ms")
         val DEBUG_DATA_SOURCE_OVERRIDE = stringPreferencesKey("debug_data_source_override")
+        val AD_LAST_INTERSTITIAL_MS = longPreferencesKey("ad_last_interstitial_ms")
+        val AD_LAST_STARTUP_MS = longPreferencesKey("ad_last_startup_ms")
+        val AD_FIRST_SESSION_START_MS = longPreferencesKey("ad_first_session_start_ms")
+        val AD_DAILY_INTERSTITIAL_DATE_IST = stringPreferencesKey("ad_daily_interstitial_date_ist")
+        val AD_DAILY_INTERSTITIAL_COUNT = intPreferencesKey("ad_daily_interstitial_count")
     }
 
     override val languageFlow: Flow<AppLanguage> = context.parentPrefsDataStore.data.map { prefs ->
@@ -147,6 +175,28 @@ class PreferencesRepository(
             val raw = prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE]
             DebugDataSourceOverride.entries.firstOrNull { it.name == raw }
                 ?: DebugDataSourceOverride.AUTO
+        }
+
+    override val adLastInterstitialShownMsFlow: Flow<Long> =
+        context.parentPrefsDataStore.data.map { prefs ->
+            prefs[Keys.AD_LAST_INTERSTITIAL_MS] ?: 0L
+        }
+
+    override val adLastStartupShownMsFlow: Flow<Long> =
+        context.parentPrefsDataStore.data.map { prefs ->
+            prefs[Keys.AD_LAST_STARTUP_MS] ?: 0L
+        }
+
+    override val adFirstSessionStartedAtMsFlow: Flow<Long> =
+        context.parentPrefsDataStore.data.map { prefs ->
+            prefs[Keys.AD_FIRST_SESSION_START_MS] ?: 0L
+        }
+
+    override val adDailyInterstitialStateFlow: Flow<Pair<String, Int>> =
+        context.parentPrefsDataStore.data.map { prefs ->
+            val date = prefs[Keys.AD_DAILY_INTERSTITIAL_DATE_IST].orEmpty()
+            val count = (prefs[Keys.AD_DAILY_INTERSTITIAL_COUNT] ?: 0).coerceAtLeast(0)
+            date to count
         }
 
     override suspend fun setLanguage(language: AppLanguage) {
@@ -231,9 +281,76 @@ class PreferencesRepository(
         }
     }
 
+    override suspend fun setAdLastInterstitialShownMs(epochMs: Long) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.AD_LAST_INTERSTITIAL_MS] = epochMs.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun setAdLastStartupShownMs(epochMs: Long) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.AD_LAST_STARTUP_MS] = epochMs.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.AD_FIRST_SESSION_START_MS] = epochMs.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[Keys.AD_DAILY_INTERSTITIAL_DATE_IST] = dateIst.trim()
+            prefs[Keys.AD_DAILY_INTERSTITIAL_COUNT] = count.coerceAtLeast(0)
+        }
+    }
+
+    override suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? {
+        val cleanOrg = orgId.trim()
+        val cleanBus = busKey.trim()
+        if (cleanOrg.isEmpty() || cleanBus.isEmpty()) return null
+        val key = busRouteCacheKey(cleanOrg, cleanBus)
+        val raw = context.parentPrefsDataStore.data.firstOrNull()?.get(key)?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching {
+            val obj = JSONObject(raw)
+            val routeJson = obj.optString("routeJson", "")
+            if (routeJson.isBlank()) return null
+            CachedBusRouteRecord(
+                routeJson = routeJson,
+                updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L),
+                fetchedAtMs = obj.optLong("fetchedAtMs", 0L).coerceAtLeast(0L),
+            )
+        }.getOrNull()
+    }
+
+    override suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {
+        val cleanOrg = orgId.trim()
+        val cleanBus = busKey.trim()
+        if (cleanOrg.isEmpty() || cleanBus.isEmpty() || record.routeJson.isBlank()) return
+        val key = busRouteCacheKey(cleanOrg, cleanBus)
+        val payload = JSONObject().apply {
+            put("routeJson", record.routeJson)
+            put("updatedAtMs", record.updatedAtMs.coerceAtLeast(0L))
+            put("fetchedAtMs", record.fetchedAtMs.coerceAtLeast(0L))
+        }.toString()
+        context.parentPrefsDataStore.edit { prefs ->
+            prefs[key] = payload
+        }
+    }
+
     override suspend fun clearAllPreferences() {
         context.parentPrefsDataStore.edit { prefs ->
             prefs.clear()
         }
+    }
+
+    private fun busRouteCacheKey(orgId: String, busKey: String): Preferences.Key<String> {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$orgId\u0000$busKey".toByteArray(Charsets.UTF_8))
+            .take(16)
+            .joinToString("") { "%02x".format(it) }
+        return stringPreferencesKey("bus_route_cache_$digest")
     }
 }

@@ -241,12 +241,41 @@ object ChildSummaryMapper {
         val pickupTime = asString(transportMap["pickupTime"])
             .ifBlank { asString(transportMap["time"]) }
             .trim()
-        if (busName.isBlank() && busNumber.isBlank() && stopName.isBlank() && pickupTime.isBlank()) return null
+        val busKey = asString(transportMap["busKey"]).trim()
+        val stopId = asString(transportMap["stopId"]).trim()
+        val pickupOrder = asLongOrNull(transportMap["pickupOrder"])
+            ?.takeIf { it in 1L..200L }
+            ?.toInt()
+        val dropOrder = asLongOrNull(transportMap["dropOrder"])
+            ?.takeIf { it in 1L..200L }
+            ?.toInt()
+        val rawShift = asString(transportMap["shift"]).trim().uppercase(Locale.US)
+        val shift = when (rawShift) {
+            "MORNING", "EVENING", "BOTH" -> rawShift
+            else -> ""
+        }
+        val dropTime = asString(transportMap["dropTime"]).trim()
+        if (busName.isBlank() &&
+            busNumber.isBlank() &&
+            stopName.isBlank() &&
+            pickupTime.isBlank() &&
+            busKey.isBlank() &&
+            stopId.isBlank() &&
+            dropTime.isBlank()
+        ) {
+            return null
+        }
         return TransportInfo(
             busName = busName,
             busNumber = busNumber,
             stopName = stopName,
             pickupTime = pickupTime,
+            busKey = busKey,
+            stopId = stopId,
+            pickupOrder = pickupOrder,
+            dropOrder = dropOrder,
+            shift = shift,
+            dropTime = dropTime,
         )
     }
 

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_01",
+  "busName": "Bus No. 1 - North Route",
+  "busNumber": "DL-1PC-4412",
+  "shifts": ["MORNING", "EVENING"],
+  "updatedAtMs": 1765678000000,
+  "morningStops": [
+    { "order": 1, "stopId": "stop_1", "name": "Station Chowk", "scheduledTime": "07:05", "lat": 28.6105, "lng": 77.2040 },
+    { "order": 2, "stopId": "stop_2", "name": "Civil Lines", "scheduledTime": "07:12", "lat": 28.6148, "lng": 77.2102 },
+    { "order": 3, "stopId": "stop_3", "name": "Shastri Nagar", "scheduledTime": "07:20", "lat": 28.6189, "lng": 77.2165 },
+    { "order": 4, "stopId": "stop_4", "name": "Gandhi Park", "scheduledTime": "07:28", "lat": 28.6224, "lng": 77.2202 },
+    { "order": 5, "stopId": "stop_5", "name": "School Gate", "scheduledTime": "07:35", "lat": 28.6261, "lng": 77.2248 }
+  ],
+  "eveningStops": [
+    { "order": 1, "stopId": "stop_5", "name": "School Gate", "scheduledTime": "14:00", "lat": 28.6261, "lng": 77.2248 },
+    { "order": 2, "stopId": "stop_4", "name": "Gandhi Park", "scheduledTime": "14:07", "lat": 28.6224, "lng": 77.2202 },
+    { "order": 3, "stopId": "stop_3", "name": "Shastri Nagar", "scheduledTime": "14:15", "lat": 28.6189, "lng": 77.2165 },
+    { "order": 4, "stopId": "stop_2", "name": "Civil Lines", "scheduledTime": "14:22", "lat": 28.6148, "lng": 77.2102 },
+    { "order": 5, "stopId": "stop_1", "name": "Station Chowk", "scheduledTime": "14:30", "lat": 28.6105, "lng": 77.2040 }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_01",
+  "status": "WAITING",
+  "shift": "MORNING",
+  "updatedAtMs": 1765679400000
+}

@@ -13,3 +13,16 @@ These JSON fixtures mirror the exact documents published by the main School Repo
 - `v1-rich-m9.json`: Hand-written schema v1 fixture (authored from Parent Data Contract v1 M9 spec) adding optional `curriculum` (5 subjects including a `totalChapters: 0` no-plan subject) and `library` (`openLoans`, `openCount`, `overdueCount`, and `pendingFinePaise` in **PAISE** alongside rupee-based `fees.totalDue`).
 - `childSummary_truncated.json`: Document with `truncated: true` indicating capped embedded lists.
 - `parentLinkCode_active.json`: Active one-time guardian link code document (`usesLeft: 2`, `expiresAtMs: 1798761599999`, `revoked: false`).
+
+## P18-v2 Bus Tracking Fixtures
+- `bus-live/waiting.json`: `organisations/{orgId}/busLive/{busKey}` trip in `WAITING` state before departure.
+- `bus-live/active_moving.json`: `ACTIVE` moving trip with coordinates, `speedMps`, `headingDeg`, `accuracyM`, plus raw `driverUid` and `tripId` keys to test immediate parser stripping.
+- `bus-live/active_at_child_stop.json`: `ACTIVE` trip arrived at `stop_3` (`atStopOrder: 3`).
+- `bus-live/ended.json`: `ENDED` trip containing stale coordinates/driver fields to verify `BusParsers` clears location & kinematics on ended trips.
+- `bus-live/corrupt_partial.json`: Malformed numeric strings, out-of-range latitude (`125.5`), out-of-range speed/accuracy, negative heading, and `driverUid`/`tripId` to verify tolerant fallback.
+- `bus-route/full_route_2_shifts.json`: Two-shift (`MORNING` + `EVENING`) ordered stops route with scheduled times and coordinates.
+- `bus-route/morning_only_no_coords.json`: Single-shift (`MORNING`) route without lat/lng coordinates.
+- `bus-status/waiting.json`: `organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` pre-boarding (`WAITING`) document.
+- `bus-status/boarded.json`: Child marked `BOARDED` with IST `boardedAtMs`.
+- `bus-status/dropped.json`: Child marked `DROPPED` with both `boardedAtMs` and `droppedAtMs`.
+

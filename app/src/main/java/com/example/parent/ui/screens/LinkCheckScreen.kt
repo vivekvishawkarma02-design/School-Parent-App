@@ -52,7 +52,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
+import com.example.parent.ads.AdDiagnosticsRegistry
+import com.example.parent.ads.AdDiagnosticsSnapshot
 import com.example.parent.data.AppCheckRuntimeStatus
 import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.SchoolLookupDiagnosticSnapshot
@@ -89,6 +92,7 @@ fun LinkCheckScreen(
     isDemoSession: Boolean = true,
     selectedChildRichFields: RichFieldsPresence? = null,
     schoolLookupDiagnostic: SchoolLookupDiagnosticSnapshot = SchoolLookupDiagnosticsStore.current(),
+    adDiagnostics: AdDiagnosticsSnapshot? = null,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -98,6 +102,9 @@ fun LinkCheckScreen(
     var optionalCodeInput by rememberSaveable { mutableStateOf("") }
     var isRunning by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<LinkCheckReport?>(null) }
+    val liveAdDiagnostics by AdDiagnosticsRegistry.snapshot.collectAsStateWithLifecycle()
+    val effectiveAdDiagnostics = adDiagnostics ?: liveAdDiagnostics
+    val busDiagnostics by com.example.parent.bus.BusDiagnosticsStore.snapshot.collectAsStateWithLifecycle()
 
     fun triggerRun(codeToCheck: String) {
         if (isRunning) return
@@ -329,6 +336,186 @@ fun LinkCheckScreen(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     modifier = Modifier.testTag("link_check_school_last_error_text"),
+                )
+            }
+        }
+
+        item {
+            val noneLabel = stringResource(R.string.link_check_value_none)
+            val neverLabel = stringResource(R.string.link_check_ads_never)
+            val rcEnabledText = if (effectiveAdDiagnostics.adsEnabledRemoteConfig) {
+                stringResource(R.string.link_check_ads_enabled_yes)
+            } else {
+                stringResource(R.string.link_check_ads_enabled_no)
+            }
+            val lastIntIst = if (effectiveAdDiagnostics.lastInterstitialShownAtMs > 0L) {
+                effectiveAdDiagnostics.formatTimestampIst(effectiveAdDiagnostics.lastInterstitialShownAtMs)
+            } else {
+                neverLabel
+            }
+            val lastStartupIst = if (effectiveAdDiagnostics.lastStartupShownAtMs > 0L) {
+                effectiveAdDiagnostics.formatTimestampIst(effectiveAdDiagnostics.lastStartupShownAtMs)
+            } else {
+                neverLabel
+            }
+            val lastAdErr = effectiveAdDiagnostics.lastAdErrorCode?.takeIf { it.isNotBlank() } ?: noneLabel
+            val idModeText = if (effectiveAdDiagnostics.isTestIdMode) {
+                stringResource(R.string.link_check_ads_id_mode_test)
+            } else {
+                stringResource(R.string.link_check_ads_id_mode_real)
+            }
+            val adsTone = when {
+                !effectiveAdDiagnostics.adsEnabledRemoteConfig ||
+                    !effectiveAdDiagnostics.adsDisabledReason.isNullOrBlank() -> StatusTone.WARNING
+                effectiveAdDiagnostics.canRequestAds -> StatusTone.SUCCESS
+                else -> StatusTone.NEUTRAL
+            }
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("link_check_ads_card"),
+                cornerRadius = 20.dp,
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.link_check_ads_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    StatusChip(
+                        text = rcEnabledText,
+                        tone = adsTone,
+                        cornerRadius = 10.dp,
+                        modifier = Modifier.testTag("link_check_ads_status_chip"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_rc_enabled)}: $rcEnabledText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_ads_rc_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_consent_status)}: ${effectiveAdDiagnostics.consentStatusLabel}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_ads_consent_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_last_interstitial)}: $lastIntIst",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_ads_last_interstitial_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_last_startup)}: $lastStartupIst",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_ads_last_startup_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_last_error)}: $lastAdErr",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (!effectiveAdDiagnostics.lastAdErrorCode.isNullOrBlank()) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.testTag("link_check_ads_last_error_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_ads_id_mode)}: $idModeText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_ads_id_mode_text"),
+                )
+            }
+        }
+
+        item {
+            val noneLabel = stringResource(R.string.link_check_value_none)
+            val busTone = when {
+                busDiagnostics.errorCodes.isNotEmpty() -> StatusTone.WARNING
+                busDiagnostics.featureEnabled -> StatusTone.SUCCESS
+                else -> StatusTone.NEUTRAL
+            }
+            val updAgeText = busDiagnostics.updateAgeSec?.let { "${it}s" } ?: "n/a"
+            val routeAgeText = busDiagnostics.routeCacheAgeSec?.let { "${it}s" } ?: "n/a"
+            val errCodesText = if (busDiagnostics.errorCodes.isEmpty()) {
+                noneLabel
+            } else {
+                busDiagnostics.errorCodes.map { it.code }.sorted().joinToString(", ")
+            }
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("link_check_bus_card"),
+                cornerRadius = 20.dp,
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.link_check_bus_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    StatusChip(
+                        text = busDiagnostics.liveStateName,
+                        tone = busTone,
+                        cornerRadius = 10.dp,
+                        modifier = Modifier.testTag("link_check_bus_state_chip"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_flag)}: ${busDiagnostics.featureEnabled}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_bus_flag_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_keys)}: *${busDiagnostics.childKeyTail} / *${busDiagnostics.busKeyTail}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_bus_keys_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_ages)}: $updAgeText / $routeAgeText (${busDiagnostics.routeCacheOrigin.name})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_bus_ages_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_shift_stop)}: ${busDiagnostics.activeShift.wireValue} / resolved=${busDiagnostics.childStopResolved}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_bus_shift_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_listener)}: active=${busDiagnostics.listenerActive} / ${busDiagnostics.listenMinutesUsed}m",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("link_check_bus_listener_text"),
+                )
+                Text(
+                    text = "${stringResource(R.string.link_check_bus_errors)}: $errCodesText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (busDiagnostics.errorCodes.isNotEmpty()) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.testTag("link_check_bus_errors_text"),
                 )
             }
         }

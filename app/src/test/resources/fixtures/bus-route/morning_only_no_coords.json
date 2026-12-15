@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_02",
+  "busName": "Bus No. 2 - East Route",
+  "busNumber": "DL-1PC-5509",
+  "shifts": ["MORNING"],
+  "updatedAtMs": 1765678000000,
+  "morningStops": [
+    { "order": 1, "stopId": "e1", "name": "Subhash Chowk", "scheduledTime": "07:10" },
+    { "order": 2, "stopId": "e2", "name": "Nehru Market", "scheduledTime": "07:18" },
+    { "order": 3, "stopId": "e3", "name": "School Campus", "scheduledTime": "07:32" }
+  ]
+}

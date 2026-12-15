@@ -80,6 +80,8 @@ data class LinkCheckReport(
         appendLine("ServerReads: $readsUsed/$maxReads")
         appendLine("AppCheck: ${appCheckStatus.status.name} (${appCheckStatus.providerLabel})")
         appendLine("SchoolLookup: ${CrashLogScrubber.scrub(com.example.parent.data.SchoolLookupDiagnosticsStore.current().toShareableSummary())}")
+        appendLine("Ads: ${CrashLogScrubber.scrub(com.example.parent.ads.AdDiagnosticsRegistry.snapshot.value.toShareableSummaryLine())}")
+        appendLine("Bus: ${CrashLogScrubber.scrub(com.example.parent.bus.BusDiagnosticsStore.snapshot.value.toShareableSummaryLine())}")
         richFields?.let {
             appendLine("RichFields: ${it.toSummaryLine()}")
         }

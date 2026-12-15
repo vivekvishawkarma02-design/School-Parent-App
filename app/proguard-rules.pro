@@ -37,10 +37,20 @@
 -keepclassmembers class com.google.firebase.firestore.FirebaseFirestore { *; }
 -keepclassmembers class com.google.firebase.crashlytics.FirebaseCrashlytics { *; }
 
-# Google Mobile Ads & User Messaging Platform (UMP) callbacks
+# Google Mobile Ads (Banner, Interstitial, AppOpen) & User Messaging Platform (UMP) callbacks
 -keepclassmembers class * extends com.google.android.gms.ads.AdListener {
     public *;
 }
+-keepclassmembers class * extends com.google.android.gms.ads.FullScreenContentCallback {
+    public *;
+}
+-keepclassmembers class * extends com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback {
+    public *;
+}
+-keepclassmembers class * extends com.google.android.gms.ads.appopen.AppOpenAd$AppOpenAdLoadCallback {
+    public *;
+}
+-keep class com.google.ads.mediation.admob.AdMobAdapter { *; }
 -keep class com.google.android.ump.** {
     public protected *;
 }

@@ -62,6 +62,12 @@ data class TransportInfo(
     val busNumber: String = "",
     val stopName: String = "",
     val pickupTime: String = "",
+    val busKey: String = "",
+    val stopId: String = "",
+    val pickupOrder: Int? = null,
+    val dropOrder: Int? = null,
+    val shift: String = "",
+    val dropTime: String = "",
 )
 
 data class ChildProfile(

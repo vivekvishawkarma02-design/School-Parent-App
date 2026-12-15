@@ -15,18 +15,19 @@ School Parent अभिभावकों (Parents/Guardians) के लिए �
 
 ### 2. Information We Collect & Read / जानकारी का संग्रह और पठन
 - **Google Account Info:** Google Sign-In (Firebase Authentication) के माध्यम से अभिभावक का नाम, ईमेल और प्रमाणीकरण ID (UID)।
-- **School-Shared Records (Read-Only):** जब लाइव डेटा जुड़ा हो, तब ऐप संबंधित स्कूल द्वारा साझा की गई छात्र जानकारी केवल पढ़ने (Read-Only) के रूप में प्रदर्शित करता है।
+- **School-Shared Records & Bus Status (Read-Only, have lawyer/CA approve):** जब लाइव डेटा जुड़ा हो, तब ऐप संबंधित स्कूल द्वारा साझा की गई छात्र जानकारी तथा (यदि विद्यालय द्वारा सक्षम हो) स्कूल बस मार्ग व बोर्डिंग स्थिति केवल पढ़ने (Read-Only) के रूप में प्रदर्शित करता है। ऐप अभिभावक के फ़ोन का GPS/स्थान कभी एकत्र नहीं करता, और ड्राइवर की पहचान या ट्रिप ID जैसी आंतरिक जानकारी पार्सर स्तर पर ही हटा दी जाती है।
 - **Local Preferences & App Lock:** चुनी हुई भाषा (हिंदी/English), थीम (System/Light/Dark), अंतिम चयनित बच्चा/टैब और वैकल्पिक ऐप लॉक सेटिंग्स डिवाइस के DataStore में सेव रहती हैं। वैकल्पिक **App Lock** आपके फ़ोन के बिल्ट-इन बायोमेट्रिक/स्क्रीन लॉक (`BiometricPrompt`) का उपयोग करता है — ऐप कोई PIN या बायोमेट्रिक डेटा संग्रहीत नहीं करता।
-- **Crash & Stability Reports (Firebase Crashlytics):** रिलीज़ बिल्ड में ऐप क्रैश और गैर-घातक तकनीकी त्रुटियों के लिए Firebase Crashlytics का उपयोग किया जाता है। इन रिपोर्ट्स में **अभिभावक का नाम, ईमेल, फ़ोन नंबर, छात्र का नाम या स्कूल का नाम नहीं भेजा जाता** — केवल ऐप संस्करण, स्क्रीन नाम, थीम/भाषा, डेटा स्रोत प्रकार और क्रैश स्टैक ट्रेस जाता है। आप **Profile → क्रैश रिपोर्ट भेजें / Share crash reports** से इसे कभी भी बंद कर सकते हैं।
-  - *(English)* In release builds, Firebase Crashlytics collects anonymous crash stack traces and non-PII stability context (`appVersion`, `screen`, `dataSourceType`, `language`, `theme`, `lockEnabled`) without parent emails, names, phone numbers, child records, or school names. Parents can turn crash reporting off anytime in **Profile → Share crash reports**.
-- **Advertising & Consent Data:** ऐप में Google AdMob बैनर और कार्य-पूर्ण होने पर सीमित इंटरस्टिशियल विज्ञापन दिखाए जाते हैं। लागू क्षेत्रों (जैसे EEA/UK) में Google User Messaging Platform (UMP) के माध्यम से विज्ञापन सहमति ली जाती है, और बिना अनुमति विज्ञापन अनुरोध नहीं भेजे जाते।
+- **Crash & Stability Reports (Firebase Crashlytics):** रिलीज़ बिल्ड में ऐप क्रैश और गैर-घातक तकनीकी त्रुटियों के लिए Firebase Crashlytics का उपयोग किया जाता है। इन रिपोर्ट्स में **अभिभावक का नाम, ईमेल, फ़ोन नंबर, छात्र का नाम, स्कूल का नाम या बस के निर्देशांक (coordinates) नहीं भेजे जाते** — केवल ऐप संस्करण, स्क्रीन नाम, थीम/भाषा, डेटा स्रोत प्रकार और क्रैश स्टैक ट्रेस जाता है। आप **Profile → क्रैश रिपोर्ट भेजें / Share crash reports** से इसे कभी भी बंद कर सकते हैं।
+  - *(English)* In release builds, Firebase Crashlytics collects anonymous crash stack traces and non-PII stability context (`appVersion`, `screen`, `dataSourceType`, `language`, `theme`, `lockEnabled`) without parent emails, names, phone numbers, child records, bus coordinates, or school names. Parents can turn crash reporting off anytime in **Profile → Share crash reports**.
+- **Advertising & Consent Data (have lawyer/CA approve):** ऐप में Google AdMob बैनर, कार्य-पूर्ण होने पर सीमित इंटरस्टिशियल (न्यूनतम 10 मिनट अंतराल) और ऐप खुलने पर स्टार्टअप विज्ञापन (न्यूनतम 30 मिनट अंतराल) दिखाए जाते हैं। इस ऐप में कोई Rewarded या Native विज्ञापन नहीं है। लागू क्षेत्रों (जैसे EEA/UK) में Google User Messaging Platform (UMP) के माध्यम से विज्ञापन सहमति ली जाती है; बिना अनुमति विज्ञापन अनुरोध नहीं भेजे जाते और जहाँ आवश्यक हो वहाँ Profile → Legal → **Ad privacy options** उपलब्ध रहता है। डिवाइस पर विज्ञापन कूलडाउन समय (timestamp) स्थानीय DataStore में सेव रहते हैं।
+  - *(English draft — have lawyer/CA approve)* School Parent displays Google AdMob banner ads, frequency-capped transition interstitials, and startup (app-open) ads uniformly for all schools (no rewarded or native ads). Regional consent is requested via Google UMP before any ad request, and device Advertising ID / non-personalized ad preferences are processed strictly according to user consent.
 
 ### 3. How Data Is Used / डेटा का उपयोग
 - अभिभावक की पहचान सत्यापित करके सही छात्र रिकॉर्ड दिखाना।
 - ऑफ़लाइन स्थिति में डेटा सुरक्षा बनाए रखने के लिए नेटवर्क जाँच करना।
 - बिना व्यक्तिगत जानकारी साझा किए ऐप क्रैश पहचानकर स्थिरता सुधारना।
-- सीमित, अभिभावक-अनुकूल (`PG` तक सीमित सामग्री रेटिंग) विज्ञापन दिखाना।
-- हम उपयोगकर्ताओं का व्यक्तिगत डेटा किसी तृतीय पक्ष को **नहीं बेचते**।
+- सीमित, अभिभावक-अनुकूल (`G` तक सीमित सामग्री रेटिंग, `tagForChildDirectedTreatment = false`) विज्ञापन दिखाना।
+- हम उपयोगकर्ताओं का व्यक्तिगत डेटा किसी तृतीय पक्ष को **नहीं बेचते**। (have lawyer/CA approve before publishing)
 
 ### 4. Data Security & Deletion / डेटा सुरक्षा और विलोपन
 - सभी नेटवर्क संचार HTTPS/TLS के माध्यम से एन्क्रिप्टेड होते हैं।

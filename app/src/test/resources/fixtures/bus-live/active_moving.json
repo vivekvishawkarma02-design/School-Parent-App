@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_sample_01",
+  "busKey": "bus_01",
+  "driverUid": "driver_uid_should_be_stripped_999",
+  "tripId": "trip_id_should_be_stripped_888",
+  "status": "ACTIVE",
+  "shift": "MORNING",
+  "lat": 28.6152,
+  "lng": 77.2110,
+  "speedMps": 7.5,
+  "headingDeg": 82.0,
+  "accuracyM": 14.0,
+  "atStopOrder": 2,
+  "atStopId": "stop_2",
+  "atStopName": "Civil Lines",
+  "updatedAtMs": 1765680000000
+}

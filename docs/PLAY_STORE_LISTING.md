@@ -22,12 +22,13 @@
   • Fee Summary & Receipts: Check pending fee breakdowns, installment schedules, and receipts recorded at your school counter (this app does not collect online payments).
   • Exam Results & Subject Marks: Review published report card grades and subject-wise marks when released by your school.
   • Homework Diary & School Notices: Track teacher diary notes, due dates, pinned announcements, and unread notices.
+  • School Bus Route & Status (when enabled by your school): View your child's assigned bus stop, scheduled route, today's boarding status, and school-shared bus updates with approximate arrival estimates.
   • Multiple Children Support: Link one or more children in two simple steps using your school code and the one-time child code provided by your school office (full link tokens are also supported).
   • Optional Device App Lock: Protect children's updates with your phone's built-in fingerprint, face lock, or screen PIN.
   • Bilingual Interface: Switch cleanly between Hindi (हिंदी) and English with Light/Dark/System themes.
 
   IMPORTANT INFORMATION
-  • Read-Only Companion: Attendance, marks, fees, and notices are published solely by your respective school. Fee payments must be completed only at authorized school counters.
+  • Read-Only Companion: Attendance, marks, fees, notices, and school bus updates are published solely by your respective school. Fee payments must be completed only at authorized school counters.
   • Parent Account Only: Intended for parents and legal guardians (18+ years). Contains limited Google AdMob banner and post-task interstitial ads with regional privacy consent support.
 
   ---
@@ -39,11 +40,12 @@
   • फ़ीस विवरण व रसीदें: बकाया शुल्क, किस्त अनुसूची और विद्यालय काउंटर से जारी रसीदें देखें (यह ऐप ऑनलाइन भुगतान नहीं लेता)।
   • परीक्षा परिणाम: विद्यालय द्वारा जारी अंक तालिका और विषयवार अंक।
   • गृहकार्य व स्कूल सूचनाएँ: डायरी कार्य, अंतिम तिथि अनुस्मारक और विद्यालय की ज़रूरी सूचनाएँ।
+  • स्कूल बस मार्ग और स्थिति (जब आपके स्कूल द्वारा सक्षम हो): अपने बच्चे का बस स्टॉप, समय-सारणी, आज की बोर्डिंग स्थिति और स्कूल द्वारा साझा बस अपडेट व अनुमानित पहुँच समय देखें।
   • एक से अधिक बच्चों का जुड़ाव: स्कूल कोड और एक बार के बच्चे के कोड से दो आसान चरणों में अपने बच्चों की प्रोफ़ाइल तुरंत जोड़ें।
   • वैकल्पिक ऐप लॉक: फ़ोन के फ़िंगरप्रिंट, फ़ेस या स्क्रीन लॉक से सुरक्षा।
   • द्विभाषी (हिंदी और English) व डार्क/लाइट थीम।
 
-  महत्वपूर्ण सूचना: सभी शैक्षणिक व शुल्क विवरण संबंधित विद्यालय द्वारा उपलब्ध कराए जाते हैं। शुल्क भुगतान केवल स्कूल के अधिकृत काउंटर पर ही मान्य है।
+  महत्वपूर्ण सूचना: सभी शैक्षणिक, बस और शुल्क विवरण संबंधित विद्यालय द्वारा उपलब्ध कराए जाते हैं। शुल्क भुगतान केवल स्कूल के अधिकृत काउंटर पर ही मान्य है।
   ```
 
 - **What's New (`v1.0` Initial Release):**

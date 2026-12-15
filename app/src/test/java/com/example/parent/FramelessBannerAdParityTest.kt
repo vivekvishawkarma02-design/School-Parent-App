@@ -208,11 +208,14 @@ class FramelessBannerAdParityTest {
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
                 val text = file.readText()
-                if (file.name != "AdMobComponents.kt" && text.contains("LiquidGlassAdBannerSlot(")) {
+                if (file.name !in setOf("AdMobComponents.kt", "BannerAd.kt") && text.contains("LiquidGlassAdBannerSlot(")) {
                     bannerCallers += file.name
                 }
                 assertFalse("${file.name} must not introduce native ads", text.contains("NativeAd"))
-                assertFalse("${file.name} must not introduce app-open ads", text.contains("AppOpenAd"))
+                assertFalse("${file.name} must not introduce rewarded ads", text.contains("RewardedAd"))
+                if (file.name != "AdManager.kt") {
+                    assertFalse("${file.name} must not introduce app-open ads outside AdManager.kt", text.contains("AppOpenAd"))
+                }
             }
         assertEquals(listOf("SchoolParentApp.kt"), bannerCallers)
 

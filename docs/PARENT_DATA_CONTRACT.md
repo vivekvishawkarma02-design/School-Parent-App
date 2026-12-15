@@ -172,3 +172,22 @@ This document defines the **Read-Only Firestore Data Contract (v1)** between the
      }
      ```
    - **Write:** किसी भी parent क्लाइंट को write की अनुमति नहीं (`allow write: if false`)।
+
+---
+
+## 6. P18-v2 बस ट्रैकिंग अनुबंध (Additive Bus Read-Only Contract)
+
+सभी नए बस पथ और फ़ील्ड **100% वैकल्पिक (optional)** और **Read-Only** हैं (कोई नया collection-group query या Firestore write नहीं):
+
+1. **`childSummaries/{childKey}.transport` (Additive Optional Fields):**
+   - पूर्व फ़ील्ड: `busName`, `busNumber`, `stopName`, `pickupTime`
+   - नए वैकल्पिक फ़ील्ड: `busKey` (`String`), `stopId` (`String`), `pickupOrder` (`Int`), `dropOrder` (`Int`), `shift` (`"MORNING" | "EVENING" | "BOTH"`), `dropTime` (`String`)।
+2. **`organisations/{orgId}/busRoutes/{busKey}` (Single Document `get()` + DataStore Cache):**
+   - Fields: `schemaVersion`, `orgId`, `busKey`, `busName`, `busNumber`, `shifts` (`<= 2`), `morningStops` / `eveningStops` (`<= 40` stops, प्रत्येक में `order`, `stopId`, `name`, `scheduledTime`, और optional both-or-none `lat`/`lng`), `updatedAtMs`।
+3. **`organisations/{orgId}/busLive/{busKey}` (Single Document Snapshot Listener — केवल Bus स्क्रीन खुले होने पर):**
+   - Fields: `schemaVersion`, `orgId`, `busKey`, `status` (`"WAITING" | "ACTIVE" | "ENDED"`), `shift`, optional `lat`/`lng` (`ENDED` पर साफ़), `speedMps`, `headingDeg`, `accuracyM`, `atStopOrder`, `atStopId`, `atStopName`, `updatedAtMs`।
+   - **Privacy Stripping:** यदि दस्तावेज़ में `driverUid` या `tripId` मौजूद भी हों, तो `BusParsers` उन्हें तुरंत हटा देता है और मेमोरी/लॉग/UI में कभी नहीं रखता।
+4. **`organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` (Single Document `get()`, `yyyyMMdd` IST में):**
+   - Fields: `dateKey`, `status` (`"WAITING" | "BOARDED" | "DROPPED"`), `shift`, `stopName`, `boardedAtMs`, `droppedAtMs`, `updatedAtMs`।
+   - दस्तावेज़ अनुपस्थित होने पर ऐप सुरक्षित रूप से `WAITING` मानता है।
+

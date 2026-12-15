@@ -26,7 +26,7 @@
   - Collected: Yes | Shared: No | Purpose: **App functionality, Account management**
 
 ### B. App Activity / Info & Performance / Device IDs (AdMob & UMP SDK)
-- **Device or other IDs** (Android Advertising ID / App Set ID via Google Mobile Ads SDK & UMP)
+- **Device or other IDs** (Android Advertising ID / App Set ID via Google Mobile Ads SDK for Banner, Interstitial, and App Open startup ads, plus Google UMP)
   - Collected: Yes (only after UMP consent where required) | Shared: Yes (with Google AdMob for ads/measurement) | Purpose: **Advertising or marketing, Analytics, Fraud prevention & compliance**
 - **Approximate location** (IP-derived region by AdMob / UMP)
   - Collected / Processed by AdMob/UMP SDK for regional ad consent (EEA vs non-EEA) and ad delivery.
@@ -36,14 +36,16 @@
 
 ### C. Financial Info / भुगतान जानकारी
 - **Online Payments:** **No** — यह ऐप ऑनलाइन फ़ीस भुगतान नहीं लेता (स्कूल के काउंटर पर भुगतान की सूचना केवल टेक्स्ट के रूप में दिखती है)।
-- **School Academic Records (Read-Only):** हाज़िरी, फ़ीस रसीद सारांश, परीक्षा अंक और सूचनाएँ संबंधित स्कूल द्वारा बनाए गए रिकॉर्ड से केवल पढ़ने (read-only) के रूप में दिखाई जाती हैं।
+- **School Academic & Transport Records (Read-Only):** हाज़िरी, फ़ीस रसीद सारांश, परीक्षा अंक, सूचनाएँ तथा (जब स्कूल द्वारा सक्षम हो) स्कूल बस मार्ग व बोर्डिंग स्थिति केवल पढ़ने (read-only) के रूप में दिखाई जाती हैं।
+- **Parent Device Location:** **Not Collected** — ऐप `ACCESS_FINE_LOCATION` या `ACCESS_COARSE_LOCATION` अनुमति नहीं माँगता और अभिभावक के फ़ोन का GPS कभी एकत्र नहीं करता। स्कूल बस की स्थिति केवल स्कूल के सर्वर दस्तावेज़ से स्क्रीन पर प्रदर्शित होती है।
 
 ---
 
 ## 3. Compliance Notes / अनुपालन बिंदु
 
-- जब `ads_enabled = false` हो या UMP `canRequestAds() == false` हो, ऐप कोई भी AdMob नेटवर्क अनुरोध नहीं भेजता।
+- जब `ads_enabled_parent = false` हो, रिलीज़ AdMob सीक्रेट्स खाली हों, या UMP `canRequestAds() == false` हो, ऐप कोई भी AdMob नेटवर्क अनुरोध नहीं भेजता।
+- ऐप केवल बैनर, इंटरस्टिशियल और स्टार्टअप (App Open) विज्ञापन दिखाता है — कोई Rewarded या Native विज्ञापन नहीं है। `BusTrackingScreen` पर केवल निचला बैनर दिखता है (इंटरस्टिशियल/स्टार्टअप विज्ञापन बंद हैं)। सामग्री रेटिंग `G` तक सीमित है और `tagForChildDirectedTreatment = false` लागू है।
 - जब अभिभावक **Profile → Share crash reports / क्रैश रिपोर्ट भेजें** बंद करते हैं, तो `setCrashlyticsCollectionEnabled(false)` तुरंत लागू होता है।
 - वैकल्पिक **App Lock** पूरी तरह डिवाइस-आधारित (`BiometricPrompt` / स्क्रीन लॉक) है; कोई अलग PIN ऐप में सेव या सर्वर पर नहीं भेजा जाता।
 - ऐप किसी तीसरे पक्ष को व्यक्तिगत डेटा नहीं बेचता (Data is not sold).
-- **अंतिम पुष्टि:** Play Console में शामिल सभी SDKs (Firebase Auth, Cloud Firestore, Firebase Remote Config, Firebase Crashlytics, Google Mobile Ads, Google UMP) के ताज़ा SDK Data Safety disclosures के साथ मिलान करके **Play Console / वकील से पुष्टि करें**।
+- **अंतिम पुष्टि (have lawyer/CA approve):** Play Console में शामिल सभी SDKs (Firebase Auth, Cloud Firestore, Firebase Remote Config, Firebase Crashlytics, Google Mobile Ads, Google UMP) के ताज़ा SDK Data Safety disclosures के साथ मिलान करके **वकील/CA और Play Console से पुष्टि करें**।
