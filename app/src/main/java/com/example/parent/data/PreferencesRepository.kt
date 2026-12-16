@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.parent.BuildConfig
 import com.example.parent.model.AppLanguage
@@ -65,6 +66,8 @@ interface ParentPreferences {
         get() = MutableStateFlow(0L)
     val adDailyInterstitialStateFlow: Flow<Pair<String, Int>>
         get() = MutableStateFlow("" to 0)
+    val completedHomeworkTokensFlow: Flow<Set<String>>
+        get() = MutableStateFlow(emptySet())
 
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setThemeMode(mode: ThemeMode)
@@ -83,15 +86,21 @@ interface ParentPreferences {
     suspend fun setAdLastStartupShownMs(epochMs: Long) {}
     suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {}
     suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {}
+    suspend fun setHomeworkDone(childKey: String, entryId: String, done: Boolean) {}
     suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? = null
     suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {}
     suspend fun clearAllPreferences() {}
 }
 
-class PreferencesRepository(
-    private val context: Context,
+class PreferencesRepository internal constructor(
+    private val dataStore: DataStore<Preferences>,
     private val defaultCrashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
 ) : ParentPreferences {
+
+    constructor(
+        context: Context,
+        defaultCrashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
+    ) : this(context.parentPrefsDataStore, defaultCrashReportsEnabled)
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("app_language")
@@ -112,16 +121,17 @@ class PreferencesRepository(
         val AD_FIRST_SESSION_START_MS = longPreferencesKey("ad_first_session_start_ms")
         val AD_DAILY_INTERSTITIAL_DATE_IST = stringPreferencesKey("ad_daily_interstitial_date_ist")
         val AD_DAILY_INTERSTITIAL_COUNT = intPreferencesKey("ad_daily_interstitial_count")
+        val HOMEWORK_DONE_TOKENS = stringSetPreferencesKey("homework_done_tokens_v1")
     }
 
-    override val languageFlow: Flow<AppLanguage> = context.parentPrefsDataStore.data.map { prefs ->
+    override val languageFlow: Flow<AppLanguage> = dataStore.data.map { prefs ->
         when (prefs[Keys.LANGUAGE]) {
             AppLanguage.ENGLISH.code -> AppLanguage.ENGLISH
             else -> AppLanguage.HINDI
         }
     }
 
-    override val themeModeFlow: Flow<ThemeMode> = context.parentPrefsDataStore.data.map { prefs ->
+    override val themeModeFlow: Flow<ThemeMode> = dataStore.data.map { prefs ->
         when (prefs[Keys.THEME_MODE]) {
             ThemeMode.LIGHT.name -> ThemeMode.LIGHT
             ThemeMode.DARK.name -> ThemeMode.DARK
@@ -129,11 +139,11 @@ class PreferencesRepository(
         }
     }
 
-    override val selectedChildIdFlow: Flow<String?> = context.parentPrefsDataStore.data.map { prefs ->
+    override val selectedChildIdFlow: Flow<String?> = dataStore.data.map { prefs ->
         prefs[Keys.SELECTED_CHILD_ID]
     }
 
-    override val confirmedSchoolFlow: Flow<ConfirmedSchool?> = context.parentPrefsDataStore.data.map { prefs ->
+    override val confirmedSchoolFlow: Flow<ConfirmedSchool?> = dataStore.data.map { prefs ->
         val orgId = prefs[Keys.CONFIRMED_SCHOOL_ORG_ID]?.trim().orEmpty()
         val name = prefs[Keys.CONFIRMED_SCHOOL_NAME]?.trim().orEmpty()
         val code = prefs[Keys.CONFIRMED_SCHOOL_CODE]?.trim().orEmpty()
@@ -144,87 +154,92 @@ class PreferencesRepository(
         }
     }
 
-    override val appLockEnabledFlow: Flow<Boolean> = context.parentPrefsDataStore.data.map { prefs ->
+    override val appLockEnabledFlow: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[Keys.APP_LOCK_ENABLED] ?: false
     }
 
     override val appLockGraceDelayFlow: Flow<AppLockGraceDelay> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             AppLockGraceDelay.fromKey(prefs[Keys.APP_LOCK_GRACE_DELAY])
         }
 
     override val crashReportsEnabledFlow: Flow<Boolean> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             prefs[Keys.CRASH_REPORTS_ENABLED] ?: defaultCrashReportsEnabled
         }
 
-    override val lastTabKeyFlow: Flow<String?> = context.parentPrefsDataStore.data.map { prefs ->
+    override val lastTabKeyFlow: Flow<String?> = dataStore.data.map { prefs ->
         prefs[Keys.LAST_TAB_KEY]
     }
 
-    override val linkWrongAttemptsFlow: Flow<Int> = context.parentPrefsDataStore.data.map { prefs ->
+    override val linkWrongAttemptsFlow: Flow<Int> = dataStore.data.map { prefs ->
         prefs[Keys.LINK_WRONG_ATTEMPTS] ?: 0
     }
 
-    override val linkCooldownUntilMsFlow: Flow<Long> = context.parentPrefsDataStore.data.map { prefs ->
+    override val linkCooldownUntilMsFlow: Flow<Long> = dataStore.data.map { prefs ->
         prefs[Keys.LINK_COOLDOWN_UNTIL_MS] ?: 0L
     }
 
     override val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             val raw = prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE]
             DebugDataSourceOverride.entries.firstOrNull { it.name == raw }
                 ?: DebugDataSourceOverride.AUTO
         }
 
     override val adLastInterstitialShownMsFlow: Flow<Long> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             prefs[Keys.AD_LAST_INTERSTITIAL_MS] ?: 0L
         }
 
     override val adLastStartupShownMsFlow: Flow<Long> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             prefs[Keys.AD_LAST_STARTUP_MS] ?: 0L
         }
 
     override val adFirstSessionStartedAtMsFlow: Flow<Long> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             prefs[Keys.AD_FIRST_SESSION_START_MS] ?: 0L
         }
 
     override val adDailyInterstitialStateFlow: Flow<Pair<String, Int>> =
-        context.parentPrefsDataStore.data.map { prefs ->
+        dataStore.data.map { prefs ->
             val date = prefs[Keys.AD_DAILY_INTERSTITIAL_DATE_IST].orEmpty()
             val count = (prefs[Keys.AD_DAILY_INTERSTITIAL_COUNT] ?: 0).coerceAtLeast(0)
             date to count
         }
 
+    override val completedHomeworkTokensFlow: Flow<Set<String>> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.HOMEWORK_DONE_TOKENS].orEmpty()
+        }
+
     override suspend fun setLanguage(language: AppLanguage) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.code
         }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
         }
     }
 
     override suspend fun setSelectedChildId(childId: String) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.SELECTED_CHILD_ID] = childId
         }
     }
 
     override suspend fun clearSelectedChildId() {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(Keys.SELECTED_CHILD_ID)
         }
     }
 
     override suspend fun setConfirmedSchool(school: ConfirmedSchool) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.CONFIRMED_SCHOOL_ORG_ID] = school.orgId.trim()
             prefs[Keys.CONFIRMED_SCHOOL_NAME] = school.name.trim()
             prefs[Keys.CONFIRMED_SCHOOL_CODE] = school.code.trim()
@@ -232,7 +247,7 @@ class PreferencesRepository(
     }
 
     override suspend fun clearConfirmedSchool() {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(Keys.CONFIRMED_SCHOOL_ORG_ID)
             prefs.remove(Keys.CONFIRMED_SCHOOL_NAME)
             prefs.remove(Keys.CONFIRMED_SCHOOL_CODE)
@@ -240,69 +255,88 @@ class PreferencesRepository(
     }
 
     override suspend fun setAppLockEnabled(enabled: Boolean) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.APP_LOCK_ENABLED] = enabled
         }
     }
 
     override suspend fun setAppLockGraceDelay(delay: AppLockGraceDelay) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.APP_LOCK_GRACE_DELAY] = delay.key
         }
     }
 
     override suspend fun setCrashReportsEnabled(enabled: Boolean) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.CRASH_REPORTS_ENABLED] = enabled
         }
     }
 
     override suspend fun setLastTabKey(tabKey: String) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.LAST_TAB_KEY] = tabKey
         }
     }
 
     override suspend fun setLinkWrongAttempts(attempts: Int) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.LINK_WRONG_ATTEMPTS] = attempts.coerceAtLeast(0)
         }
     }
 
     override suspend fun setLinkCooldownUntilMs(untilMs: Long) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.LINK_COOLDOWN_UNTIL_MS] = untilMs.coerceAtLeast(0L)
         }
     }
 
     override suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.DEBUG_DATA_SOURCE_OVERRIDE] = override.name
         }
     }
 
     override suspend fun setAdLastInterstitialShownMs(epochMs: Long) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.AD_LAST_INTERSTITIAL_MS] = epochMs.coerceAtLeast(0L)
         }
     }
 
     override suspend fun setAdLastStartupShownMs(epochMs: Long) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.AD_LAST_STARTUP_MS] = epochMs.coerceAtLeast(0L)
         }
     }
 
     override suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.AD_FIRST_SESSION_START_MS] = epochMs.coerceAtLeast(0L)
         }
     }
 
     override suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.AD_DAILY_INTERSTITIAL_DATE_IST] = dateIst.trim()
             prefs[Keys.AD_DAILY_INTERSTITIAL_COUNT] = count.coerceAtLeast(0)
+        }
+    }
+
+    override suspend fun setHomeworkDone(childKey: String, entryId: String, done: Boolean) {
+        val token = buildHomeworkDoneToken(childKey = childKey, entryId = entryId) ?: return
+        dataStore.edit { prefs ->
+            val existing = prefs[Keys.HOMEWORK_DONE_TOKENS].orEmpty().toMutableSet()
+            if (done) {
+                existing.add(token)
+                if (existing.size > MAX_HOMEWORK_DONE_TOKENS) {
+                    val trimmed = existing.toList().takeLast(MAX_HOMEWORK_DONE_TOKENS).toSet()
+                    prefs[Keys.HOMEWORK_DONE_TOKENS] = trimmed
+                } else {
+                    prefs[Keys.HOMEWORK_DONE_TOKENS] = existing
+                }
+            } else {
+                existing.remove(token)
+                prefs[Keys.HOMEWORK_DONE_TOKENS] = existing
+            }
         }
     }
 
@@ -311,7 +345,7 @@ class PreferencesRepository(
         val cleanBus = busKey.trim()
         if (cleanOrg.isEmpty() || cleanBus.isEmpty()) return null
         val key = busRouteCacheKey(cleanOrg, cleanBus)
-        val raw = context.parentPrefsDataStore.data.firstOrNull()?.get(key)?.trim().orEmpty()
+        val raw = dataStore.data.firstOrNull()?.get(key)?.trim().orEmpty()
         if (raw.isEmpty()) return null
         return runCatching {
             val obj = JSONObject(raw)
@@ -335,13 +369,13 @@ class PreferencesRepository(
             put("updatedAtMs", record.updatedAtMs.coerceAtLeast(0L))
             put("fetchedAtMs", record.fetchedAtMs.coerceAtLeast(0L))
         }.toString()
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[key] = payload
         }
     }
 
     override suspend fun clearAllPreferences() {
-        context.parentPrefsDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.clear()
         }
     }
@@ -352,5 +386,25 @@ class PreferencesRepository(
             .take(16)
             .joinToString("") { "%02x".format(it) }
         return stringPreferencesKey("bus_route_cache_$digest")
+    }
+
+    companion object {
+        const val MAX_HOMEWORK_DONE_TOKENS = 500
+
+        fun buildHomeworkDoneToken(childKey: String, entryId: String): String? {
+            val cleanChild = childKey.trim()
+            val cleanEntry = entryId.trim()
+            if (cleanChild.isEmpty() || cleanEntry.isEmpty()) return null
+            return "$cleanChild\u0000$cleanEntry"
+        }
+
+        fun extractEntryIdsForChild(tokens: Set<String>, childKey: String): Set<String> {
+            val cleanChild = childKey.trim()
+            if (cleanChild.isEmpty() || tokens.isEmpty()) return emptySet()
+            val prefix = "$cleanChild\u0000"
+            return tokens.mapNotNull { token ->
+                if (token.startsWith(prefix)) token.removePrefix(prefix) else null
+            }.toSet()
+        }
     }
 }

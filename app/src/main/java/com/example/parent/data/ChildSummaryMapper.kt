@@ -47,7 +47,7 @@ object ChildSummaryMapper {
     const val MAX_LAST_RECEIPTS = 10
     const val MAX_RESULTS = 5
     const val MAX_NOTICES = 10
-    const val MAX_DIARY = 10
+    const val MAX_DIARY = 60
     const val MAX_CURRICULUM = 12
     const val MAX_LIBRARY_LOANS = 5
 
@@ -141,6 +141,8 @@ object ChildSummaryMapper {
         val transportRaw = data["transport"] ?: blocksMap["transport"] ?: childMap["transport"]
         val curriculumRaw = data["curriculum"] ?: blocksMap["curriculum"]
         val libraryRaw = data["library"] ?: blocksMap["library"]
+        val timetableRaw = data["timetable"] ?: blocksMap["timetable"]
+        val calendarRaw = data["calendar"] ?: blocksMap["calendar"]
 
         val transport = mapTransport(asMap(transportRaw))
         val effectiveLeftBannerDateMs = readOnlyUntilMs?.takeIf { it > 0L } ?: leftDateMs?.takeIf { it > 0L }
@@ -189,6 +191,8 @@ object ChildSummaryMapper {
         val upcomingEvent = mapNextEvent(asMap(nextEventRaw))
         val (curriculumList, curriculumWarnings) = mapCurriculum(curriculumRaw)
         val (librarySummary, libraryWarnings) = mapLibrary(libraryRaw)
+        val (timetableData, timetableWarnings) = TimetableCalendarMapper.mapTimetable(timetableRaw)
+        val (calendarItems, calendarWarnings) = TimetableCalendarMapper.mapCalendar(calendarRaw)
 
         return MapResult.Success(
             ChildSummary(
@@ -202,7 +206,10 @@ object ChildSummaryMapper {
                 diaryEntries = diaryList,
                 curriculum = curriculumList,
                 library = librarySummary,
-                m9ParseWarningsCount = curriculumWarnings + libraryWarnings,
+                m9ParseWarningsCount = curriculumWarnings + libraryWarnings +
+                    timetableWarnings + calendarWarnings,
+                timetable = timetableData,
+                calendar = calendarItems,
             ),
         )
     }
@@ -668,6 +675,10 @@ object ChildSummaryMapper {
                 "NOTE" -> DiaryKind.NOTE
                 else -> DiaryKind.UNSPECIFIED
             }
+            val hasAttachment = (item["hasAttachment"] as? Boolean) == true ||
+                asString(item["attachment"]).isNotBlank() ||
+                asString(item["attachmentUrl"]).isNotBlank() ||
+                ((item["attachments"] as? List<*>)?.isNotEmpty() == true)
             DiaryEntry(
                 id = id,
                 subjectHi = subject,
@@ -679,6 +690,7 @@ object ChildSummaryMapper {
                 assignedDate = dateStr,
                 dueDate = explicitDue,
                 kind = kind,
+                hasAttachment = hasAttachment,
             )
         }
     }
@@ -720,7 +732,12 @@ object ChildSummaryMapper {
         val blocksMap = asMap(data["blocks"])
         val curriculumRaw = data["curriculum"] ?: blocksMap["curriculum"]
         val libraryRaw = data["library"] ?: blocksMap["library"]
-        return mapCurriculum(curriculumRaw).second + mapLibrary(libraryRaw).second
+        val timetableRaw = data["timetable"] ?: blocksMap["timetable"]
+        val calendarRaw = data["calendar"] ?: blocksMap["calendar"]
+        return mapCurriculum(curriculumRaw).second +
+            mapLibrary(libraryRaw).second +
+            TimetableCalendarMapper.mapTimetable(timetableRaw).second +
+            TimetableCalendarMapper.mapCalendar(calendarRaw).second
     }
 
     private fun mapCurriculum(raw: Any?): Pair<List<CurriculumSubjectProgress>, Int> {

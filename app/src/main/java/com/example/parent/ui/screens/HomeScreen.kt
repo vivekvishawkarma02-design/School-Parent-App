@@ -134,6 +134,8 @@ fun HomeScreen(
     onTwoStepBackToSteps: () -> Unit = {},
     busRowUiState: com.example.parent.ui.state.HomeBusRowState? = null,
     onOpenBusTracking: () -> Unit = {},
+    onOpenTimetable: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
 ) {
     val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
@@ -538,9 +540,38 @@ fun HomeScreen(
                                         }
                                     }
 
+                                    val timetableInfo = activeSummary.timetable
+                                    if (timetableInfo != null && timetableInfo.hasAnyPeriods) {
+                                        StaggeredGlassEntrance(index = 8) {
+                                            HomeTimetableCard(
+                                                timetable = timetableInfo,
+                                                isHindi = isHindi,
+                                                showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                                nowMs = nowMsProvider(),
+                                                onClick = onOpenTimetable,
+                                            )
+                                        }
+                                    }
+
+                                    if (com.example.parent.data.LearningScheduleHelpers.nextUpcomingCalendarItem(
+                                            activeSummary.calendar,
+                                            nowMsProvider(),
+                                        ) != null
+                                    ) {
+                                        StaggeredGlassEntrance(index = 9) {
+                                            HomeCalendarNextCard(
+                                                calendarItems = activeSummary.calendar,
+                                                isHindi = isHindi,
+                                                showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                                                nowMs = nowMsProvider(),
+                                                onClick = onOpenCalendar,
+                                            )
+                                        }
+                                    }
+
                                     val transportInfo = activeSummary.child.transport
                                     if (transportInfo != null) {
-                                        StaggeredGlassEntrance(index = 8) {
+                                        StaggeredGlassEntrance(index = 10) {
                                             TransportSummaryCard(
                                                 transport = transportInfo,
                                                 busRowUiState = busRowUiState,

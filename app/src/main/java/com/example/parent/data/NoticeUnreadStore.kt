@@ -76,6 +76,33 @@ class NoticeUnreadStore(
         _revision.value = _revision.value + 1
     }
 
+    fun readDiaryIds(uid: String?, childId: String): Set<String> {
+        val raw = prefs.getString(diaryBucketKey(uid, childId), null) ?: return emptySet()
+        return parseOrderedIds(raw).toSet()
+    }
+
+    fun isDiaryUnread(uid: String?, childId: String, diaryId: String): Boolean {
+        val cleanId = diaryId.trim()
+        if (cleanId.isEmpty()) return false
+        return cleanId !in readDiaryIds(uid, childId)
+    }
+
+    fun markDiaryRead(uid: String?, childId: String, diaryId: String) {
+        val cleanId = diaryId.trim()
+        if (cleanId.isEmpty()) return
+        val key = diaryBucketKey(uid, childId)
+        val existing = parseOrderedIds(prefs.getString(key, null))
+        if (existing.lastOrNull() == cleanId) return
+        val merged = LinkedHashSet<String>(existing.size + 1)
+        for (id in existing) {
+            if (id != cleanId) merged.add(id)
+        }
+        merged.add(cleanId)
+        val capped = if (merged.size > MAX_STORED_IDS) merged.toList().takeLast(MAX_STORED_IDS) else merged.toList()
+        prefs.edit().putString(key, JSONArray(capped).toString()).apply()
+        _revision.value = _revision.value + 1
+    }
+
     private fun parseOrderedIds(raw: String?): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
@@ -97,9 +124,16 @@ class NoticeUnreadStore(
         return "${KEY_PREFIX}${safeUid}_$safeChild"
     }
 
+    private fun diaryBucketKey(uid: String?, childId: String): String {
+        val safeUid = uid?.trim().orEmpty().ifBlank { "anon" }
+        val safeChild = childId.trim().ifBlank { "default" }
+        return "${DIARY_KEY_PREFIX}${safeUid}_$safeChild"
+    }
+
     companion object {
         const val PREFS_NAME = "parent_notice_read_store"
         const val KEY_PREFIX = "read_notice_ids_"
+        const val DIARY_KEY_PREFIX = "read_diary_ids_"
         const val MAX_STORED_IDS = 200
     }
 }

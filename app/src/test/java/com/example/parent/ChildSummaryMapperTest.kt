@@ -221,7 +221,7 @@ class ChildSummaryMapperTest {
         val receipts = (1..30).map { mapOf("receiptNo" to "R-$it", "amount" to 100) }
         val results = (1..15).map { mapOf("examName" to "Exam $it") }
         val notices = (1..40).map { mapOf("id" to "N-$it", "title" to "Notice $it") }
-        val diary = (1..35).map { mapOf("id" to "D-$it", "subject" to "Sub $it") }
+        val diary = (1..75).map { mapOf("id" to "D-$it", "subject" to "Sub $it") }
 
         val doc = mapOf<String, Any?>(
             "status" to "ACTIVE",

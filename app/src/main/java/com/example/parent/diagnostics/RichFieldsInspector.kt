@@ -55,6 +55,11 @@ object RichFieldsInspector {
             -1
         }
 
+        val timetableRaw = data["timetable"] ?: blocks?.get("timetable")
+        val parsedTimetable = com.example.parent.data.TimetableCalendarMapper.mapTimetable(timetableRaw).first
+        val calendarRaw = data["calendar"] ?: blocks?.get("calendar")
+        val parsedCalendar = com.example.parent.data.TimetableCalendarMapper.mapCalendar(calendarRaw).first
+
         val stringData = LinkedHashMap<String, Any?>(data.size)
         data.forEach { (k, v) -> stringData[k] = v }
 
@@ -69,6 +74,8 @@ object RichFieldsInspector {
             curriculumCount = curriculumCount,
             libraryOpenCount = libraryOpenCount,
             parseWarningsCount = com.example.parent.data.ChildSummaryMapper.countM9Warnings(stringData),
+            timetableDaysCount = parsedTimetable?.days?.size ?: 0,
+            calendarCount = parsedCalendar.size,
         )
     }
 
@@ -85,6 +92,8 @@ object RichFieldsInspector {
             curriculumCount = summary.curriculum.size,
             libraryOpenCount = summary.library?.openCount ?: -1,
             parseWarningsCount = summary.m9ParseWarningsCount,
+            timetableDaysCount = summary.timetable?.days?.size ?: 0,
+            calendarCount = summary.calendar.size,
         )
     }
 }

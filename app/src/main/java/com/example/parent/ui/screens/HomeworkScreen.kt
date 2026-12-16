@@ -1,64 +1,63 @@
 package com.example.parent.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
-import com.example.parent.data.DiaryDueBadge
-import com.example.parent.data.DiaryDueClassifier
+import com.example.parent.data.HomeworkKindFilter
+import com.example.parent.data.HomeworkSummaryFilter
+import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.DiaryEntry
-import com.example.parent.model.DiaryKind
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.GlassEmptyStateCard
 import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.LocalReduceMotion
-import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StaggeredGlassEntrance
-import com.example.parent.ui.theme.StatusChip
-import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -87,12 +86,62 @@ fun HomeworkScreen(
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     initialFilter: HomeworkFilter = HomeworkFilter.ALL,
     nowMsProvider: () -> Long = System::currentTimeMillis,
+    doneEntryIds: Set<String> = emptySet(),
+    unreadDiaryIds: Set<String> = emptySet(),
+    onToggleDone: (DiaryEntry, Boolean) -> Unit = { _, _ -> },
 ) {
     BackHandler(onBack = onBack)
     var activeFilter by rememberSaveable { mutableStateOf(initialFilter) }
-    val reduceMotion = LocalReduceMotion.current
+    var activeSummaryFilter by rememberSaveable { mutableStateOf(HomeworkSummaryFilter.ALL) }
+    var selectedSubject by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showOlder by rememberSaveable { mutableStateOf(false) }
+    var showCompleted by rememberSaveable { mutableStateOf(true) }
+
     val scrollBottomPadding = rememberScrollBottomPadding()
     val nowMs = nowMsProvider()
+    val labelOverdue = stringResource(R.string.homework_group_overdue)
+    val labelToday = stringResource(R.string.homework_group_today)
+    val labelTomorrow = stringResource(R.string.homework_group_tomorrow)
+    val labelThisWeek = stringResource(R.string.homework_group_this_week)
+    val labelLater = stringResource(R.string.homework_group_later)
+
+    val sourceEntries = (diaryState as? ScreenDataState.Content)?.data ?: diaryEntries
+    val summaryCounts = remember(sourceEntries, doneEntryIds, nowMs) {
+        LearningScheduleHelpers.computeHomeworkSummaryCounts(sourceEntries, doneEntryIds, nowMs)
+    }
+    val weeklyProgress = remember(sourceEntries, doneEntryIds, nowMs) {
+        LearningScheduleHelpers.computeHomeworkWeeklyProgress(sourceEntries, doneEntryIds, nowMs)
+    }
+    val distinctSubjects = remember(sourceEntries, isHindi) {
+        LearningScheduleHelpers.extractDistinctSubjects(sourceEntries, isHindi)
+    }
+    val kindFilter = when (activeFilter) {
+        HomeworkFilter.ALL -> HomeworkKindFilter.ALL
+        HomeworkFilter.HOMEWORK -> HomeworkKindFilter.HOMEWORK
+        HomeworkFilter.NOTES -> HomeworkKindFilter.NOTES
+    }
+    val grouped = remember(
+        sourceEntries,
+        doneEntryIds,
+        nowMs,
+        isHindi,
+        kindFilter,
+        activeSummaryFilter,
+        selectedSubject,
+        searchQuery,
+    ) {
+        LearningScheduleHelpers.filterAndGroupHomework(
+            entries = sourceEntries,
+            doneEntryIds = doneEntryIds,
+            nowMs = nowMs,
+            isHindi = isHindi,
+            kindFilter = kindFilter,
+            summaryFilter = activeSummaryFilter,
+            selectedSubject = selectedSubject,
+            searchQuery = searchQuery,
+        )
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -115,7 +164,7 @@ fun HomeworkScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            item(key = "header") {
                 AppTopHeader(
                     title = stringResource(R.string.homework_screen_title),
                     titleStyle = MaterialTheme.typography.titleLarge,
@@ -130,123 +179,279 @@ fun HomeworkScreen(
                 )
             }
 
-            item {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    HomeworkFilterChipItem(
-                        label = stringResource(R.string.homework_filter_all),
-                        selected = activeFilter == HomeworkFilter.ALL,
-                        testTag = "homework_filter_all",
-                        onClick = { activeFilter = HomeworkFilter.ALL },
-                    )
-                    HomeworkFilterChipItem(
-                        label = stringResource(R.string.homework_filter_homework),
-                        selected = activeFilter == HomeworkFilter.HOMEWORK,
-                        testTag = "homework_filter_homework",
-                        onClick = { activeFilter = HomeworkFilter.HOMEWORK },
-                    )
-                    HomeworkFilterChipItem(
-                        label = stringResource(R.string.homework_filter_notes),
-                        selected = activeFilter == HomeworkFilter.NOTES,
-                        testTag = "homework_filter_notes",
-                        onClick = { activeFilter = HomeworkFilter.NOTES },
-                    )
-                }
+            if (requiresAppUpdate) {
+                item(key = "app_update") { GlassAppUpdateRequiredCard() }
+                return@LazyColumn
             }
 
-            item {
-                if (requiresAppUpdate) {
-                    GlassAppUpdateRequiredCard()
-                    return@item
+            when (diaryState) {
+                ScreenDataState.Loading -> item(key = "loading") {
+                    GlassLoadingStateList(testTag = "homework_loading_skeleton", cardCount = 3)
                 }
-                AnimatedContent(
-                    targetState = diaryState,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            fadeIn(snap()) togetherWith fadeOut(snap())
-                        } else {
-                            fadeIn() togetherWith fadeOut()
+
+                ScreenDataState.Empty -> item(key = "empty") {
+                    GlassEmptyStateCard(
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        title = stringResource(R.string.empty_homework_title),
+                        subtitle = stringResource(R.string.empty_homework_subtitle),
+                        testTag = "homework_empty_state",
+                    )
+                }
+
+                ScreenDataState.Error -> item(key = "error") {
+                    GlassErrorStateCard(
+                        onRetry = onRetry,
+                        cardTestTag = "homework_error_state",
+                        retryTestTag = "homework_retry_button",
+                        errorKind = dataErrorKind,
+                    )
+                }
+
+                is ScreenDataState.Content -> {
+                    item(key = "summary_strip") {
+                        HomeworkSummaryHeaderCard(
+                            counts = summaryCounts,
+                            weeklyProgress = weeklyProgress,
+                            activeSummaryFilter = activeSummaryFilter,
+                            onSelectSummaryFilter = { activeSummaryFilter = it },
+                        )
+                    }
+
+                    item(key = "search_box") {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            placeholder = { Text(stringResource(R.string.homework_search_hint)) },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { searchQuery = "" },
+                                        modifier = Modifier.minimumInteractiveComponentSize(),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.homework_clear_search_cd),
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("homework_search_input"),
+                        )
+                    }
+
+                    item(key = "kind_chips") {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            HomeworkFilterChipItem(
+                                label = stringResource(R.string.homework_filter_all),
+                                selected = activeFilter == HomeworkFilter.ALL,
+                                testTag = "homework_filter_all",
+                                onClick = { activeFilter = HomeworkFilter.ALL },
+                            )
+                            HomeworkFilterChipItem(
+                                label = stringResource(R.string.homework_filter_homework),
+                                selected = activeFilter == HomeworkFilter.HOMEWORK,
+                                testTag = "homework_filter_homework",
+                                onClick = { activeFilter = HomeworkFilter.HOMEWORK },
+                            )
+                            HomeworkFilterChipItem(
+                                label = stringResource(R.string.homework_filter_notes),
+                                selected = activeFilter == HomeworkFilter.NOTES,
+                                testTag = "homework_filter_notes",
+                                onClick = { activeFilter = HomeworkFilter.NOTES },
+                            )
                         }
-                    },
-                    label = "homework_state_transition",
-                ) { state ->
-                    when (state) {
-                        ScreenDataState.Loading -> GlassLoadingStateList(
-                            testTag = "homework_loading_skeleton",
-                            cardCount = 3,
-                        )
+                    }
 
-                        ScreenDataState.Empty -> GlassEmptyStateCard(
-                            icon = Icons.AutoMirrored.Rounded.MenuBook,
-                            title = stringResource(R.string.empty_homework_title),
-                            subtitle = stringResource(R.string.empty_homework_subtitle),
-                            testTag = "homework_empty_state",
-                        )
-
-                        ScreenDataState.Error -> GlassErrorStateCard(
-                            onRetry = onRetry,
-                            cardTestTag = "homework_error_state",
-                            retryTestTag = "homework_retry_button",
-                            errorKind = dataErrorKind,
-                        )
-
-                        is ScreenDataState.Content -> {
-                            val filtered = state.data.filter { entry ->
-                                when (activeFilter) {
-                                    HomeworkFilter.ALL -> true
-                                    HomeworkFilter.HOMEWORK -> entry.kind == DiaryKind.HOMEWORK
-                                    HomeworkFilter.NOTES -> entry.kind == DiaryKind.NOTE
+                    if (distinctSubjects.isNotEmpty()) {
+                        item(key = "subject_chips") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                item(key = "sub_all") {
+                                    HomeworkFilterChipItem(
+                                        label = stringResource(R.string.homework_subject_all),
+                                        selected = selectedSubject == null,
+                                        testTag = "homework_subject_chip_all",
+                                        onClick = { selectedSubject = null },
+                                    )
+                                }
+                                items(distinctSubjects, key = { "sub_$it" }) { subj ->
+                                    HomeworkFilterChipItem(
+                                        label = subj,
+                                        selected = selectedSubject == subj,
+                                        testTag = "homework_subject_chip_$subj",
+                                        onClick = {
+                                            selectedSubject = if (selectedSubject == subj) null else subj
+                                        },
+                                    )
                                 }
                             }
-                            if (filtered.isEmpty()) {
-                                GlassEmptyStateCard(
-                                    icon = Icons.AutoMirrored.Rounded.MenuBook,
-                                    title = stringResource(R.string.empty_homework_title),
-                                    subtitle = stringResource(R.string.empty_homework_subtitle),
-                                    testTag = "homework_empty_state",
+                        }
+                    }
+
+                    if (grouped.totalVisibleCount == 0) {
+                        item(key = "no_match") {
+                            GlassEmptyStateCard(
+                                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                title = stringResource(R.string.homework_no_match_title),
+                                subtitle = stringResource(R.string.homework_no_match_subtitle),
+                                testTag = "homework_empty_state",
+                            )
+                            if (activeSummaryFilter != HomeworkSummaryFilter.ALL ||
+                                selectedSubject != null ||
+                                searchQuery.isNotBlank() ||
+                                activeFilter != HomeworkFilter.ALL
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        activeFilter = HomeworkFilter.ALL
+                                        activeSummaryFilter = HomeworkSummaryFilter.ALL
+                                        selectedSubject = null
+                                        searchQuery = ""
+                                    },
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("homework_clear_filters_button"),
+                                ) {
+                                    Text(stringResource(R.string.homework_filter_reset_button))
+                                }
+                            }
+                        }
+                    } else {
+                        fun addBucket(
+                            keyPrefix: String,
+                            headerTitle: String,
+                            entries: List<DiaryEntry>,
+                            isDoneSection: Boolean = false,
+                        ) {
+                            if (entries.isEmpty()) return
+                            item(key = "hdr_$keyPrefix") {
+                                HomeworkGroupHeader(title = headerTitle, testTag = "homework_group_$keyPrefix")
+                            }
+                            itemsIndexed(entries, key = { idx, it -> "${keyPrefix}_${it.id}_$idx" }) { _, entry ->
+                                UpgradedHomeworkEntryCard(
+                                    entry = entry,
+                                    isHindi = isHindi,
+                                    isDemoSession = isDemoSession,
+                                    nowMs = nowMs,
+                                    isDone = isDoneSection,
+                                    isUnread = entry.id in unreadDiaryIds,
+                                    onToggleDone = { nextDone -> onToggleDone(entry, nextDone) },
+                                    onClick = { onOpenDiaryDetail(entry) },
                                 )
-                            } else {
-                                val groups = DiaryDueClassifier.groupByAssignedDate(filtered)
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    var animIndex = 0
-                                    groups.forEach { group ->
-                                        val formattedGroupDate = ParentDisplayFormatters.formatDate(
-                                            raw = group.dateKey,
-                                            isHindi = isHindi,
-                                        ).takeIf { it.isNotBlank() && it != "—" }
-                                        if (formattedGroupDate != null) {
-                                            Text(
-                                                text = formattedGroupDate,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                modifier = Modifier
-                                                    .semantics { heading() }
-                                                    .testTag("homework_date_group_${group.dateKey}"),
-                                            )
-                                        }
-                                        group.entries.forEach { entry ->
-                                            val currentIdx = animIndex++
-                                            StaggeredGlassEntrance(index = currentIdx) {
-                                                HomeworkEntryCard(
-                                                    entry = entry,
-                                                    isHindi = isHindi,
-                                                    isDemoSession = isDemoSession,
-                                                    nowMs = nowMs,
-                                                    onClick = { onOpenDiaryDetail(entry) },
-                                                )
-                                            }
-                                        }
-                                    }
+                            }
+                        }
+
+                        addBucket("overdue", labelOverdue, grouped.overdue)
+                        addBucket("today", labelToday, grouped.today)
+                        addBucket("tomorrow", labelTomorrow, grouped.tomorrow)
+                        addBucket("this_week", labelThisWeek, grouped.thisWeek)
+                        addBucket("later", labelLater, grouped.later)
+
+                        if (grouped.older.isNotEmpty()) {
+                            item(key = "older_toggle") {
+                                HomeworkCollapsibleHeader(
+                                    title = stringResource(R.string.homework_group_older, grouped.older.size),
+                                    expanded = showOlder,
+                                    testTag = "homework_older_toggle",
+                                    onClick = { showOlder = !showOlder },
+                                )
+                            }
+                            if (showOlder) {
+                                itemsIndexed(grouped.older, key = { idx, it -> "older_${it.id}_$idx" }) { _, entry ->
+                                    UpgradedHomeworkEntryCard(
+                                        entry = entry,
+                                        isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
+                                        nowMs = nowMs,
+                                        isDone = false,
+                                        isUnread = entry.id in unreadDiaryIds,
+                                        onToggleDone = { nextDone -> onToggleDone(entry, nextDone) },
+                                        onClick = { onOpenDiaryDetail(entry) },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (grouped.completed.isNotEmpty()) {
+                            item(key = "completed_toggle") {
+                                HomeworkCollapsibleHeader(
+                                    title = stringResource(R.string.homework_group_completed, grouped.completed.size),
+                                    expanded = showCompleted,
+                                    testTag = "homework_completed_toggle",
+                                    onClick = { showCompleted = !showCompleted },
+                                )
+                            }
+                            if (showCompleted) {
+                                itemsIndexed(grouped.completed, key = { idx, it -> "done_${it.id}_$idx" }) { _, entry ->
+                                    UpgradedHomeworkEntryCard(
+                                        entry = entry,
+                                        isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
+                                        nowMs = nowMs,
+                                        isDone = true,
+                                        isUnread = false,
+                                        onToggleDone = { nextDone -> onToggleDone(entry, nextDone) },
+                                        onClick = { onOpenDiaryDetail(entry) },
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeworkCollapsibleHeader(
+    title: String,
+    expanded: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -272,170 +477,4 @@ private fun HomeworkFilterChipItem(
             .minimumInteractiveComponentSize()
             .testTag(testTag),
     )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HomeworkEntryCard(
-    entry: DiaryEntry,
-    isHindi: Boolean,
-    isDemoSession: Boolean,
-    nowMs: Long,
-    onClick: () -> Unit,
-) {
-    val subjectLabel = (if (isHindi) entry.subjectHi else entry.subjectEn).trim()
-    val kindLabel = when (entry.kind) {
-        DiaryKind.HOMEWORK -> stringResource(R.string.homework_kind_homework)
-        DiaryKind.NOTE -> stringResource(R.string.homework_kind_note)
-        DiaryKind.UNSPECIFIED -> stringResource(R.string.homework_kind_diary)
-    }
-    val kindTone = when (entry.kind) {
-        DiaryKind.HOMEWORK -> StatusTone.INFO
-        DiaryKind.NOTE -> StatusTone.NEUTRAL
-        DiaryKind.UNSPECIFIED -> StatusTone.NEUTRAL
-    }
-    val dueBadge = DiaryDueClassifier.classifyDueDate(
-        rawDueDate = entry.dueDate,
-        nowMs = nowMs,
-    )
-    val formattedDueDate = ParentDisplayFormatters.formatDate(
-        raw = entry.dueDate,
-        isHindi = isHindi,
-    ).takeIf { it.isNotBlank() && it != "—" }
-
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("homework_card_${entry.id}"),
-        cornerRadius = 24.dp,
-        onClick = onClick,
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (subjectLabel.isNotBlank()) {
-                StatusChip(
-                    text = subjectLabel,
-                    tone = StatusTone.INFO,
-                    cornerRadius = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            StatusChip(
-                text = kindLabel,
-                tone = kindTone,
-                cornerRadius = 10.dp,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                textStyle = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.testTag("homework_kind_badge_${entry.id}"),
-            )
-            when (dueBadge) {
-                DiaryDueBadge.DUE_TODAY -> StatusChip(
-                    text = stringResource(R.string.homework_due_today),
-                    tone = StatusTone.WARNING,
-                    cornerRadius = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
-                )
-                DiaryDueBadge.DUE_TOMORROW -> StatusChip(
-                    text = stringResource(R.string.homework_due_tomorrow),
-                    tone = StatusTone.INFO,
-                    cornerRadius = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
-                )
-                DiaryDueBadge.OVERDUE -> StatusChip(
-                    text = stringResource(R.string.homework_overdue),
-                    tone = StatusTone.DANGER,
-                    cornerRadius = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
-                )
-                DiaryDueBadge.NONE -> Unit
-            }
-        }
-
-        if (formattedDueDate != null) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.diary_due_date_format, formattedDueDate),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = if (isHindi) entry.titleHi else entry.titleEn,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        val description = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
-        if (description.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            val segments = ParentDisplayFormatters.parseDiaryLines(description)
-            if (segments.any { it.prefix != null }) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    segments.take(4).forEach { seg ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (seg.prefix != null) {
-                                Text(
-                                    text = seg.prefix,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Text(
-                                text = seg.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            } else {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (isDemoSession) {
-                DemoBadge()
-            }
-            Text(
-                text = stringResource(R.string.tap_to_view),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
 }

@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_101",
+  "schoolId": "sch_01",
+  "schoolDisplayName": "Sample Public Academy",
+  "childKey": "stu_v1_m17_01",
+  "childName": "Aarav Sharma",
+  "className": "6",
+  "section": "A",
+  "rollNo": 14,
+  "admissionNo": "ADM-2023-114",
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": ["uid_parent_01"],
+  "updatedAtMs": 1797244800000,
+  "publishedAtMs": 1797244900000,
+  "summaryHash": "sha256:v1m17001",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 22,
+    "absent": 1,
+    "leave": 1,
+    "holiday": 7,
+    "percent": 92
+  },
+  "fees": {
+    "totalDue": 1500,
+    "nextDueDate": "2026-12-25",
+    "lastReceipts": [
+      { "receiptNo": "REC-210", "date": "2026-11-10", "amount": 2500, "mode": "UPI", "forMonths": "Nov" }
+    ]
+  },
+  "timetable": {
+    "updatedAtMs": 1797244800000,
+    "days": [
+      {
+        "day": 1,
+        "periods": [
+          { "n": 1, "subject": "Mathematics", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Science", "time": "09:10-09:50" },
+          { "n": 3, "subject": "English", "time": "09:50-10:30", "breakAfter": true },
+          { "n": 4, "subject": "Hindi", "time": "10:50-11:30" },
+          { "n": 5, "subject": "Social Studies", "time": "11:30-12:10", "breakAfter": true },
+          { "n": 6, "subject": "Computer", "time": "12:35-13:15" }
+        ]
+      },
+      {
+        "day": 2,
+        "periods": [
+          { "n": 1, "subject": "Science", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Mathematics", "time": "09:10-09:50" },
+          { "n": 3, "subject": "Hindi", "time": "09:50-10:30", "breakAfter": true },
+          { "n": 4, "subject": "English", "time": "10:50-11:30" },
+          { "n": 5, "subject": "Sanskrit", "time": "11:30-12:10" }
+        ]
+      },
+      {
+        "day": 3,
+        "periods": [
+          { "n": 1, "subject": "English", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Social Studies", "time": "09:10-09:50" },
+          { "n": 3, "subject": "Mathematics", "time": "09:50-10:30", "breakAfter": true },
+          { "n": 4, "subject": "Science", "time": "10:50-11:30" }
+        ]
+      },
+      {
+        "day": 4,
+        "periods": [
+          { "n": 1, "subject": "Mathematics", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Science", "time": "09:10-09:50" },
+          { "n": 3, "subject": "English", "time": "09:50-10:30", "breakAfter": true },
+          { "n": 4, "subject": "Sports", "time": "10:50-11:30" }
+        ]
+      },
+      {
+        "day": 5,
+        "periods": [
+          { "n": 1, "subject": "Hindi", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Mathematics", "time": "09:10-09:50" },
+          { "n": 3, "subject": "Science", "time": "09:50-10:30", "breakAfter": true },
+          { "n": 4, "subject": "Computer", "time": "10:50-11:30" }
+        ]
+      },
+      {
+        "day": 6,
+        "periods": [
+          { "n": 1, "subject": "Mathematics", "time": "08:30-09:10" },
+          { "n": 2, "subject": "Art & Craft", "time": "09:10-09:50" },
+          { "n": 3, "subject": "Library", "time": "09:50-10:30" }
+        ]
+      }
+    ]
+  },
+  "calendar": [
+    { "dateIso": "2026-12-05", "title": "Inter-House Sports Meet", "kind": "EVENT" },
+    { "dateIso": "2026-12-14", "title": "Winter Assembly", "kind": "OTHER" },
+    { "dateIso": "2026-12-16", "title": "Half-Yearly PTM", "kind": "PTM" },
+    { "dateIso": "2026-12-18", "endDateIso": "2026-12-21", "title": "Unit Test Series", "kind": "EXAM" },
+    { "dateIso": "2026-12-25", "endDateIso": "2026-12-31", "title": "Winter Break Holiday", "kind": "HOLIDAY" }
+  ],
+  "diary": [
+    { "id": "d_01", "date": "2026-12-13", "dueDate": "2026-12-13", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Solve Ex 7.2 Q1-Q6.", "hasAttachment": true },
+    { "id": "d_02", "date": "2026-12-13", "dueDate": "2026-12-14", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Label plant parts diagram.", "hasAttachment": false },
+    { "id": "d_03", "date": "2026-12-14", "dueDate": "2026-12-14", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Write one page handwriting." },
+    { "id": "d_04", "date": "2026-12-14", "dueDate": "2026-12-15", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Write essay on winter." },
+    { "id": "d_05", "date": "2026-12-14", "dueDate": "2026-12-17", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Mark map workbook p.24.", "hasAttachment": true },
+    { "id": "d_06", "date": "2026-12-14", "dueDate": "2026-12-19", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Practice SUM formula." },
+    { "id": "d_07", "date": "2026-12-14", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Bring geometry box tomorrow." },
+    { "id": "d_08", "date": "2026-12-12", "dueDate": "2026-12-24", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Revision worksheet 1." },
+    { "id": "d_09", "date": "2026-12-11", "dueDate": "2026-12-12", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 2." },
+    { "id": "d_10", "date": "2026-12-10", "dueDate": "2026-12-11", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 3." },
+    { "id": "d_11", "date": "2026-12-09", "dueDate": "2026-12-10", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 4." },
+    { "id": "d_12", "date": "2026-12-08", "dueDate": "2026-12-09", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 5." },
+    { "id": "d_13", "date": "2026-12-07", "dueDate": "2026-12-08", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 6." },
+    { "id": "d_14", "date": "2026-12-06", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 14." },
+    { "id": "d_15", "date": "2026-12-05", "dueDate": "2026-12-06", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 7." },
+    { "id": "d_16", "date": "2026-12-04", "dueDate": "2026-12-05", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 8." },
+    { "id": "d_17", "date": "2026-12-03", "dueDate": "2026-12-04", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 9." },
+    { "id": "d_18", "date": "2026-12-02", "dueDate": "2026-12-03", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 10." },
+    { "id": "d_19", "date": "2026-12-01", "dueDate": "2026-12-02", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 11." },
+    { "id": "d_20", "date": "2026-11-30", "dueDate": "2026-12-01", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 12." },
+    { "id": "d_21", "date": "2026-11-29", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 21." },
+    { "id": "d_22", "date": "2026-11-28", "dueDate": "2026-11-29", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 13." },
+    { "id": "d_23", "date": "2026-11-27", "dueDate": "2026-11-28", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 14." },
+    { "id": "d_24", "date": "2026-11-26", "dueDate": "2026-11-27", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 15." },
+    { "id": "d_25", "date": "2026-11-25", "dueDate": "2026-11-26", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 16." },
+    { "id": "d_26", "date": "2026-11-24", "dueDate": "2026-11-25", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 17." },
+    { "id": "d_27", "date": "2026-11-23", "dueDate": "2026-11-24", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 18." },
+    { "id": "d_28", "date": "2026-11-22", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 28." },
+    { "id": "d_29", "date": "2026-11-21", "dueDate": "2026-11-22", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 19." },
+    { "id": "d_30", "date": "2026-11-20", "dueDate": "2026-11-21", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 20." },
+    { "id": "d_31", "date": "2026-11-19", "dueDate": "2026-11-20", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 21." },
+    { "id": "d_32", "date": "2026-11-18", "dueDate": "2026-11-19", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 22." },
+    { "id": "d_33", "date": "2026-11-17", "dueDate": "2026-11-18", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 23." },
+    { "id": "d_34", "date": "2026-11-16", "dueDate": "2026-11-17", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 24." },
+    { "id": "d_35", "date": "2026-11-15", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 35." },
+    { "id": "d_36", "date": "2026-11-14", "dueDate": "2026-11-15", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 25." },
+    { "id": "d_37", "date": "2026-11-13", "dueDate": "2026-11-14", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 26." },
+    { "id": "d_38", "date": "2026-11-12", "dueDate": "2026-11-13", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 27." },
+    { "id": "d_39", "date": "2026-11-11", "dueDate": "2026-11-12", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 28." },
+    { "id": "d_40", "date": "2026-11-10", "dueDate": "2026-11-11", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 29." },
+    { "id": "d_41", "date": "2026-11-09", "dueDate": "2026-11-10", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 30." },
+    { "id": "d_42", "date": "2026-11-08", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 42." },
+    { "id": "d_43", "date": "2026-11-07", "dueDate": "2026-11-08", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 31." },
+    { "id": "d_44", "date": "2026-11-06", "dueDate": "2026-11-07", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 32." },
+    { "id": "d_45", "date": "2026-11-05", "dueDate": "2026-11-06", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 33." },
+    { "id": "d_46", "date": "2026-11-04", "dueDate": "2026-11-05", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 34." },
+    { "id": "d_47", "date": "2026-11-03", "dueDate": "2026-11-04", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 35." },
+    { "id": "d_48", "date": "2026-11-02", "dueDate": "2026-11-03", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 36." },
+    { "id": "d_49", "date": "2026-11-01", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 49." },
+    { "id": "d_50", "date": "2026-10-31", "dueDate": "2026-11-01", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 37." },
+    { "id": "d_51", "date": "2026-10-30", "dueDate": "2026-10-31", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 38." },
+    { "id": "d_52", "date": "2026-10-29", "dueDate": "2026-10-30", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 39." },
+    { "id": "d_53", "date": "2026-10-28", "dueDate": "2026-10-29", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 40." },
+    { "id": "d_54", "date": "2026-10-27", "dueDate": "2026-10-28", "subject": "Social Studies", "kind": "HOMEWORK", "shortText": "HW: Worksheet 41." },
+    { "id": "d_55", "date": "2026-10-26", "dueDate": "2026-10-27", "subject": "Computer", "kind": "HOMEWORK", "shortText": "HW: Worksheet 42." },
+    { "id": "d_56", "date": "2026-10-25", "dueDate": "", "subject": "General", "kind": "NOTE", "shortText": "Class note 56." },
+    { "id": "d_57", "date": "2026-10-24", "dueDate": "2026-10-25", "subject": "Mathematics", "kind": "HOMEWORK", "shortText": "HW: Worksheet 43." },
+    { "id": "d_58", "date": "2026-10-23", "dueDate": "2026-10-24", "subject": "Science", "kind": "HOMEWORK", "shortText": "HW: Worksheet 44." },
+    { "id": "d_59", "date": "2026-10-22", "dueDate": "2026-10-23", "subject": "Hindi", "kind": "HOMEWORK", "shortText": "HW: Worksheet 45." },
+    { "id": "d_60", "date": "2026-10-21", "dueDate": "2026-10-22", "subject": "English", "kind": "HOMEWORK", "shortText": "HW: Worksheet 46." }
+  ]
+}

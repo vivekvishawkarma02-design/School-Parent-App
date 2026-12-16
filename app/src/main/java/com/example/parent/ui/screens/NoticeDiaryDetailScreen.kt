@@ -1,5 +1,6 @@
 package com.example.parent.ui.screens
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,18 +11,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
 import com.example.parent.ui.theme.AppTopHeader
@@ -47,7 +58,9 @@ fun NoticeDiaryDetailScreen(
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
     val bottomPadding = rememberScrollBottomPadding()
+    val shareChooserTitle = stringResource(R.string.detail_share_chooser)
 
     Column(
         modifier = modifier
@@ -203,6 +216,43 @@ fun NoticeDiaryDetailScreen(
                         }
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            val shareText = when (payload) {
+                is DetailPayload.Diary -> LearningScheduleHelpers.buildShareDiaryText(payload.item, isHindi = isHindi)
+                is DetailPayload.Notice -> {
+                    val item = payload.item
+                    val title = if (isHindi) item.titleHi else item.titleEn
+                    val body = if (isHindi) item.bodyHi else item.bodyEn
+                    val date = ParentDisplayFormatters.formatDate(item.dateLabel, isHindi = isHindi)
+                        .takeIf { it.isNotBlank() && it != "—" }
+                    listOfNotNull(title, date, body.takeIf { it.isNotBlank() }).joinToString("\n\n")
+                }
+            }
+            FilledTonalButton(
+                onClick = {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    runCatching {
+                        context.startActivity(Intent.createChooser(sendIntent, shareChooserTitle))
+                    }
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("detail_share_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.detail_share_button))
             }
         }
     }

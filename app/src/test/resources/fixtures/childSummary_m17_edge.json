@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_edge_01",
+  "childKey": "stu_m17_edge",
+  "childName": "Edge Student",
+  "status": "ACTIVE",
+  "updatedAtMs": 1797244800000,
+  "timetable": {
+    "updatedAtMs": "not-a-number",
+    "days": [
+      "invalid-day",
+      { "day": 0, "periods": [{ "n": 1, "subject": "BadZero", "time": "08:00-08:40" }] },
+      { "day": 8, "periods": [{ "n": 1, "subject": "BadEight", "time": "08:00-08:40" }] },
+      {
+        "day": 5,
+        "periods": [
+          { "n": 3, "subject": "Third", "time": "10:00-10:40" },
+          { "n": 1, "subject": "FirstVeryLongSubjectNameExceedingFortyCharactersLimitHere", "time": "08:00-08:40 IST", "breakAfter": "yes" },
+          { "n": 0, "subject": "InvalidZeroN", "time": "08:00-08:40" },
+          { "n": 15, "subject": "InvalidHighN", "time": "08:00-08:40" },
+          { "n": 2, "subject": "   ", "time": "09:00-09:40" },
+          { "n": 2, "subject": "Second", "time": "09:00-09:40", "breakAfter": true }
+        ]
+      },
+      {
+        "day": 2,
+        "periods": [
+          { "n": 1, "subject": "P1", "time": "08:00-08:30" },
+          { "n": 2, "subject": "P2", "time": "08:30-09:00" },
+          { "n": 3, "subject": "P3", "time": "09:00-09:30" },
+          { "n": 4, "subject": "P4", "time": "09:30-10:00" },
+          { "n": 5, "subject": "P5", "time": "10:00-10:30" },
+          { "n": 6, "subject": "P6", "time": "10:30-11:00" },
+          { "n": 7, "subject": "P7", "time": "11:00-11:30" },
+          { "n": 8, "subject": "P8", "time": "11:30-12:00" },
+          { "n": 9, "subject": "P9", "time": "12:00-12:30" },
+          { "n": 10, "subject": "P10", "time": "12:30-13:00" },
+          { "n": 11, "subject": "P11_OVER_CAP", "time": "13:00-13:30" }
+        ]
+      },
+      {
+        "day": 5,
+        "periods": [{ "n": 1, "subject": "DuplicateFriday", "time": "08:00-08:40" }]
+      }
+    ]
+  },
+  "calendar": [
+    "bad-entry",
+    { "dateIso": "2026-02-30", "title": "Impossible Leap Date", "kind": "HOLIDAY" },
+    { "dateIso": "2026-12-20", "endDateIso": "2026-12-10", "title": "Reversed Range", "kind": "EXAM" },
+    { "dateIso": "2026-12-15", "title": "   ", "kind": "EVENT" },
+    { "dateIso": "2026-12-18", "title": "Super Long Calendar Event Title That Must Be Truncated Strictly To Sixty Characters", "kind": "CUSTOM_FEST" },
+    { "dateIso": "2026-12-22", "endDateIso": "2026-02-31", "title": "Bad End Date", "kind": "ptm" }
+  ]
+}

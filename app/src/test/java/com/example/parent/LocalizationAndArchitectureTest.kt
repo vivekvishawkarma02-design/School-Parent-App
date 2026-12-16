@@ -126,6 +126,8 @@ class LocalizationAndArchitectureTest {
             "LinkCheckScreen.kt",
             "NoticeDiaryDetailScreen.kt",
             "LegalAndDeletionScreens.kt",
+            "TimetableScreen.kt",
+            "SchoolCalendarScreen.kt",
         )
         headerRequiredScreens.forEach { name ->
             val file = File(screensDir, name)

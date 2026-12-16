@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -137,6 +138,23 @@ fun AppFeedbackHost(
                                 .weight(1f)
                                 .testTag("feedback_banner_text"),
                         )
+                        if (active.actionLabel != null && active.onAction != null) {
+                            TextButton(
+                                onClick = {
+                                    active.onAction.invoke()
+                                    controller.dismissBanner()
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("feedback_banner_action"),
+                            ) {
+                                Text(
+                                    text = active.actionLabel,
+                                    color = toneColors.onContainerColor,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = controller::dismissBanner,
                             modifier = Modifier

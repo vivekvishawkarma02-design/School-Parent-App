@@ -133,6 +133,8 @@ private sealed interface SubScreen {
     data object Homework : SubScreen
     data object Curriculum : SubScreen
     data object Library : SubScreen
+    data object Timetable : SubScreen
+    data object Calendar : SubScreen
     data object BusTracking : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
@@ -172,6 +174,7 @@ fun SchoolParentApp(
     val unreadNoticeCount = remember(readNoticeIds, uiState.notices, activeChildId) {
         if (activeChildId.isBlank()) 0 else uiState.notices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
     }
+    val homeworkLocalState = rememberHomeworkLocalState(activeUid, activeChildId, uiState.diaryEntries, unreadStore, unreadRevision, viewModel.feedbackController)
     val selectedChildRichFields = remember(uiState.selectedChild) {
         uiState.selectedChild?.let { RichFieldsInspector.fromChildSummary(it) }
     }
@@ -252,6 +255,8 @@ fun SchoolParentApp(
         subScreen is SubScreen.Homework -> "HOMEWORK"
         subScreen is SubScreen.Curriculum -> "CURRICULUM"
         subScreen is SubScreen.Library -> "LIBRARY"
+        subScreen is SubScreen.Timetable -> "TIMETABLE"
+        subScreen is SubScreen.Calendar -> "CALENDAR"
         subScreen is SubScreen.Detail -> "DETAIL"
         else -> uiState.currentTab.name
     }
@@ -300,6 +305,8 @@ fun SchoolParentApp(
             subScreen is SubScreen.Homework -> "HOMEWORK"
             subScreen is SubScreen.Curriculum -> "CURRICULUM"
             subScreen is SubScreen.Library -> "LIBRARY"
+            subScreen is SubScreen.Timetable -> "TIMETABLE"
+            subScreen is SubScreen.Calendar -> "CALENDAR"
             subScreen is SubScreen.BusTracking -> "BUS_TRACKING"
             subScreen is SubScreen.Profile -> "PROFILE"
             subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
@@ -417,6 +424,7 @@ fun SchoolParentApp(
                             isBottomBarInteractionBlocked = isBlockingOverlayActive,
                             readNoticeIds = readNoticeIds,
                             unreadNoticeCount = unreadNoticeCount,
+                            homeworkLocalState = homeworkLocalState,
                             selectedChildRichFields = selectedChildRichFields,
                             schoolLookupDiagnostic = schoolLookupDiagnostic,
                             twoStepAddChildState = addChildUiState,
@@ -475,6 +483,9 @@ fun SchoolParentApp(
                                 detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.Library
                             },
+                            onOpenTimetable = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Timetable },
+                            onOpenCalendar = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Calendar },
+                            onCalendarFeedback = viewModel.feedbackController::showInfo,
                             onCloseSubScreen = {
                                 detailReturnSubScreen = SubScreen.None
                                 subScreen = SubScreen.None
@@ -514,6 +525,8 @@ fun SchoolParentApp(
                                 }
                                 if (payload is DetailPayload.Notice && activeChildId.isNotBlank()) {
                                     unreadStore.markRead(activeUid, activeChildId, payload.item.id)
+                                } else if (payload is DetailPayload.Diary && activeChildId.isNotBlank()) {
+                                    unreadStore.markDiaryRead(activeUid, activeChildId, payload.item.id)
                                 }
                                 subScreen = SubScreen.Detail(payload)
                             },
@@ -736,6 +749,7 @@ private fun MainPortalShell(
     isBottomBarInteractionBlocked: Boolean,
     readNoticeIds: Set<String>,
     unreadNoticeCount: Int,
+    homeworkLocalState: HomeworkLocalState,
     selectedChildRichFields: RichFieldsPresence?,
     schoolLookupDiagnostic: SchoolLookupDiagnosticSnapshot,
     twoStepAddChildState: AddChildFlowUiState,
@@ -753,6 +767,9 @@ private fun MainPortalShell(
     onCloseHomework: () -> Unit,
     onOpenCurriculum: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenTimetable: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onCalendarFeedback: (String) -> Unit,
     onCloseSubScreen: () -> Unit,
     onMarkAllNoticesRead: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -928,9 +945,7 @@ private fun MainPortalShell(
                                         diaryEntries = uiState.diaryEntries,
                                         isHindi = isHindi,
                                         onBack = onCloseHomework,
-                                        onOpenDiaryDetail = { entry ->
-                                            onOpenDetail(DetailPayload.Diary(entry))
-                                        },
+                                        onOpenDiaryDetail = { onOpenDetail(DetailPayload.Diary(it)) },
                                         diaryState = uiState.diaryState,
                                         isRefreshing = uiState.isRefreshing,
                                         onRefresh = onRefresh,
@@ -938,31 +953,22 @@ private fun MainPortalShell(
                                         isDemoSession = uiState.isDemoSession,
                                         requiresAppUpdate = uiState.requiresAppUpdate,
                                         dataErrorKind = uiState.dataErrorKind,
+                                        nowMsProvider = nowMsProvider,
+                                        doneEntryIds = homeworkLocalState.doneEntryIds,
+                                        unreadDiaryIds = homeworkLocalState.unreadDiaryIds,
+                                        onToggleDone = homeworkLocalState.onToggleDone,
                                         modifier = contentModifier,
                                     )
 
                                     SubScreen.Curriculum -> {
                                         val selectedChild = uiState.selectedChild
                                         val curriculumList = selectedChild?.curriculum.orEmpty()
-                                        val curriculumState = when (uiState.childrenState) {
-                                            ScreenDataState.Loading -> ScreenDataState.Loading
-                                            ScreenDataState.Error -> ScreenDataState.Error
-                                            ScreenDataState.Empty -> ScreenDataState.Empty
-                                            is ScreenDataState.Content -> {
-                                                if (curriculumList.isEmpty()) {
-                                                    ScreenDataState.Empty
-                                                } else {
-                                                    ScreenDataState.Content(curriculumList)
-                                                }
-                                            }
-                                        }
                                         CurriculumScreen(
                                             curriculum = curriculumList,
                                             isHindi = isHindi,
                                             onBack = onCloseSubScreen,
-                                            curriculumState = curriculumState,
-                                            childStatus = selectedChild?.child?.status
-                                                ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
+                                            curriculumState = mapChildFieldState(uiState.childrenState, curriculumList, curriculumList.isNotEmpty()),
+                                            childStatus = selectedChild?.child?.status ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
                                             readOnlyUntilMs = selectedChild?.child?.readOnlyUntilMs,
                                             leftDateLabel = selectedChild?.child?.leftDateLabel.orEmpty(),
                                             isRefreshing = uiState.isRefreshing,
@@ -978,25 +984,12 @@ private fun MainPortalShell(
                                     SubScreen.Library -> {
                                         val selectedChild = uiState.selectedChild
                                         val libraryData = selectedChild?.library
-                                        val libraryState = when (uiState.childrenState) {
-                                            ScreenDataState.Loading -> ScreenDataState.Loading
-                                            ScreenDataState.Error -> ScreenDataState.Error
-                                            ScreenDataState.Empty -> ScreenDataState.Empty
-                                            is ScreenDataState.Content -> {
-                                                if (libraryData == null || !libraryData.hasDisplayableSummary) {
-                                                    ScreenDataState.Empty
-                                                } else {
-                                                    ScreenDataState.Content(libraryData)
-                                                }
-                                            }
-                                        }
                                         LibraryScreen(
                                             library = libraryData,
                                             isHindi = isHindi,
                                             onBack = onCloseSubScreen,
-                                            libraryState = libraryState,
-                                            childStatus = selectedChild?.child?.status
-                                                ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
+                                            libraryState = mapChildFieldState(uiState.childrenState, libraryData, libraryData?.hasDisplayableSummary == true),
+                                            childStatus = selectedChild?.child?.status ?: com.example.parent.model.ChildEnrollmentStatus.ACTIVE,
                                             readOnlyUntilMs = selectedChild?.child?.readOnlyUntilMs,
                                             leftDateLabel = selectedChild?.child?.leftDateLabel.orEmpty(),
                                             isRefreshing = uiState.isRefreshing,
@@ -1017,6 +1010,17 @@ private fun MainPortalShell(
                                         onSelectShift = onBusSelectShift,
                                         onTapToContinue = onBusTapToContinue,
                                         modifier = contentModifier,
+                                    )
+
+                                    SubScreen.Timetable -> TimetableSubScreenContent(
+                                        uiState = uiState, isHindi = isHindi, onBack = onCloseSubScreen,
+                                        onRefresh = onRefresh, onRetry = onRetry, nowMsProvider = nowMsProvider, modifier = contentModifier,
+                                    )
+
+                                    SubScreen.Calendar -> CalendarSubScreenContent(
+                                        uiState = uiState, isHindi = isHindi, onBack = onCloseSubScreen,
+                                        onRefresh = onRefresh, onRetry = onRetry, nowMsProvider = nowMsProvider,
+                                        onFeedbackMessage = onCalendarFeedback, modifier = contentModifier,
                                     )
 
                                     is SubScreen.Detail -> NoticeDiaryDetailScreen(
@@ -1123,6 +1127,8 @@ private fun MainPortalShell(
                                                 onOpenDiary = onOpenHomework,
                                                 onOpenCurriculum = onOpenCurriculum,
                                                 onOpenLibrary = onOpenLibrary,
+                                                onOpenTimetable = onOpenTimetable,
+                                                onOpenCalendar = onOpenCalendar,
                                                 unreadNoticesCount = unreadNoticeCount,
                                                 childrenState = uiState.childrenState,
                                                 isRefreshing = uiState.isRefreshing,

@@ -66,7 +66,9 @@ object DemoJoinedChildrenRegistry {
  * Universal demo data source for offline-free preview and testing.
  * Contains no real school names — strictly generic demo labels.
  */
-class FakeParentDataSource : ParentDataSource {
+class FakeParentDataSource(
+    private val anchorNowMs: Long = System.currentTimeMillis(),
+) : ParentDataSource {
 
     override val isFirestoreBacked: Boolean = false
 
@@ -194,6 +196,8 @@ class FakeParentDataSource : ParentDataSource {
                 diaryEntries = buildDiarySync(child.id),
                 curriculum = buildCurriculumSync(child.id),
                 library = buildLibrarySync(child.id),
+                timetable = DemoLearningData.buildTimetable(child.id, anchorNowMs),
+                calendar = DemoLearningData.buildCalendar(child.id, anchorNowMs),
             )
         }
     }
@@ -624,85 +628,7 @@ class FakeParentDataSource : ParentDataSource {
     }
 
     private fun buildDiarySync(childId: String): List<DiaryEntry> {
-        return if (childId == "child_1") {
-            listOf(
-                DiaryEntry(
-                    id = "diary_1",
-                    subjectHi = "गणित",
-                    subjectEn = "Mathematics",
-                    titleHi = "अभ्यास 7.2 के प्रश्न 1 से 6",
-                    titleEn = "Exercise 7.2 Questions 1 to 6",
-                    descriptionHi = "HW: भिन्न और दशमलव अध्याय से प्रश्न 1 से 6 तक कॉपी में हल करके लाएँ। • CW: उदाहरण 1–3 कक्षा में हल किए गए।",
-                    descriptionEn = "HW: Solve questions 1 to 6 from Fractions & Decimals in your notebook. • CW: Examples 1–3 solved in class.",
-                    assignedDate = "2026-12-05",
-                    dueDate = "2026-12-07",
-                    kind = DiaryKind.HOMEWORK,
-                ),
-                DiaryEntry(
-                    id = "diary_2",
-                    subjectHi = "विज्ञान",
-                    subjectEn = "Science",
-                    titleHi = "पौधों के भागों का चित्र बनाएँ",
-                    titleEn = "Draw Diagram of Plant Parts",
-                    descriptionHi = "प्रैक्टिकल कॉपी में पौधे के मुख्य भागों का नामांकित चित्र बनाकर रंग भरें और दो कार्य लिखें।",
-                    descriptionEn = "Draw and label a neat diagram of plant parts in your practical notebook and write two functions.",
-                    assignedDate = "2026-12-04",
-                    dueDate = "2026-12-08",
-                    kind = DiaryKind.HOMEWORK,
-                ),
-                DiaryEntry(
-                    id = "diary_3",
-                    subjectHi = "हिंदी",
-                    subjectEn = "Hindi",
-                    titleHi = "पाठ 8 का सुलेख एवं प्रश्नोत्तर",
-                    titleEn = "Chapter 8 Handwriting & Q&A",
-                    descriptionHi = "एक पृष्ठ सुंदर सुलेख लिखें तथा पाठ 8 के कठिन शब्दों के अर्थ याद करके आएँ।",
-                    descriptionEn = "Write one page of neat Hindi handwriting and revise word meanings from Chapter 8.",
-                    assignedDate = "2026-12-03",
-                    dueDate = "2026-12-06",
-                    kind = DiaryKind.HOMEWORK,
-                ),
-                DiaryEntry(
-                    id = "diary_4",
-                    subjectHi = "सामान्य टिप्पणी",
-                    subjectEn = "General Note",
-                    titleHi = "खेल किट एवं ज्योमेट्री बॉक्स",
-                    titleEn = "Sports Kit & Geometry Box",
-                    descriptionHi = "कल ज्योमेट्री बॉक्स और खेल किट साथ लाएँ।",
-                    descriptionEn = "Please bring your geometry box and house sports kit tomorrow.",
-                    assignedDate = "2026-12-05",
-                    dueDate = "2026-12-09",
-                    kind = DiaryKind.NOTE,
-                ),
-            )
-        } else {
-            listOf(
-                DiaryEntry(
-                    id = "diary_2_1",
-                    subjectHi = "अंग्रेज़ी",
-                    subjectEn = "English",
-                    titleHi = "कहानी पठन एवं 5 नए शब्द",
-                    titleEn = "Story Reading & 5 New Words",
-                    descriptionHi = "रीडर पुस्तक से पाठ 5 पढ़ें और 5 नए शब्दों का वाक्य में प्रयोग लिखें।",
-                    descriptionEn = "Read Lesson 5 from the reader book and make sentences with 5 new words.",
-                    assignedDate = "2026-12-05",
-                    dueDate = "2026-12-07",
-                    kind = DiaryKind.HOMEWORK,
-                ),
-                DiaryEntry(
-                    id = "diary_2_2",
-                    subjectHi = "गणित",
-                    subjectEn = "Mathematics",
-                    titleHi = "12 और 13 का पहाड़ा याद करें",
-                    titleEn = "Revise Tables of 12 & 13",
-                    descriptionHi = "12 व 13 का पहाड़ा कॉपी में दो बार लिखें और मौखिक अभ्यास करें।",
-                    descriptionEn = "Write multiplication tables of 12 and 13 twice in your notebook and practice orally.",
-                    assignedDate = "2026-12-04",
-                    dueDate = "2026-12-06",
-                    kind = DiaryKind.HOMEWORK,
-                ),
-            )
-        }
+        return DemoLearningData.buildDiaryEntries60(childId, anchorNowMs)
     }
 
     private fun buildCurriculumSync(childId: String): List<CurriculumSubjectProgress> {

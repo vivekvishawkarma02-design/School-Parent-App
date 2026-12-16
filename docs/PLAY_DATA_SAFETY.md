@@ -36,7 +36,9 @@
 
 ### C. Financial Info / भुगतान जानकारी
 - **Online Payments:** **No** — यह ऐप ऑनलाइन फ़ीस भुगतान नहीं लेता (स्कूल के काउंटर पर भुगतान की सूचना केवल टेक्स्ट के रूप में दिखती है)।
-- **School Academic & Transport Records (Read-Only):** हाज़िरी, फ़ीस रसीद सारांश, परीक्षा अंक, सूचनाएँ तथा (जब स्कूल द्वारा सक्षम हो) स्कूल बस मार्ग व बोर्डिंग स्थिति केवल पढ़ने (read-only) के रूप में दिखाई जाती हैं।
+- **School Academic & Transport Records (Read-Only):** हाज़िरी, फ़ीस रसीद सारांश, परीक्षा अंक, समय-सारणी (Timetable), स्कूल कैलेंडर, गृहकार्य/डायरी (अधिकतम 60 प्रविष्टियाँ), सूचनाएँ तथा (जब स्कूल द्वारा सक्षम हो) स्कूल बस मार्ग व बोर्डिंग स्थिति केवल पढ़ने (read-only) के रूप में दिखाई जाती हैं।
+- **Homework Completion Ticks (Device-Only):** गृहकार्य के "हो गया" (Done) टिक और पढ़े गए डायरी IDs केवल अभिभावक के डिवाइस पर (Jetpack DataStore / SharedPreferences) सहेजे जाते हैं; वे कभी सर्वर या Firestore पर नहीं भेजे जाते।
+- **Calendar & Sharing Permissions:** **None Requested** — "फ़ोन कैलेंडर में जोड़ें" सिस्टम `Intent.ACTION_INSERT` (`CalendarContract.Events`) और साझा करना `Intent.ACTION_SEND` का उपयोग करता है; ऐप `READ_CALENDAR`, `WRITE_CALENDAR`, या स्टोरेज अनुमतियाँ नहीं माँगता।
 - **Parent Device Location:** **Not Collected** — ऐप `ACCESS_FINE_LOCATION` या `ACCESS_COARSE_LOCATION` अनुमति नहीं माँगता और अभिभावक के फ़ोन का GPS कभी एकत्र नहीं करता। स्कूल बस की स्थिति केवल स्कूल के सर्वर दस्तावेज़ से स्क्रीन पर प्रदर्शित होती है।
 
 ---

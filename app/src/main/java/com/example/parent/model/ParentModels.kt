@@ -278,6 +278,42 @@ data class DiaryEntry(
     val assignedDate: String,
     val dueDate: String,
     val kind: DiaryKind = DiaryKind.UNSPECIFIED,
+    val hasAttachment: Boolean = false,
+)
+
+data class TimetablePeriod(
+    val n: Int,
+    val subject: String,
+    val time: String = "",
+    val breakAfter: Boolean = false,
+)
+
+data class TimetableDay(
+    val day: Int,
+    val periods: List<TimetablePeriod>,
+)
+
+data class Timetable(
+    val updatedAtMs: Long = 0L,
+    val days: List<TimetableDay> = emptyList(),
+) {
+    val hasAnyPeriods: Boolean
+        get() = days.any { it.periods.isNotEmpty() }
+}
+
+enum class CalendarKind {
+    HOLIDAY,
+    EVENT,
+    EXAM,
+    PTM,
+    OTHER,
+}
+
+data class CalendarItem(
+    val dateIso: String,
+    val endDateIso: String? = null,
+    val title: String,
+    val kind: CalendarKind = CalendarKind.OTHER,
 )
 
 data class UpcomingEvent(
@@ -328,12 +364,20 @@ data class RichFieldsPresence(
     val curriculumCount: Int = 0,
     val libraryOpenCount: Int = -1,
     val parseWarningsCount: Int = 0,
+    val timetableDaysCount: Int = 0,
+    val calendarCount: Int = 0,
 ) {
     val hasCurriculum: Boolean
         get() = curriculumCount > 0
 
     val hasLibrary: Boolean
         get() = libraryOpenCount >= 0
+
+    val hasTimetable: Boolean
+        get() = timetableDaysCount > 0
+
+    val hasCalendar: Boolean
+        get() = calendarCount > 0
 
     fun toSummaryLine(): String {
         val tags = buildList {
@@ -346,6 +390,8 @@ data class RichFieldsPresence(
             if (publishedAt) add("publishedAt")
             if (curriculumCount > 0) add("curriculum block present ($curriculumCount subjects)")
             if (libraryOpenCount >= 0) add("library block present (open $libraryOpenCount)")
+            if (timetableDaysCount > 0) add("timetable ($timetableDaysCount days)")
+            if (calendarCount > 0) add("calendar ($calendarCount items)")
             if (parseWarningsCount > 0) add("warnings=$parseWarningsCount")
         }
         return if (tags.isEmpty()) "none" else tags.joinToString(" / ")
@@ -367,6 +413,8 @@ data class ChildSummary(
     val curriculum: List<CurriculumSubjectProgress> = emptyList(),
     val library: LibrarySummary? = null,
     val m9ParseWarningsCount: Int = 0,
+    val timetable: Timetable? = null,
+    val calendar: List<CalendarItem> = emptyList(),
 )
 
 internal fun safeMultiplyRupeesToPaise(rupees: Long): Long {

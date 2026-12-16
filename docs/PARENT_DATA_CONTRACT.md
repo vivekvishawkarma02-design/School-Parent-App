@@ -39,7 +39,9 @@ This document defines the **Read-Only Firestore Data Contract (v1)** between the
 | `fees` | `Map` | `{ totalDue: Number, dueItems: List<{label, amount, dueDateMs?}>, receipts: List<{receiptNo, dateMs, amount, mode, forMonths}> }` | `receipts` अधिकतम **12** |
 | `results` | `List<Map>` | `[{ examName, dateMs, totalObtained, totalMax, percent, grade, subjects: List<{name, obtained, max, grade}> }]` | अधिकतम **6** परीक्षाएँ |
 | `notices` | `List<Map>` | `[{ id, title, body, dateMs, kind }]` | अधिकतम **20** सूचनाएँ |
-| `diary` | `List<Map>` | `[{ id, dateMs, subject, text }]` | अधिकतम **20** डायरी प्रविष्टियाँ |
+| `diary` | `List<Map>` | `[{ id, dateMs/date, dueDate?, subject, kind?, text/shortText, hasAttachment? }]` | अधिकतम **60** डायरी प्रविष्टियाँ (M17 में 20 से बढ़ाई गई) |
+| `timetable` | `Map?` | `{ updatedAtMs, days: List<{ day: 1..7, periods: List<{ n: 1..12, subject, time, breakAfter? }> }> }` | Optional (M17); `days <= 7`, `periods <= 10`, `subject <= 40`, `time <= 11` |
+| `calendar` | `List<Map>?` | `[{ dateIso, endDateIso?, title, kind }]` | Optional (M17); अधिकतम **20**, `title 1..60`, `kind in HOLIDAY\|EVENT\|EXAM\|PTM\|OTHER` |
 | `nextEvent` | `Map?` | `{ title: String, dateMs: Number, kind: "EXAM" \| "PTM" \| "EVENT" }` | Optional |
 | `updatedAtMs` | `Number` | अंतिम अद्यतन समय (epoch ms) | Optional |
 
@@ -190,4 +192,22 @@ This document defines the **Read-Only Firestore Data Contract (v1)** between the
 4. **`organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` (Single Document `get()`, `yyyyMMdd` IST में):**
    - Fields: `dateKey`, `status` (`"WAITING" | "BOARDED" | "DROPPED"`), `shift`, `stopName`, `boardedAtMs`, `droppedAtMs`, `updatedAtMs`।
    - दस्तावेज़ अनुपस्थित होने पर ऐप सुरक्षित रूप से `WAITING` मानता है।
+
+---
+
+## 7. M17 / P20 समय-सारणी, स्कूल कैलेंडर और डायरी विस्तार (Additive Optional Fields)
+
+ये तीनों विस्तार मौजूदा `organisations/{orgId}/childSummaries/{childKey}` दस्तावेज़ के भीतर **100% वैकल्पिक** और **Read-Only** हैं (`schemaVersion` अभी भी `1` है; कोई नया Firestore query या listener नहीं):
+
+1. **`timetable` (Optional Map):**
+   - `{ updatedAtMs: Number, days: List<Map> (<= 7) }`
+   - प्रत्येक `day`: `{ day: 1..7 (Mon=1), periods: List<Map> (<= 10) }`
+   - प्रत्येक `period`: `{ n: 1..12, subject: String (<= 40), time: String (<= 11, e.g. "09:00-09:40"), breakAfter?: Boolean }`
+   - **PII बहिष्करण:** कोई शिक्षक नाम, ID, या फ़ोन नंबर नहीं।
+2. **`calendar` (Optional List, `<= 20`):**
+   - प्रत्येक प्रविष्टि: `{ dateIso: "YYYY-MM-DD", endDateIso?: "YYYY-MM-DD" (>= dateIso), title: String (1..60), kind: "HOLIDAY" | "EVENT" | "EXAM" | "PTM" | "OTHER" }`
+   - अवैध तिथि (जैसे `2026-02-30`) वाली प्रविष्टि छोड़ी जाती है; `endDateIso < dateIso` होने पर केवल `endDateIso` छोड़ा जाता है; अज्ञात `kind` को `OTHER` माना जाता है।
+3. **`diary` (Cap Raised 20 → 60):**
+   - `ChildSummaryMapper.MAX_DIARY = 60`। वैकल्पिक `hasAttachment: Boolean` फ़ील्ड समर्थित है।
+
 

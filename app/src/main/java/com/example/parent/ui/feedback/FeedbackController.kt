@@ -20,6 +20,8 @@ data class FeedbackMessage(
     val message: String,
     val severity: FeedbackSeverity,
     val durationMs: Long = FeedbackController.DEFAULT_BANNER_DURATION_MS,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
 )
 
 data class ConfirmDialogState(
@@ -82,6 +84,8 @@ class FeedbackController(
         severity: FeedbackSeverity = FeedbackSeverity.INFO,
         durationMs: Long = defaultBannerDurationMs,
         sanitizeFallback: String = defaultFallbackMessage,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
     ): Boolean {
         val clean = FeedbackSanitizer.sanitize(message, sanitizeFallback)
         if (clean.isBlank()) return false
@@ -89,6 +93,7 @@ class FeedbackController(
         val now = timeProvider()
         val key = severity to clean
         if (
+            onAction == null &&
             lastSubmittedAtMs != Long.MIN_VALUE &&
             (now - lastSubmittedAtMs) < duplicateWindowMs &&
             lastSubmittedKey == key
@@ -104,16 +109,31 @@ class FeedbackController(
             message = clean,
             severity = severity,
             durationMs = durationMs.coerceAtLeast(1L),
+            actionLabel = actionLabel?.trim()?.takeIf { it.isNotEmpty() },
+            onAction = onAction,
         )
         queue.addLast(entry)
         if (_currentBanner.value == null) {
+            presentNextFromQueue()
+        } else if (onAction != null) {
+            dismissJob?.cancel()
             presentNextFromQueue()
         }
         return true
     }
 
-    fun showSuccess(message: String, durationMs: Long = defaultBannerDurationMs): Boolean =
-        showBanner(message = message, severity = FeedbackSeverity.SUCCESS, durationMs = durationMs)
+    fun showSuccess(
+        message: String,
+        durationMs: Long = defaultBannerDurationMs,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
+    ): Boolean = showBanner(
+        message = message,
+        severity = FeedbackSeverity.SUCCESS,
+        durationMs = durationMs,
+        actionLabel = actionLabel,
+        onAction = onAction,
+    )
 
     fun showInfo(message: String, durationMs: Long = defaultBannerDurationMs): Boolean =
         showBanner(message = message, severity = FeedbackSeverity.INFO, durationMs = durationMs)

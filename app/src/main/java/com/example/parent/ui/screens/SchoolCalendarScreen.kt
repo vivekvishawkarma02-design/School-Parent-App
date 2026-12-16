@@ -1,0 +1,742 @@
+package com.example.parent.ui.screens
+
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.parent.R
+import com.example.parent.data.CalendarDisplayItem
+import com.example.parent.data.DataErrorKind
+import com.example.parent.data.LearningScheduleHelpers
+import com.example.parent.model.CalendarItem
+import com.example.parent.model.CalendarKind
+import com.example.parent.model.ChildEnrollmentStatus
+import com.example.parent.ui.state.ScreenDataState
+import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.ui.theme.CalendarMarkerShape
+import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
+import com.example.parent.ui.theme.GlassEmptyStateCard
+import com.example.parent.ui.theme.GlassErrorStateCard
+import com.example.parent.ui.theme.GlassLoadingStateList
+import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusChip
+import com.example.parent.ui.theme.SubjectPalette
+import com.example.parent.ui.theme.rememberScrollBottomPadding
+import com.example.parent.ui.theme.rememberStatusToneColors
+import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
+import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SchoolCalendarScreen(
+    calendarItems: List<CalendarItem>,
+    isHindi: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    calendarState: ScreenDataState<List<CalendarItem>> =
+        if (calendarItems.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(calendarItems),
+    childStatus: ChildEnrollmentStatus = ChildEnrollmentStatus.ACTIVE,
+    readOnlyUntilMs: Long? = null,
+    leftDateLabel: String = "",
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    isDemoSession: Boolean = true,
+    requiresAppUpdate: Boolean = false,
+    dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    nowMsProvider: () -> Long = System::currentTimeMillis,
+    onFeedbackMessage: (String) -> Unit = {},
+) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val scrollBottomPadding = rememberScrollBottomPadding()
+    val nowMs = nowMsProvider()
+    val (initYear, initMonth) = remember(nowMs) { LearningScheduleHelpers.istYearMonth(nowMs) }
+    var visibleYear by rememberSaveable { mutableIntStateOf(initYear) }
+    var visibleMonth by rememberSaveable { mutableIntStateOf(initMonth) }
+    var showPastSection by rememberSaveable { mutableStateOf(false) }
+    var selectedItem by remember { mutableStateOf<CalendarItem?>(null) }
+    val noCalendarAppMsg = stringResource(R.string.calendar_no_app_error)
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+            .fillMaxSize()
+            .systemHorizontalCutoutPaddingIfNotConsumed()
+            .systemBottomInsetPaddingIfNotConsumed()
+            .testTag("calendar_pull_refresh"),
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("calendar_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = scrollBottomPadding,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                AppTopHeader(
+                    title = stringResource(R.string.calendar_screen_title),
+                    titleStyle = MaterialTheme.typography.titleLarge,
+                    onBackClick = onBack,
+                    backButtonTestTag = "calendar_back_button",
+                    showDemoBadge = isDemoSession,
+                    applySystemTopInsets = true,
+                    headerTestTag = "calendar_header",
+                    horizontalPadding = 0.dp,
+                    topSpacingAfterInset = 0.dp,
+                    bottomSpacing = 0.dp,
+                )
+            }
+
+            if (childStatus == ChildEnrollmentStatus.LEFT) {
+                item {
+                    LeftChildBannerNotice(
+                        readOnlyUntilMs = readOnlyUntilMs,
+                        leftDateLabel = leftDateLabel,
+                        isHindi = isHindi,
+                        testTag = "calendar_left_banner",
+                    )
+                }
+            }
+
+            if (requiresAppUpdate) {
+                item { GlassAppUpdateRequiredCard() }
+                return@LazyColumn
+            }
+
+            when (calendarState) {
+                ScreenDataState.Loading -> item {
+                    GlassLoadingStateList(testTag = "calendar_loading_skeleton", cardCount = 4)
+                }
+
+                ScreenDataState.Error -> item {
+                    GlassErrorStateCard(
+                        onRetry = onRetry,
+                        cardTestTag = "calendar_error_state",
+                        retryTestTag = "calendar_retry_button",
+                        errorKind = dataErrorKind,
+                    )
+                }
+
+                ScreenDataState.Empty -> item {
+                    GlassEmptyStateCard(
+                        icon = Icons.Rounded.CalendarMonth,
+                        title = stringResource(R.string.calendar_empty_title),
+                        subtitle = stringResource(R.string.calendar_empty_subtitle),
+                        testTag = "calendar_empty_state",
+                    )
+                }
+
+                is ScreenDataState.Content -> {
+                    val items = calendarState.data
+                    if (items.isEmpty()) {
+                        item {
+                            GlassEmptyStateCard(
+                                icon = Icons.Rounded.CalendarMonth,
+                                title = stringResource(R.string.calendar_empty_title),
+                                subtitle = stringResource(R.string.calendar_empty_subtitle),
+                                testTag = "calendar_empty_state",
+                            )
+                        }
+                        return@LazyColumn
+                    }
+
+                    item {
+                        MonthGridCard(
+                            year = visibleYear,
+                            monthOneBased = visibleMonth,
+                            items = items,
+                            nowMs = nowMs,
+                            isHindi = isHindi,
+                            onShiftMonth = { delta ->
+                                val total = visibleYear * 12 + (visibleMonth - 1) + delta
+                                visibleYear = total / 12
+                                visibleMonth = (total % 12) + 1
+                            },
+                            onSelectItem = { selectedItem = it },
+                        )
+                    }
+
+                    item { CalendarLegendCard() }
+
+                    val grouped = LearningScheduleHelpers.groupCalendarItems(items, nowMs)
+                    item {
+                        Text(
+                            text = stringResource(R.string.calendar_section_upcoming),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier
+                                .semantics { heading() }
+                                .testTag("calendar_upcoming_heading"),
+                        )
+                    }
+
+                    if (grouped.today.isEmpty() && grouped.thisWeek.isEmpty() && grouped.later.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.calendar_no_upcoming_in_list),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    if (grouped.today.isNotEmpty()) {
+                        item {
+                            CalendarSectionHeader(text = stringResource(R.string.calendar_section_today))
+                        }
+                        itemsIndexed(grouped.today, key = { idx, it -> "today_${it.item.dateIso}_${it.item.title}_$idx" }) { idx, entry ->
+                            CalendarEventRowCard(
+                                display = entry,
+                                isHindi = isHindi,
+                                testTag = "calendar_event_today_$idx",
+                                onClick = { selectedItem = entry.item },
+                            )
+                        }
+                    }
+
+                    if (grouped.thisWeek.isNotEmpty()) {
+                        item {
+                            CalendarSectionHeader(text = stringResource(R.string.calendar_section_this_week))
+                        }
+                        itemsIndexed(grouped.thisWeek, key = { idx, it -> "week_${it.item.dateIso}_${it.item.title}_$idx" }) { idx, entry ->
+                            CalendarEventRowCard(
+                                display = entry,
+                                isHindi = isHindi,
+                                testTag = "calendar_event_week_$idx",
+                                onClick = { selectedItem = entry.item },
+                            )
+                        }
+                    }
+
+                    if (grouped.later.isNotEmpty()) {
+                        item {
+                            CalendarSectionHeader(text = stringResource(R.string.calendar_section_later))
+                        }
+                        itemsIndexed(grouped.later, key = { idx, it -> "later_${it.item.dateIso}_${it.item.title}_$idx" }) { idx, entry ->
+                            CalendarEventRowCard(
+                                display = entry,
+                                isHindi = isHindi,
+                                testTag = "calendar_event_later_$idx",
+                                onClick = { selectedItem = entry.item },
+                            )
+                        }
+                    }
+
+                    if (grouped.past.isNotEmpty()) {
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .clickable { showPastSection = !showPastSection }
+                                    .testTag("calendar_past_toggle"),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.calendar_section_past, grouped.past.size),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Icon(
+                                        imageVector = if (showPastSection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (showPastSection) {
+                            itemsIndexed(grouped.past, key = { idx, it -> "past_${it.item.dateIso}_${it.item.title}_$idx" }) { idx, entry ->
+                                AnimatedVisibility(visible = true) {
+                                    CalendarEventRowCard(
+                                        display = entry,
+                                        isHindi = isHindi,
+                                        isPast = true,
+                                        testTag = "calendar_event_past_$idx",
+                                        onClick = { selectedItem = entry.item },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val activeDetail = selectedItem
+    if (activeDetail != null) {
+        CalendarDetailSheet(
+            item = activeDetail,
+            isHindi = isHindi,
+            onDismiss = { selectedItem = null },
+            onAddToPhoneCalendar = {
+                val intent = LearningScheduleHelpers.buildAddToPhoneCalendarIntent(activeDetail)
+                if (intent == null) {
+                    onFeedbackMessage(noCalendarAppMsg)
+                } else {
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        onFeedbackMessage(noCalendarAppMsg)
+                    } catch (_: SecurityException) {
+                        onFeedbackMessage(noCalendarAppMsg)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MonthGridCard(
+    year: Int,
+    monthOneBased: Int,
+    items: List<CalendarItem>,
+    nowMs: Long,
+    isHindi: Boolean,
+    onShiftMonth: (Int) -> Unit,
+    onSelectItem: (CalendarItem) -> Unit,
+) {
+    val monthKey = String.format(Locale.US, "%04d-%02d", year, monthOneBased)
+    val monthTitle = ParentDisplayFormatters.formatMonthYear(monthKey, isHindi = isHindi, fallback = monthKey)
+    val totalDays = remember(year, monthOneBased) { LearningScheduleHelpers.daysInMonth(year, monthOneBased) }
+    val firstOffset = remember(year, monthOneBased) { LearningScheduleHelpers.firstDayOffsetMon0(year, monthOneBased) }
+    val todayIso = remember(nowMs) { LearningScheduleHelpers.istTodayIso(nowMs) }
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("calendar_month_grid_card"),
+        elevated = true,
+        cornerRadius = 24.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(
+                onClick = { onShiftMonth(-1) },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("calendar_prev_month"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.calendar_prev_month_cd),
+                )
+            }
+            Text(
+                text = monthTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("calendar_month_title"),
+            )
+            IconButton(
+                onClick = { onShiftMonth(1) },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("calendar_next_month"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.calendar_next_month_cd),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            for (dayNum in 1..7) {
+                Text(
+                    text = LearningScheduleHelpers.shortDayName(dayNum, isHindi),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val totalCells = firstOffset + totalDays
+        val rowCount = (totalCells + 6) / 7
+        for (row in 0 until rowCount) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                for (col in 0 until 7) {
+                    val cellIndex = row * 7 + col
+                    val dayOfMonth = cellIndex - firstOffset + 1
+                    if (dayOfMonth !in 1..totalDays) {
+                        Box(modifier = Modifier.weight(1f).height(48.dp))
+                    } else {
+                        val dayIso = String.format(Locale.US, "%04d-%02d-%02d", year, monthOneBased, dayOfMonth)
+                        val dayItems = LearningScheduleHelpers.itemsForMonthDay(
+                            items = items,
+                            year = year,
+                            monthOneBased = monthOneBased,
+                            dayOfMonth = dayOfMonth,
+                        )
+                        val isToday = dayIso == todayIso
+                        val primaryItem = dayItems.firstOrNull()
+                        val hasMultiDay = dayItems.any { it.endDateIso != null && it.endDateIso != it.dateIso }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = when {
+                                isToday -> MaterialTheme.colorScheme.primaryContainer
+                                hasMultiDay -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                                else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.0f)
+                            },
+                            border = if (isToday) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .then(
+                                    if (primaryItem != null) {
+                                        Modifier.clickable { onSelectItem(primaryItem) }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .testTag("calendar_day_cell_$dayOfMonth"),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                            ) {
+                                Text(
+                                    text = "$dayOfMonth",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Clip,
+                                    color = if (isToday) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                                if (dayItems.isNotEmpty()) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        dayItems.take(3).forEach { ev ->
+                                            KindMarkerShapeGlyph(kind = ev.kind, sizeDp = 7)
+                                        }
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.height(7.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KindMarkerShapeGlyph(kind: CalendarKind, sizeDp: Int = 8) {
+    val visual = SubjectPalette.visualForCalendarKind(kind)
+    val toneColor = rememberStatusToneColors(visual.tone).onContainerColor
+    Canvas(modifier = Modifier.size(sizeDp.dp)) {
+        val w = size.width
+        val h = size.height
+        when (visual.shape) {
+            CalendarMarkerShape.CIRCLE -> drawCircle(color = toneColor)
+            CalendarMarkerShape.DIAMOND -> {
+                val path = Path().apply {
+                    moveTo(w / 2f, 0f)
+                    lineTo(w, h / 2f)
+                    lineTo(w / 2f, h)
+                    lineTo(0f, h / 2f)
+                    close()
+                }
+                drawPath(path = path, color = toneColor)
+            }
+            CalendarMarkerShape.SQUARE -> drawRect(color = toneColor, topLeft = Offset.Zero, size = Size(w, h))
+            CalendarMarkerShape.TRIANGLE -> {
+                val path = Path().apply {
+                    moveTo(w / 2f, 0f)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(path = path, color = toneColor)
+            }
+            CalendarMarkerShape.RING -> drawCircle(color = toneColor, style = Stroke(width = 2f))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarLegendCard() {
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("calendar_legend_card"),
+        cornerRadius = 18.dp,
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CalendarKind.entries.forEach { kind ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    KindMarkerShapeGlyph(kind = kind, sizeDp = 9)
+                    Text(
+                        text = calendarKindLabel(kind),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarSectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarEventRowCard(
+    display: CalendarDisplayItem,
+    isHindi: Boolean,
+    testTag: String,
+    isPast: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val visual = SubjectPalette.visualForCalendarKind(display.item.kind)
+    val dateLabel = LearningScheduleHelpers.formatCalendarDateRange(display.item, isHindi = isHindi)
+    val countdownText = when {
+        isPast -> null
+        display.isOngoingToday || display.daysUntilStart == 0L -> stringResource(R.string.home_card_next_calendar_today)
+        display.daysUntilStart == 1L -> stringResource(R.string.home_card_next_calendar_tomorrow)
+        else -> stringResource(R.string.home_card_next_calendar_days_left, display.daysUntilStart.toInt())
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag),
+        cornerRadius = 20.dp,
+        onClick = onClick,
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            StatusChip(
+                text = calendarKindLabel(display.item.kind),
+                tone = visual.tone,
+                icon = visual.icon,
+                cornerRadius = 10.dp,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                textStyle = MaterialTheme.typography.labelSmall,
+            )
+            if (countdownText != null) {
+                Text(
+                    text = countdownText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = display.item.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarDetailSheet(
+    item: CalendarItem,
+    isHindi: Boolean,
+    onDismiss: () -> Unit,
+    onAddToPhoneCalendar: () -> Unit,
+) {
+    val visual = SubjectPalette.visualForCalendarKind(item.kind)
+    val dateRange = LearningScheduleHelpers.formatCalendarDateRange(item, isHindi = isHindi)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .testTag("calendar_detail_sheet"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StatusChip(
+                text = calendarKindLabel(item.kind),
+                tone = visual.tone,
+                icon = visual.icon,
+                cornerRadius = 10.dp,
+            )
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = dateRange,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onAddToPhoneCalendar,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("calendar_add_to_phone_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.EventAvailable,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.calendar_add_to_phone_button),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+internal fun calendarKindLabel(kind: CalendarKind): String {
+    return when (kind) {
+        CalendarKind.HOLIDAY -> stringResource(R.string.calendar_kind_holiday)
+        CalendarKind.EXAM -> stringResource(R.string.calendar_kind_exam)
+        CalendarKind.PTM -> stringResource(R.string.calendar_kind_ptm)
+        CalendarKind.EVENT -> stringResource(R.string.calendar_kind_event)
+        CalendarKind.OTHER -> stringResource(R.string.calendar_kind_other)
+    }
+}
