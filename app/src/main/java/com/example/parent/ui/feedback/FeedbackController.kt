@@ -86,6 +86,7 @@ class FeedbackController(
         sanitizeFallback: String = defaultFallbackMessage,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
+        replaceActive: Boolean = false,
     ): Boolean {
         val clean = FeedbackSanitizer.sanitize(message, sanitizeFallback)
         if (clean.isBlank()) return false
@@ -112,6 +113,13 @@ class FeedbackController(
             actionLabel = actionLabel?.trim()?.takeIf { it.isNotEmpty() },
             onAction = onAction,
         )
+        if (replaceActive) {
+            dismissJob?.cancel()
+            queue.clear()
+            queue.addLast(entry)
+            presentNextFromQueue()
+            return true
+        }
         queue.addLast(entry)
         if (_currentBanner.value == null) {
             presentNextFromQueue()
@@ -182,10 +190,12 @@ class FeedbackController(
     }
 
     fun acceptConfirm() {
-        val current = _confirmDialog.value
-        _confirmDialog.value = null
-        refreshBlockingFlag()
-        current?.onConfirm?.invoke()
+        val current = _confirmDialog.value ?: return
+        current.onConfirm.invoke()
+        if (_confirmDialog.value === current) {
+            _confirmDialog.value = null
+            refreshBlockingFlag()
+        }
     }
 
     fun showLoading(

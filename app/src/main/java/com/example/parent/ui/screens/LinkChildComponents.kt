@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material3.AlertDialog
+import com.example.parent.ui.design.ConfirmDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -247,53 +247,24 @@ fun LinkChildConfirmationDialog(
     val displaySchool = prepared.schoolDisplayName.ifBlank {
         stringResource(R.string.school_fallback_name)
     }
-    AlertDialog(
-        onDismissRequest = {
-            if (!isSubmitting) onDismiss()
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("link_child_confirm_dialog"),
-        title = {
-            Text(
-                text = stringResource(R.string.link_child_confirm_title),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(
-                    R.string.link_child_confirm_message,
-                    displayChild,
-                    displaySchool,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("link_child_confirm_message"),
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isSubmitting,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("link_child_confirm_button"),
-            ) {
-                Text(text = stringResource(R.string.link_child_confirm_cta))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isSubmitting,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("link_child_confirm_cancel_button"),
-            ) {
-                Text(text = stringResource(R.string.cancel_label))
-            }
-        },
+    ConfirmDialog(
+        title = stringResource(R.string.link_child_confirm_title),
+        message = stringResource(
+            R.string.link_child_confirm_message,
+            displayChild,
+            displaySchool,
+        ),
+        confirmLabel = stringResource(R.string.link_child_confirm_cta),
+        cancelLabel = stringResource(R.string.cancel_label),
+        confirmEnabled = !isSubmitting,
+        dismissEnabled = !isSubmitting,
+        dismissAfterConfirm = false,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        dialogTestTag = "link_child_confirm_dialog",
+        messageTestTag = "link_child_confirm_message",
+        confirmTestTag = "link_child_confirm_button",
+        cancelTestTag = "link_child_confirm_cancel_button",
     )
 }
 

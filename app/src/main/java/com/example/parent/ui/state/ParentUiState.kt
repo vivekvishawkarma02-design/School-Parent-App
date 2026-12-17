@@ -27,6 +27,7 @@ enum class AppScreen {
 
 enum class MainTab {
     HOME,
+    LEARNING,
     ATTENDANCE,
     FEES,
     RESULTS,

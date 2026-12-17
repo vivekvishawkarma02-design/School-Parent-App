@@ -117,6 +117,7 @@ class LocalizationAndArchitectureTest {
 
         val headerRequiredScreens = listOf(
             "HomeScreen.kt",
+            "LearningHubScreen.kt",
             "AttendanceScreen.kt",
             "FeesScreen.kt",
             "ResultsScreen.kt",

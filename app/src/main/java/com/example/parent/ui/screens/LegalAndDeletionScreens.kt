@@ -22,7 +22,7 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AlertDialog
+import com.example.parent.ui.design.ConfirmDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -156,11 +156,13 @@ private fun LegalDraftSkeletonCard(
     } else {
         R.string.terms_placeholder_body
     }
-    val configuredUrl = if (type == InfoPlaceholderType.PRIVACY_POLICY) {
-        legalSupportConfig.privacyPolicyUrl
-    } else {
-        legalSupportConfig.termsUrl
-    }
+    val configuredUrl = LegalSupportConfig.sanitizeLegalUrl(
+        if (type == InfoPlaceholderType.PRIVACY_POLICY) {
+            legalSupportConfig.privacyPolicyUrl
+        } else {
+            legalSupportConfig.termsUrl
+        },
+    )
     val sections = if (type == InfoPlaceholderType.PRIVACY_POLICY) {
         listOf(
             R.string.privacy_section_1_title to R.string.privacy_section_1_body,
@@ -494,54 +496,17 @@ private fun AccountDeletionContent(
     }
 
     if (showConfirmDialog && !deletionState.isBusy) {
-        AlertDialog(
-            onDismissRequest = { showConfirmDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("delete_account_confirm_dialog"),
-            title = {
-                Text(
-                    text = stringResource(R.string.delete_confirm_dialog_title),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.delete_confirm_dialog_message),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showConfirmDialog = false
-                        onConfirmDelete()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("delete_account_dialog_confirm"),
-                ) {
-                    Text(text = stringResource(R.string.delete_confirm_dialog_cta))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showConfirmDialog = false },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("delete_account_dialog_cancel"),
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel_label),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.delete_confirm_dialog_title),
+            message = stringResource(R.string.delete_confirm_dialog_message),
+            confirmLabel = stringResource(R.string.delete_confirm_dialog_cta),
+            cancelLabel = stringResource(R.string.cancel_label),
+            isDestructive = true,
+            onConfirm = onConfirmDelete,
+            onDismiss = { showConfirmDialog = false },
+            dialogTestTag = "delete_account_confirm_dialog",
+            confirmTestTag = "delete_account_dialog_confirm",
+            cancelTestTag = "delete_account_dialog_cancel",
         )
     }
 }

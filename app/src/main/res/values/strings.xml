@@ -15,12 +15,12 @@
     <string name="sign_in_in_progress">साइन इन हो रहा है…</string>
     <string name="sign_in_failed_generic">Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</string>
     <string name="sign_in_cancelled">साइन इन रद्द कर दिया गया।</string>
-    <string name="sign_in_error_no_internet">इंटरनेट उपलब्ध नहीं है। कृपया नेटवर्क जोड़ें।\nNo internet connection. Please connect and retry.</string>
-    <string name="sign_in_error_cancelled">साइन इन रद्द कर दिया गया।\nSign-in was cancelled.</string>
-    <string name="sign_in_error_no_account">इस डिवाइस पर कोई Google खाता नहीं मिला।\nNo Google account found on this device.</string>
-    <string name="sign_in_error_config_sha1">कॉन्फ़िगरेशन या SHA-1 की समस्या (Code 10)। कृपया Firebase सेटअप जाँचें।\nConfiguration or SHA-1 mismatch (Code 10).</string>
-    <string name="sign_in_error_unknown">साइन इन में अज्ञात त्रुटि हुई। कृपया फिर कोशिश करें।\nAn unknown sign-in error occurred.</string>
-    <string name="retry_button">फिर कोशिश करें • Retry</string>
+    <string name="sign_in_error_no_internet">इंटरनेट उपलब्ध नहीं है। कृपया नेटवर्क जोड़ें।</string>
+    <string name="sign_in_error_cancelled">साइन इन रद्द कर दिया गया।</string>
+    <string name="sign_in_error_no_account">इस डिवाइस पर कोई Google खाता नहीं मिला।</string>
+    <string name="sign_in_error_config_sha1">कॉन्फ़िगरेशन या SHA-1 की समस्या (कोड 10)। कृपया Firebase सेटअप जाँचें।</string>
+    <string name="sign_in_error_unknown">साइन इन में अज्ञात त्रुटि हुई। कृपया फिर कोशिश करें।</string>
+    <string name="retry_button">फिर कोशिश करें</string>
 
     <!-- Navigation -->
     <string name="nav_home">होम</string>
@@ -48,10 +48,10 @@
     <!-- Attendance -->
     <string name="attendance_title">मासिक हाज़िरी</string>
     <string name="attendance_rate_label">कुल उपस्थिति</string>
-    <string name="attendance_present_label">उपस्थित (P)</string>
-    <string name="attendance_absent_label">अनुपस्थित (A)</string>
-    <string name="attendance_leave_label">अवकाश (L)</string>
-    <string name="attendance_holiday_label">छुट्टी (H)</string>
+    <string name="attendance_present_label">उपस्थित</string>
+    <string name="attendance_absent_label">अनुपस्थित</string>
+    <string name="attendance_leave_label">अवकाश</string>
+    <string name="attendance_holiday_label">छुट्टी</string>
     <string name="attendance_code_present">P</string>
     <string name="attendance_code_absent">A</string>
     <string name="attendance_code_leave">L</string>
@@ -120,8 +120,8 @@
     <string name="theme_dark">डार्क</string>
     <string name="sign_out_button">साइन आउट करें</string>
     <string name="delete_account_button">अकाउंट/डेटा मिटाने का अनुरोध</string>
-    <string name="privacy_policy_link">गोपनीयता नीति (Privacy Policy)</string>
-    <string name="terms_link">नियम और शर्तें (Terms)</string>
+    <string name="privacy_policy_link">गोपनीयता नीति</string>
+    <string name="terms_link">नियम और शर्तें</string>
     <string name="legal_section_title">खाता और कानूनी जानकारी</string>
     <string name="class_section_format">कक्षा %1$s • रोल नं. %2$s</string>
 
@@ -181,7 +181,7 @@
     <string name="about_section_title">ऐप के बारे में</string>
     <string name="app_version_format">संस्करण %1$s (बिल्ड %2$d)</string>
     <string name="school_data_disclaimer">स्कूल से जुड़ी जानकारी स्कूल ही देता है।</string>
-    <string name="developer_section_title">Developer विकल्प (Debug)</string>
+    <string name="developer_section_title">डेवलपर विकल्प</string>
     <string name="developer_data_state_label">डेटा स्थिति सिम्युलेटर</string>
     <string name="dev_mode_normal">सामान्य</string>
     <string name="dev_mode_loading">लोडिंग</string>
@@ -197,7 +197,7 @@
     <string name="ad_banner_label">विज्ञापन</string>
     <string name="ad_interstitial_notice">टेस्ट विज्ञापन दिखाया गया</string>
     <string name="ad_privacy_options_button">विज्ञापन गोपनीयता विकल्प</string>
-    <string name="dev_consent_geography_label">विज्ञापन सहमति क्षेत्र (Debug)</string>
+    <string name="dev_consent_geography_label">विज्ञापन सहमति क्षेत्र</string>
     <string name="dev_consent_geo_system">सिस्टम</string>
     <string name="dev_consent_geo_eea">EEA (Test)</string>
     <string name="dev_consent_geo_not_eea">Non-EEA (Test)</string>
@@ -214,7 +214,7 @@
     <string name="child_left_view_only_until_format">छात्र ने स्कूल छोड़ दिया है — %1$s तक केवल देखने के लिए उपलब्ध</string>
     <string name="link_child_title">बच्चा जोड़ें</string>
     <string name="link_child_instruction">अपने बच्चे के स्कूल से मिला कोड (जैसे org123~AB23CD45) दर्ज या पेस्ट करें</string>
-    <string name="link_child_code_hint">स्कूल लिंक कोड (orgId~ABCD2345)</string>
+    <string name="link_child_code_hint">स्कूल लिंक कोड — orgId~ABCD2345</string>
     <string name="link_child_button_coming_soon">जल्द उपलब्ध</string>
     <string name="fees_due_items_title">बकाया शुल्क मदें</string>
     <string name="fees_for_months_format">अवधि: %1$s</string>
@@ -238,14 +238,14 @@
 
     <!-- App Lock & Privacy (P6) -->
     <string name="privacy_security_section">गोपनीयता और सुरक्षा</string>
-    <string name="app_lock_switch_title">ऐप लॉक (App lock)</string>
+    <string name="app_lock_switch_title">ऐप लॉक</string>
     <string name="app_lock_switch_subtitle">फ़िंगरप्रिंट, फ़ेस या फ़ोन PIN से बच्चे की जानकारी सुरक्षित रखें</string>
     <string name="app_lock_grace_label">ऑटो-लॉक समय</string>
     <string name="app_lock_grace_immediate">तुरंत</string>
     <string name="app_lock_grace_30s">30 सेकंड</string>
     <string name="app_lock_grace_2m">2 मिनट</string>
     <string name="app_lock_grace_5m">5 मिनट</string>
-    <string name="app_lock_no_credential_message">ऐप लॉक चालू करने के लिए पहले फ़ोन सेटिंग्स में स्क्रीन लॉक (PIN, पैटर्न या फ़िंगरप्रिंट) सेट करें।</string>
+    <string name="app_lock_no_credential_message">ऐप लॉक चालू करने के लिए पहले फ़ोन सेटिंग्स में पिन, पैटर्न या फ़िंगरप्रिंट स्क्रीन लॉक सेट करें।</string>
     <string name="app_lock_enable_cancelled">ऐप लॉक चालू करने के लिए सत्यापन आवश्यक है।</string>
     <string name="app_lock_prompt_title">School Parent अनलॉक करें</string>
     <string name="app_lock_prompt_subtitle">जारी रखने के लिए फ़ोन स्क्रीन लॉक या बायोमेट्रिक सत्यापित करें</string>
@@ -263,7 +263,7 @@
     <string name="crash_reports_switch_title">क्रैश रिपोर्ट भेजें</string>
     <string name="crash_reports_switch_subtitle">ऐप की स्थिरता सुधारने के लिए बिना किसी व्यक्तिगत नाम, ईमेल या छात्र डेटा के तकनीकी त्रुटि रिपोर्ट साझा करें</string>
     <string name="crash_reports_disabled_toast">क्रैश रिपोर्टिंग बंद कर दी गई है</string>
-    <string name="dev_test_crash_button">टेस्ट क्रैश (Debug)</string>
+    <string name="dev_test_crash_button">टेस्ट क्रैश</string>
     <string name="dev_test_crash_confirm_title">टेस्ट क्रैश चलाएँ?</string>
     <string name="dev_test_crash_confirm_message">यह केवल डिबग परीक्षण के लिए ऐप को तुरंत क्रैश कर देगा।</string>
     <string name="dev_test_crash_confirm_cta">क्रैश करें</string>
@@ -280,7 +280,7 @@
     <string name="link_child_submit_button">बच्चा जोड़ें</string>
     <string name="link_child_paste_button">कोड पेस्ट करें</string>
     <string name="link_child_paste_empty">क्लिपबोर्ड में कोई कोड नहीं मिला।</string>
-    <string name="link_child_helper_text">फ़ॉर्मैट: orgId~6 से 8 अक्षर (I, L, O, U नहीं होते)</string>
+    <string name="link_child_helper_text">फ़ॉर्मैट: orgId~6 से 8 अक्षर — I, L, O, U नहीं होते</string>
     <string name="link_child_error_invalid_format">कृपया सही फ़ॉर्मैट में कोड दर्ज करें (जैसे orgId~ABCD2345)।</string>
     <string name="link_child_error_bare_legacy">कृपया स्कूल से पूरा कोड माँगें (जिसमें ~ शामिल हो)।</string>
     <string name="link_child_error_ambiguous">कोड में I, L, O या U अक्षर नहीं होते। कृपया कोड दोबारा जांचें।</string>
@@ -326,8 +326,8 @@
     <string name="diary_assigned_date_format">तिथि: %1$s</string>
     <string name="truncated_list_note">केवल हाल की प्रविष्टियाँ दिखाई जा रही हैं।</string>
 
-    <string name="dev_data_source_label">डेटा स्रोत (Debug)</string>
-    <string name="dev_data_source_auto">ऑटो (Remote)</string>
+    <string name="dev_data_source_label">डेटा स्रोत</string>
+    <string name="dev_data_source_auto">ऑटो</string>
     <string name="dev_data_source_demo">डेमो</string>
     <string name="dev_data_source_firestore">लाइव Firestore</string>
 
@@ -350,11 +350,11 @@
     <string name="child_status_active">सक्रिय</string>
     <string name="child_status_left">छोड़ चुके</string>
     <string name="profile_help_section">सहायता</string>
-    <string name="profile_link_check_title">लिंक जाँच (Link check)</string>
+    <string name="profile_link_check_title">लिंक जाँच</string>
     <string name="profile_link_check_subtitle">खाते, सर्वर डेटा और लिंक कोड की स्थिति की रीड-ओनली जाँच करें</string>
     <string name="link_check_title">लिंक जाँच • Link Check</string>
     <string name="link_check_intro">यह जाँच केवल पढ़ने के लिए है (अधिकतम 6 रीड) और बिना नाम या ईमेल साझा किए समस्या पहचानती है।</string>
-    <string name="link_check_optional_code_hint">वैकल्पिक टेस्ट कोड (orgId~ABCD2345)</string>
+    <string name="link_check_optional_code_hint">वैकल्पिक टेस्ट कोड — orgId~ABCD2345</string>
     <string name="link_check_run_button">जाँच शुरू करें</string>
     <string name="link_check_rerun_button">फिर से जाँच करें</string>
     <string name="link_check_running_label">जाँच हो रही है…</string>
@@ -410,7 +410,7 @@
     <string name="results_marks_unpublished_hint">विषयवार अंक विद्यालय द्वारा जारी किए जाने पर यहाँ दिखेंगे।</string>
     <string name="results_detail_score_summary_format">कुल प्रतिशत: %1$.1f%%</string>
     <string name="results_subject_grade_format">ग्रेड %1$s</string>
-    <string name="link_check_rich_fields_title">रिच फ़ील्ड स्थिति (M8)</string>
+    <string name="link_check_rich_fields_title">रिच फ़ील्ड स्थिति</string>
     <string name="link_check_rich_fields_prefix">रिच फ़ील्ड उपलब्ध</string>
     <string name="link_check_rich_fields_none">कोई वैकल्पिक रिच फ़ील्ड नहीं</string>
 
@@ -434,7 +434,7 @@
     <string name="open_source_licenses_title">ओपन-सोर्स लाइसेंस</string>
     <string name="open_source_licenses_intro">School Parent निम्नलिखित भरोसेमंद ओपन-सोर्स पुस्तकालयों का उपयोग करता है।</string>
     <string name="delete_what_deleted_title">क्या हटाया जाएगा</string>
-    <string name="delete_what_deleted_body">• सभी जुड़े बच्चों के प्रोफ़ाइल से आपका अभिभावक लिंक (UID)\n• आपका School Parent Google/Firebase लॉगिन खाता\n• इस फोन पर सहेजी गई सेटिंग्स, पढ़ी गई सूचनाएँ और कैश</string>
+    <string name="delete_what_deleted_body">• सभी जुड़े बच्चों के प्रोफ़ाइल से आपका अभिभावक लिंक\n• आपका School Parent Google/Firebase लॉगिन खाता\n• इस फोन पर सहेजी गई सेटिंग्स, पढ़ी गई सूचनाएँ और कैश</string>
     <string name="delete_what_stays_title">क्या नहीं हटाया जाएगा</string>
     <string name="delete_what_stays_body">• छात्र की हाज़िरी, फ़ीस रसीद, परीक्षा अंक व स्कूल रिकॉर्ड संबंधित विद्यालय के पास ही रहते हैं। उनमें बदलाव के लिए विद्यालय कार्यालय से संपर्क करें।</string>
     <string name="delete_action_button">खाता और लिंक डेटा हटाएँ</string>
@@ -443,7 +443,7 @@
     <string name="delete_confirm_dialog_cta">हाँ, स्थायी रूप से हटाएँ</string>
     <string name="delete_progress_unlinking">जुड़े बच्चों से लिंक हटाया जा रहा है…</string>
     <string name="delete_progress_auth">अकाउंट लॉगिन हटाया जा रहा है…</string>
-    <string name="delete_progress_reauth">सुरक्षा सत्यापन (Google Sign-In) हो रहा है…</string>
+    <string name="delete_progress_reauth">Google साइन-इन सुरक्षा सत्यापन हो रहा है…</string>
     <string name="delete_progress_local">फोन का स्थानीय डेटा साफ़ किया जा रहा है…</string>
     <string name="delete_offline_error">खाता हटाने के लिए इंटरनेट चालू होना ज़रूरी है। कृपया ऑनलाइन आकर पुनः प्रयास करें।</string>
     <string name="delete_unlink_denied_error">बच्चे का लिंक हटाने की अनुमति नहीं मिली, इसलिए आपका खाता सुरक्षित रखा गया है। कृपया पुनः प्रयास करें।</string>
@@ -515,7 +515,7 @@
     <string name="enter_child_code_title">बच्चे का कोड दर्ज करें</string>
     <string name="enter_child_code_subtitle">स्कूल से मिला एक बार का बच्चे का कोड दर्ज करें। किसी प्रतीक्षा के बिना तुरंत जुड़ जाएगा।</string>
     <string name="child_code_label">बच्चे का कोड</string>
-    <string name="child_code_helper">6 से 8 अक्षर (I, L, O, U नहीं होते) या पूरा कोड पेस्ट करें</string>
+    <string name="child_code_helper">6 से 8 अक्षर — I, L, O, U नहीं होते — या पूरा कोड पेस्ट करें</string>
     <string name="add_child_submit_button">बच्चा जोड़ें</string>
     <string name="add_child_success_banner">बच्चा जुड़ गया</string>
     <string name="add_child_advanced_toggle">उन्नत / मेरे पास पूरा लिंक कोड है</string>
@@ -523,23 +523,23 @@
     <string name="add_child_retry_button">पुनः प्रयास करें</string>
     <string name="add_child_use_full_code_cta">पूरा लिंक कोड उपयोग करें</string>
     <string name="add_child_faq_title">बच्चा कैसे जोड़ें?</string>
-    <string name="add_child_faq_body">1. पहले स्कूल से मिला 4–16 अक्षरों का स्कूल कोड डालें और अपने स्कूल के नाम की पुष्टि करें।\n2. फिर बच्चे का एक बार वाला कोड डालें — बच्चा तुरंत आपके खाते से जुड़ जाएगा।\n3. यदि स्कूल ने पूरा कोड (orgId~CODE) दिया है, तो \"मेरे पास पूरा लिंक कोड है\" चुनें या सीधे चरण 2 में पेस्ट करें।</string>
+    <string name="add_child_faq_body">1. पहले स्कूल से मिला 4–16 अक्षरों का स्कूल कोड डालें और अपने स्कूल के नाम की पुष्टि करें।\n2. फिर बच्चे का एक बार वाला कोड डालें — बच्चा तुरंत आपके खाते से जुड़ जाएगा।\n3. यदि स्कूल ने पूरा कोड, जैसे orgId~CODE, दिया है, तो \"मेरे पास पूरा लिंक कोड है\" चुनें या सीधे चरण 2 में पेस्ट करें।</string>
     <string name="link_error_school_not_found">स्कूल का कोड नहीं मिला। कृपया स्कूल कार्यालय से जाँच करें।</string>
     <string name="link_error_school_permission_denied">स्कूल कोड खोज अभी उपलब्ध नहीं है। कृपया नीचे \"उन्नत / मेरे पास पूरा लिंक कोड है\" से पूरा कोड दर्ज करें।</string>
     <string name="link_error_school_invalid_format">कृपया 4 से 16 अक्षरों/अंकों का सही स्कूल कोड दर्ज करें।</string>
     <string name="link_error_child_invalid_format">कृपया 6 से 8 अक्षरों का सही बच्चे का कोड (या पूरा कोड) दर्ज करें।</string>
     <string name="link_error_school_mismatch">यह कोड किसी दूसरे स्कूल का है। स्कूल बदलने के लिए \"स्कूल बदलें\" दबाएँ।</string>
-    <string name="link_check_school_lookup_title">स्कूल खोज स्थिति (School lookup)</string>
+    <string name="link_check_school_lookup_title">स्कूल खोज स्थिति</string>
     <string name="link_check_school_code_entered">दर्ज स्कूल कोड</string>
     <string name="link_check_school_org_tail">Org ID भाग</string>
     <string name="link_check_school_result">खोज परिणाम</string>
     <string name="link_check_school_last_error">अंतिम त्रुटि कोड</string>
     <string name="link_check_value_none">कोई नहीं</string>
-    <string name="link_check_ads_title">विज्ञापन स्थिति (Ads)</string>
+    <string name="link_check_ads_title">विज्ञापन स्थिति</string>
     <string name="link_check_ads_rc_enabled">Remote Config विज्ञापन चालू</string>
-    <string name="link_check_ads_consent_status">सहमति (Consent) स्थिति</string>
-    <string name="link_check_ads_last_interstitial">अंतिम इंटरस्टिशियल (IST)</string>
-    <string name="link_check_ads_last_startup">अंतिम स्टार्टअप विज्ञापन (IST)</string>
+    <string name="link_check_ads_consent_status">सहमति स्थिति</string>
+    <string name="link_check_ads_last_interstitial">अंतिम इंटरस्टिशियल, भारतीय समय</string>
+    <string name="link_check_ads_last_startup">अंतिम स्टार्टअप विज्ञापन, भारतीय समय</string>
     <string name="link_check_ads_last_error">अंतिम विज्ञापन त्रुटि</string>
     <string name="link_check_ads_id_mode">विज्ञापन ID मोड</string>
     <string name="link_check_ads_id_mode_test">टेस्ट ID (Debug / Demo)</string>
@@ -567,8 +567,8 @@
     <string name="bus_status_denied_subtitle">कृपया स्कूल कार्यालय से बस मैपिंग की पुष्टि करें (%1$s)।</string>
     <string name="bus_status_not_available_title">लाइव ट्रैकिंग सक्रिय नहीं</string>
     <string name="bus_status_not_available_subtitle">इस बस के लिए केवल निर्धारित रूट और स्टॉप सूची उपलब्ध है।</string>
-    <string name="bus_shift_morning">सुबह (Morning)</string>
-    <string name="bus_shift_evening">शाम (Evening)</string>
+    <string name="bus_shift_morning">सुबह</string>
+    <string name="bus_shift_evening">शाम</string>
     <string name="bus_your_child_stop_badge">आपके बच्चे का स्टॉप</string>
     <string name="bus_open_in_maps_button">Google Maps में खोलें</string>
     <string name="bus_tap_to_continue_button">लाइव अपडेट जारी रखें</string>
@@ -576,15 +576,15 @@
     <string name="bus_saved_route_chip">सहेजा गया रूट</string>
     <string name="bus_route_fallback_note">पूरा रूट उपलब्ध नहीं है — आपके बच्चे का निर्धारित स्टॉप नीचे दिखाया गया है।</string>
     <string name="bus_no_map_coords_note">जीपीएस मानचित्र उपलब्ध नहीं — क्रमवार स्टॉप सूची नीचे देखें</string>
-    <string name="bus_boarding_section_title">आज की बोर्डिंग स्थिति (IST)</string>
+    <string name="bus_boarding_section_title">आज की बोर्डिंग स्थिति</string>
     <string name="bus_route_stops_title">रूट के स्टॉप (%1$d)</string>
     <string name="bus_stop_status_passed">गुज़र चुकी</string>
     <string name="bus_stop_status_current">अभी यहाँ</string>
     <string name="bus_stop_status_upcoming">आगे</string>
     <string name="bus_privacy_note">आपका फ़ोन कोई स्थान साझा नहीं करता। केवल विद्यालय की बस का अनुमानित स्थान दिखता है; ड्राइवर की पहचान गोपनीय रखी जाती है।</string>
-    <string name="bus_eta_approximate_note">समय अनुमानित (approximate) है और ट्रैफिक के अनुसार बदल सकता है।</string>
-    <string name="link_check_bus_title">बस ट्रैकिंग (Bus)</string>
-    <string name="link_check_bus_flag">फीचर फ्लैग (bus_live_enabled_parent)</string>
+    <string name="bus_eta_approximate_note">समय अनुमानित है और ट्रैफिक के अनुसार बदल सकता है।</string>
+    <string name="link_check_bus_title">बस ट्रैकिंग</string>
+    <string name="link_check_bus_flag">फीचर फ्लैग</string>
     <string name="link_check_bus_keys">चाइल्ड / बस कोड (अंतिम 4)</string>
     <string name="link_check_bus_state">लाइव स्थिति</string>
     <string name="link_check_bus_ages">अपडेट / रूट कैश उम्र</string>
@@ -665,4 +665,43 @@
     <string name="homework_no_match_subtitle">कृपया खोज शब्द या विषय फ़िल्टर बदलकर पुनः देखें।</string>
     <string name="detail_share_button">साझा करें</string>
     <string name="detail_share_chooser">साझा करें</string>
+    <!-- UI Foundation, 5-Tab Navigation & Profile Refresh (UI-P1) -->
+    <string name="nav_learning">पढ़ाई</string>
+    <string name="ok_label">ठीक है</string>
+    <string name="ui_select_date_placeholder">तिथि चुनें</string>
+    <string name="ui_more_info">अधिक जानकारी</string>
+    <string name="ui_less_info">कम दिखाएँ</string>
+    <string name="ui_selected_label">चयनित</string>
+    <string name="ui_not_available">अभी उपलब्ध नहीं</string>
+    <string name="ui_just_updated">अभी अपडेट हुआ</string>
+    <string name="home_today_section">आज</string>
+    <string name="home_stat_attendance">हाज़िरी</string>
+    <string name="home_stat_homework">गृहकार्य</string>
+    <string name="home_stat_fees">बकाया फ़ीस</string>
+    <string name="home_stat_notices">नई सूचनाएँ</string>
+    <string name="home_fee_due_banner">बकाया फ़ीस: %1$s</string>
+    <string name="home_switch_child_hint">बच्चा बदलें</string>
+    <string name="learning_hub_title">पढ़ाई</string>
+    <string name="learning_hub_subtitle">गृहकार्य, पाठ्यक्रम, समय-सारणी और परिणाम</string>
+    <string name="learning_hw_due_badge">आज %1$d • कल %2$d देय</string>
+    <string name="learning_hw_none_due">आज या कल कोई देय नहीं</string>
+    <string name="learning_hw_overdue_badge">%1$d देर</string>
+    <string name="learning_hw_due_short">%1$d देय</string>
+    <string name="learning_syllabus_subtitle">%1$d विषय • %2$d%% पूर्ण</string>
+    <string name="learning_timetable_subtitle">आज %1$d पीरियड</string>
+    <string name="learning_timetable_none_today">आज कोई कक्षा निर्धारित नहीं</string>
+    <string name="learning_calendar_title">स्कूल कैलेंडर</string>
+    <string name="learning_calendar_subtitle">अगला: %1$s • %2$s</string>
+    <string name="learning_results_subtitle">%1$d परीक्षाएँ • नवीनतम: %2$s</string>
+    <string name="learning_library_subtitle">जारी: %1$d • देर: %2$d</string>
+    <string name="learning_not_published">अभी प्रकाशित नहीं</string>
+    <string name="profile_checks_section">जाँच</string>
+    <string name="profile_data_section">डेटा</string>
+    <string name="profile_delete_account_subtitle">खाता और अभिभावक लिंक स्थायी रूप से हटाएँ</string>
+    <string name="vibration_feedback_title">कंपन फ़ीडबैक</string>
+    <string name="vibration_feedback_subtitle">टैब बदलने और सफलता पर हल्का कंपन</string>
+    <string name="feedback_language_updated">भाषा बदल दी गई</string>
+    <string name="feedback_child_switched_format">%1$s चुना गया</string>
+    <string name="feedback_signed_out">साइन आउट हो गया</string>
+    <string name="feedback_account_deleted">खाता सफलतापूर्वक हटा दिया गया</string>
 </resources>

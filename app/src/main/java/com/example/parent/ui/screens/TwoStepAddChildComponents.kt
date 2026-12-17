@@ -65,6 +65,9 @@ import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.ResolvedChildJoinToken
 import com.example.parent.data.SchoolCodeNormalizer
 import com.example.parent.data.SchoolOrgRecord
+import com.example.parent.ui.design.AppTextButton
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.ShortDialog
 import com.example.parent.ui.state.AddChildFlowUiState
 import com.example.parent.ui.state.AddChildStep
 import com.example.parent.ui.theme.LiquidGlassCard
@@ -798,95 +801,64 @@ fun SchoolConfirmationDialog(
     onConfirm: () -> Unit,
     onSearchAgain: () -> Unit,
 ) {
-    Dialog(
+    ShortDialog(
         onDismissRequest = onSearchAgain,
-        properties = DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true,
-            decorFitsSystemWindows = true,
-        ),
+        title = null,
+        testTag = "school_confirm_dialog",
+        actions = {
+            AppTextButton(
+                text = stringResource(R.string.school_confirm_no_button),
+                onClick = onSearchAgain,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                testTag = "school_confirm_no_button",
+            )
+            AppTextButton(
+                text = stringResource(R.string.school_confirm_yes_button),
+                onClick = onConfirm,
+                contentColor = MaterialTheme.colorScheme.primary,
+                testTag = "school_confirm_yes_button",
+            )
+        },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
         ) {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("school_confirm_dialog"),
-                elevated = true,
-                cornerRadius = 26.dp,
-                contentPadding = PaddingValues(22.dp),
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(56.dp),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.size(56.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Apartment,
-                                contentDescription = school.name,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    }
-                    Text(
-                        text = stringResource(R.string.school_confirm_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Apartment,
+                        contentDescription = school.name,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(28.dp),
                     )
-                    Text(
-                        text = school.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("school_confirm_name"),
-                    )
-                    StatusChip(
-                        text = stringResource(R.string.school_confirm_code_format, school.code),
-                        tone = StatusTone.INFO,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.testTag("school_confirm_code_chip"),
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Button(
-                        onClick = onConfirm,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("school_confirm_yes_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.school_confirm_yes_button),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onSearchAgain,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("school_confirm_no_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.school_confirm_no_button),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
                 }
             }
+            Text(
+                text = stringResource(R.string.school_confirm_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = school.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("school_confirm_name"),
+            )
+            StatusChip(
+                text = stringResource(R.string.school_confirm_code_format, school.code),
+                tone = StatusTone.INFO,
+                cornerRadius = 10.dp,
+                modifier = Modifier.testTag("school_confirm_code_chip"),
+            )
         }
     }
 }

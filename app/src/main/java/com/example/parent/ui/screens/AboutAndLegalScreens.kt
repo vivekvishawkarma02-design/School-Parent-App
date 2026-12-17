@@ -86,7 +86,12 @@ internal val BUNDLED_OPEN_SOURCE_LIBRARIES: List<OpenSourceLibraryNotice> = list
 
 internal fun launchSafeExternalUrl(context: Context, url: String): Boolean {
     val clean = url.trim()
-    if (!clean.startsWith("https://", ignoreCase = true) && !clean.startsWith("mailto:", ignoreCase = true)) {
+    val allowed = if (clean.startsWith("mailto:", ignoreCase = true)) {
+        com.example.parent.data.LegalSupportConfig.sanitizeSupportEmail(clean.removePrefix("mailto:")).isNotBlank()
+    } else {
+        com.example.parent.data.LegalSupportConfig.sanitizeLegalUrl(clean).isNotBlank()
+    }
+    if (!allowed) {
         return false
     }
     return runCatching {
@@ -105,10 +110,11 @@ fun SupportContactRow(
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val hasEmail = supportEmail.isNotBlank()
+    val safeEmail = com.example.parent.data.LegalSupportConfig.sanitizeSupportEmail(supportEmail)
+    val hasEmail = safeEmail.isNotBlank()
     TextButton(
         onClick = {
-            if (hasEmail && !launchSafeExternalUrl(context, "mailto:$supportEmail")) {
+            if (hasEmail && !launchSafeExternalUrl(context, "mailto:$safeEmail")) {
                 onLaunchFailed()
             }
         },
@@ -142,7 +148,7 @@ fun SupportContactRow(
                 )
                 Text(
                     text = if (hasEmail) {
-                        supportEmail
+                        safeEmail
                     } else {
                         stringResource(R.string.support_contact_not_set)
                     },

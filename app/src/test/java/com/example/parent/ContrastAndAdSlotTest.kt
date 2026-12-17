@@ -274,12 +274,12 @@ class ContrastAndAdSlotTest {
             .performScrollToNode(hasTestTag("notifications_disabled_switch"))
         composeRule.onNodeWithText("सूचना अलर्ट").assertIsDisplayed()
         composeRule.onNodeWithTag("profile_settings_list")
-            .performScrollToNode(hasText("Developer विकल्प (Debug)"))
-        composeRule.onNodeWithText("Developer विकल्प (Debug)").assertIsDisplayed()
+            .performScrollToNode(hasText("डेवलपर विकल्प"))
+        composeRule.onNodeWithText("डेवलपर विकल्प").assertIsDisplayed()
         composeRule.onNodeWithTag("profile_settings_list")
             .performScrollToNode(hasTestTag("dev_mode_section"))
         composeRule.onNodeWithText("डेटा स्थिति सिम्युलेटर").assertIsDisplayed()
-        composeRule.onNodeWithText("विज्ञापन सहमति क्षेत्र (Debug)").assertIsDisplayed()
+        composeRule.onNodeWithText("विज्ञापन सहमति क्षेत्र").assertIsDisplayed()
     }
 
     @Test

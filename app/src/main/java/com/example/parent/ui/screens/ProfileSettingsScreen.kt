@@ -11,40 +11,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsNone
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,30 +40,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.auth.AuthUser
+import com.example.parent.data.LegalSupportConfig
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
-import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import com.example.parent.model.ThemeMode
+import com.example.parent.ui.design.AppAvatar
+import com.example.parent.ui.design.ConfirmDialog
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DestructiveButton
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.ListItemRow
+import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.design.SectionHeader
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.ChildAvatarImage
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
-import com.example.parent.ui.theme.StatusMessageBox
-import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -123,13 +107,22 @@ fun ProfileSettingsScreen(
     debugDataSourceOverride: DebugDataSourceOverride = DebugDataSourceOverride.AUTO,
     onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit = {},
     onOpenLinkCheck: () -> Unit = {},
-    legalSupportConfig: com.example.parent.data.LegalSupportConfig = com.example.parent.data.LegalSupportConfig(),
+    legalSupportConfig: LegalSupportConfig = LegalSupportConfig(),
     onOpenLicenses: () -> Unit = {},
     onShowExternalLinkError: () -> Unit = {},
+    selectedChildIndex: Int = 0,
+    onSelectChild: ((Int) -> Unit)? = null,
+    vibrationEnabled: Boolean = true,
+    onVibrationToggle: (Boolean) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
-    val bottomPadding = rememberScrollBottomPadding()
+    val bottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
     var showDebugCrashConfirm by remember { mutableStateOf(false) }
+
+    val safePrivacyUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.privacyPolicyUrl)
+    val safeTermsUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.termsUrl)
+    val safeSupportEmail = LegalSupportConfig.sanitizeSupportEmail(legalSupportConfig.supportEmail)
+    val notAvailableLabel = stringResource(R.string.ui_not_available)
 
     LazyColumn(
         modifier = modifier
@@ -138,14 +131,14 @@ fun ProfileSettingsScreen(
             .systemBottomInsetPaddingIfNotConsumed()
             .testTag("profile_settings_list"),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 12.dp,
+            start = DesignTokens.Spacing.screenMargin,
+            end = DesignTokens.Spacing.screenMargin,
+            top = DesignTokens.Spacing.sm,
             bottom = bottomPadding,
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
     ) {
-        item {
+        item(key = "profile_header") {
             AppTopHeader(
                 title = stringResource(R.string.profile_title),
                 titleStyle = MaterialTheme.typography.titleLarge,
@@ -160,22 +153,27 @@ fun ProfileSettingsScreen(
             )
         }
 
-        if (user != null) {
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    elevated = true,
-                    cornerRadius = 24.dp,
-                ) {
+        // 1. Child & account
+        item(key = "profile_children_heading") {
+            SectionHeader(
+                title = stringResource(R.string.profile_children_section),
+                testTag = "profile_children_section",
+            )
+        }
+
+        item(key = "profile_account_and_children_card") {
+            InfoCard(elevated = true) {
+                if (user != null) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp),
+                        AppAvatar(
+                            name = user.displayName,
+                            photoUrl = null,
+                            contentDescription = user.displayName,
+                            size = 44.dp,
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -196,199 +194,100 @@ fun ProfileSettingsScreen(
                             DemoBadge()
                         }
                     }
+                    if (children.isNotEmpty() || isUsingFirestore || isDemoSession) {
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                    }
                 }
-            }
-        }
 
-        item {
-            Text(
-                text = stringResource(R.string.profile_children_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-
-        items(children, key = { it.child.id }) { summary ->
-            val schoolName = ParentDisplayFormatters.formatSchoolName(
-                child = summary.child,
-                isHindi = isHindi,
-                emptyFallback = stringResource(R.string.school_fallback_name),
-            )
-            val classRoll = ParentDisplayFormatters.formatClassAndRoll(
-                className = summary.child.className,
-                section = summary.child.section,
-                rollNumber = summary.child.rollNumber,
-                isHindi = isHindi,
-            )
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ChildAvatarImage(
-                        photoUrl = summary.child.photoUrl,
-                        contentDescription = summary.child.displayName(isHindi),
-                        size = 40.dp,
+                children.forEachIndexed { index, summary ->
+                    ProfileChildRowItem(
+                        summary = summary,
+                        isSelected = index == selectedChildIndex,
+                        isHindi = isHindi,
+                        isDemoSession = isDemoSession,
+                        isUsingFirestore = isUsingFirestore,
+                        selfUnlinkSupported = selfUnlinkSupported,
+                        onSelect = if (onSelectChild != null) ({ onSelectChild(index) }) else null,
+                        onRemoveChildAccess = onRemoveChildAccess,
                     )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 6.dp),
-                    ) {
-                        Text(
-                            text = summary.child.displayName(isHindi),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = schoolName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (classRoll.isNotBlank()) {
-                            Text(
-                                text = classRoll,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        val isLeft = summary.child.status == ChildEnrollmentStatus.LEFT
-                        val untilText = if (isLeft) {
-                            summary.child.readOnlyUntilMs
-                                ?.takeIf { it > 0L }
-                                ?.let { ParentDisplayFormatters.formatDateMs(it, isHindi = isHindi) }
-                                .orEmpty()
-                        } else {
-                            ""
-                        }
-                        val statusChipText = when {
-                            isLeft && untilText.isNotBlank() ->
-                                stringResource(R.string.child_left_view_only_until_format, untilText)
-                            isLeft -> stringResource(R.string.child_status_left)
-                            else -> stringResource(R.string.child_status_active)
-                        }
-                        StatusChip(
-                            text = statusChipText,
-                            tone = if (isLeft) StatusTone.DANGER else StatusTone.SUCCESS,
-                            cornerRadius = 8.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                            textStyle = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.testTag("profile_child_status_${summary.child.id}"),
-                        )
-                    }
-                    if (summary.child.isDemo && isDemoSession) {
-                        DemoBadge()
+                    if (index < children.lastIndex) {
+                        HorizontalDivider()
                     }
                 }
-                if (isUsingFirestore &&
-                    !isDemoSession &&
-                    !summary.child.isDemo &&
-                    summary.child.documentPath.isNotBlank() &&
-                    selfUnlinkSupported
-                ) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(4.dp))
-                    TextButton(
-                        onClick = { onRemoveChildAccess(summary) },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("remove_child_access_${summary.child.id}"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LinkOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.remove_child_access_button))
-                    }
-                }
-            }
-        }
 
-        if (isUsingFirestore || isDemoSession) {
-            item {
-                OutlinedButton(
-                    onClick = onOpenAddChildDialog,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("profile_add_child_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                if (isUsingFirestore || isDemoSession) {
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                    SecondaryButton(
+                        text = stringResource(R.string.add_child_button),
+                        icon = Icons.Rounded.Add,
+                        onClick = onOpenAddChildDialog,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "profile_add_child_button",
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.add_child_button))
                 }
             }
         }
 
-        item {
-            Text(
-                text = stringResource(R.string.profile_preferences_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
+        // 2. Preferences (Language switcher lives ONLY here)
+        item(key = "profile_preferences_heading") {
+            SectionHeader(
+                title = stringResource(R.string.profile_preferences_section),
+                testTag = "profile_preferences_section",
             )
         }
 
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-            ) {
+        item(key = "profile_preferences_card") {
+            InfoCard {
                 Text(
                     text = stringResource(R.string.language_label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
                     FilterChip(
                         selected = language == AppLanguage.HINDI,
                         onClick = { onLanguageChange(AppLanguage.HINDI) },
                         label = { Text(stringResource(R.string.language_hindi)) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("lang_hindi_chip"),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("lang_hindi_chip"),
                     )
                     FilterChip(
                         selected = language == AppLanguage.ENGLISH,
                         onClick = { onLanguageChange(AppLanguage.ENGLISH) },
                         label = { Text(stringResource(R.string.language_english)) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("lang_english_chip"),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("lang_english_chip"),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+                val vibrationCd = stringResource(R.string.vibration_feedback_title)
+                ListItemRow(
+                    title = stringResource(R.string.vibration_feedback_title),
+                    subtitle = stringResource(R.string.vibration_feedback_subtitle),
+                    leadingIcon = Icons.Rounded.Vibration,
+                    trailing = {
+                        Switch(
+                            checked = vibrationEnabled,
+                            onCheckedChange = onVibrationToggle,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { contentDescription = vibrationCd }
+                                .testTag("vibration_feedback_switch"),
+                        )
+                    },
+                )
+
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
 
                 Text(
                     text = stringResource(R.string.theme_label),
@@ -396,530 +295,157 @@ fun ProfileSettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
                     FilterChip(
                         selected = themeMode == ThemeMode.SYSTEM,
                         onClick = { onThemeChange(ThemeMode.SYSTEM) },
                         label = { Text(stringResource(R.string.theme_system)) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("theme_system_chip"),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_system_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.LIGHT,
                         onClick = { onThemeChange(ThemeMode.LIGHT) },
                         label = { Text(stringResource(R.string.theme_light)) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("theme_light_chip"),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_light_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.DARK,
                         onClick = { onThemeChange(ThemeMode.DARK) },
                         label = { Text(stringResource(R.string.theme_dark)) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("theme_dark_chip"),
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_dark_chip"),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsNone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                ListItemRow(
+                    title = stringResource(R.string.notifications_label),
+                    subtitle = stringResource(R.string.notifications_coming_soon),
+                    leadingIcon = Icons.Rounded.NotificationsNone,
+                    leadingTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    trailing = {
+                        Switch(
+                            checked = false,
+                            onCheckedChange = {},
+                            enabled = false,
+                            modifier = Modifier.testTag("notifications_disabled_switch"),
                         )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.notifications_label),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.notifications_coming_soon),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = false,
-                        onCheckedChange = {},
-                        enabled = false,
-                        modifier = Modifier.testTag("notifications_disabled_switch"),
-                    )
-                }
-            }
-        }
-
-        item {
-            Text(
-                text = stringResource(R.string.privacy_security_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag("privacy_security_heading"),
-            )
-        }
-
-        item {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("privacy_security_card"),
-                cornerRadius = 24.dp,
-            ) {
-                val appLockCd = stringResource(R.string.app_lock_switch_title)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_lock_switch_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.app_lock_switch_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = appLockEnabled,
-                        onCheckedChange = onAppLockToggle,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { contentDescription = appLockCd }
-                            .testTag("app_lock_switch"),
-                    )
-                }
-
-                if (appLockEnrollmentHelpVisible) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    StatusMessageBox(
-                        tone = StatusTone.INFO,
-                        message = stringResource(R.string.app_lock_no_credential_message),
-                        icon = Icons.Rounded.Info,
-                        iconContentDescription = null,
-                        cornerRadius = 14.dp,
-                        contentPadding = PaddingValues(10.dp),
-                        testTag = "app_lock_no_credential_banner",
-                    )
-                }
-
-                if (appLockEnabled) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.app_lock_grace_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = appLockGraceDelay == AppLockGraceDelay.IMMEDIATE,
-                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.IMMEDIATE) },
-                            label = { Text(stringResource(R.string.app_lock_grace_immediate)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("app_lock_grace_immediate"),
-                        )
-                        FilterChip(
-                            selected = appLockGraceDelay == AppLockGraceDelay.SECONDS_30,
-                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.SECONDS_30) },
-                            label = { Text(stringResource(R.string.app_lock_grace_30s)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("app_lock_grace_30s"),
-                        )
-                        FilterChip(
-                            selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_2,
-                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_2) },
-                            label = { Text(stringResource(R.string.app_lock_grace_2m)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("app_lock_grace_2m"),
-                        )
-                        FilterChip(
-                            selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_5,
-                            onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_5) },
-                            label = { Text(stringResource(R.string.app_lock_grace_5m)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("app_lock_grace_5m"),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val crashReportsCd = stringResource(R.string.crash_reports_switch_title)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PrivacyTip,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.crash_reports_switch_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.crash_reports_switch_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = crashReportsEnabled,
-                        onCheckedChange = onCrashReportsToggle,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { contentDescription = crashReportsCd }
-                            .testTag("crash_reports_switch"),
-                    )
-                }
-            }
-        }
-
-        if (isDebugBuild) {
-            item {
-                Text(
-                    text = stringResource(R.string.developer_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+                    },
                 )
             }
-
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("dev_mode_section"),
-                    cornerRadius = 24.dp,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BugReport,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                        )
-                        Text(
-                            text = stringResource(R.string.developer_data_state_label),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = demoDataMode == DemoDataMode.NORMAL,
-                            onClick = { onDemoDataModeChange(DemoDataMode.NORMAL) },
-                            label = { Text(stringResource(R.string.dev_mode_normal)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_mode_normal_chip"),
-                        )
-                        FilterChip(
-                            selected = demoDataMode == DemoDataMode.LOADING,
-                            onClick = { onDemoDataModeChange(DemoDataMode.LOADING) },
-                            label = { Text(stringResource(R.string.dev_mode_loading)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_mode_loading_chip"),
-                        )
-                        FilterChip(
-                            selected = demoDataMode == DemoDataMode.EMPTY,
-                            onClick = { onDemoDataModeChange(DemoDataMode.EMPTY) },
-                            label = { Text(stringResource(R.string.dev_mode_empty)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_mode_empty_chip"),
-                        )
-                        FilterChip(
-                            selected = demoDataMode == DemoDataMode.ERROR,
-                            onClick = { onDemoDataModeChange(DemoDataMode.ERROR) },
-                            label = { Text(stringResource(R.string.dev_mode_error)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_mode_error_chip"),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.dev_data_source_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = debugDataSourceOverride == DebugDataSourceOverride.AUTO,
-                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.AUTO) },
-                            label = { Text(stringResource(R.string.dev_data_source_auto)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_source_auto_chip"),
-                        )
-                        FilterChip(
-                            selected = debugDataSourceOverride == DebugDataSourceOverride.FAKE,
-                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FAKE) },
-                            label = { Text(stringResource(R.string.dev_data_source_demo)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_source_demo_chip"),
-                        )
-                        FilterChip(
-                            selected = debugDataSourceOverride == DebugDataSourceOverride.FIRESTORE,
-                            onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FIRESTORE) },
-                            label = { Text(stringResource(R.string.dev_data_source_firestore)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_source_firestore_chip"),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.dev_consent_geography_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = debugConsentGeography == DebugConsentGeography.DISABLED,
-                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.DISABLED) },
-                            label = { Text(stringResource(R.string.dev_consent_geo_system)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_consent_system_chip"),
-                        )
-                        FilterChip(
-                            selected = debugConsentGeography == DebugConsentGeography.EEA,
-                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.EEA) },
-                            label = { Text(stringResource(R.string.dev_consent_geo_eea)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_consent_eea_chip"),
-                        )
-                        FilterChip(
-                            selected = debugConsentGeography == DebugConsentGeography.NOT_EEA,
-                            onClick = { onDebugConsentGeographyChange(DebugConsentGeography.NOT_EEA) },
-                            label = { Text(stringResource(R.string.dev_consent_geo_not_eea)) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("dev_consent_non_eea_chip"),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedButton(
-                        onClick = { showDebugCrashConfirm = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("debug_test_crash_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(R.string.dev_test_crash_button))
-                    }
-                }
-            }
         }
 
-        item {
-            Text(
-                text = stringResource(R.string.profile_help_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag("profile_help_heading"),
+        // 3. Security
+        item(key = "privacy_security_heading") {
+            SectionHeader(
+                title = stringResource(R.string.privacy_security_section),
+                testTag = "privacy_security_heading",
+            )
+        }
+        item(key = "privacy_security_card") {
+            ProfileSecurityCard(
+                appLockEnabled = appLockEnabled,
+                appLockGraceDelay = appLockGraceDelay,
+                appLockEnrollmentHelpVisible = appLockEnrollmentHelpVisible,
+                onAppLockToggle = onAppLockToggle,
+                onAppLockGraceDelayChange = onAppLockGraceDelayChange,
+                crashReportsEnabled = crashReportsEnabled,
+                onCrashReportsToggle = onCrashReportsToggle,
             )
         }
 
-        item {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("profile_help_card"),
-                cornerRadius = 24.dp,
-            ) {
-                TextButton(
+        // 4. Checks
+        item(key = "profile_checks_heading") {
+            SectionHeader(
+                title = stringResource(R.string.profile_checks_section),
+                testTag = "profile_checks_heading",
+            )
+        }
+        item(key = "profile_checks_card") {
+            InfoCard {
+                ListItemRow(
+                    title = stringResource(R.string.profile_link_check_title),
+                    subtitle = stringResource(R.string.profile_link_check_subtitle),
+                    leadingIcon = Icons.AutoMirrored.Rounded.FactCheck,
                     onClick = onOpenLinkCheck,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("profile_link_check_button"),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.FactCheck,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.profile_link_check_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.profile_link_check_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
+                    testTag = "profile_link_check_button",
+                )
+            }
+        }
+
+        // 5. Help & Legal (Support email lives ONLY here)
+        item(key = "profile_help_heading") {
+            SectionHeader(
+                title = stringResource(R.string.profile_help_section),
+                testTag = "profile_help_heading",
+            )
+        }
+        item(key = "profile_help_card") {
+            InfoCard(testTag = "profile_help_card") {
+                SupportContactRow(
+                    supportEmail = safeSupportEmail,
+                    onLaunchFailed = onShowExternalLinkError,
+                )
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(10.dp))
+                ListItemRow(
+                    title = stringResource(R.string.privacy_policy_link),
+                    subtitle = if (safePrivacyUrl.isBlank()) notAvailableLabel else null,
+                    leadingIcon = Icons.Rounded.Policy,
+                    onClick = onOpenPrivacyPolicy,
+                    testTag = "privacy_link_button",
+                )
+                HorizontalDivider()
+                ListItemRow(
+                    title = stringResource(R.string.terms_link),
+                    subtitle = if (safeTermsUrl.isBlank()) notAvailableLabel else null,
+                    leadingIcon = Icons.Rounded.Description,
+                    onClick = onOpenTerms,
+                    testTag = "terms_link_button",
+                )
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 Text(
                     text = stringResource(R.string.add_child_faq_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
                 Text(
                     text = stringResource(R.string.add_child_faq_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("profile_add_child_faq_body"),
                 )
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                HorizontalDivider()
+                OpenSourceLicensesRow(onClick = onOpenLicenses)
+            }
+        }
+        if (isPrivacyOptionsRequired) {
+            item(key = "profile_ad_privacy_card") {
+                InfoCard(testTag = "profile_ad_privacy_card") {
+                    ListItemRow(
+                        title = stringResource(R.string.ad_privacy_options_button),
+                        leadingIcon = Icons.Rounded.PrivacyTip,
+                        onClick = onOpenAdPrivacyOptions,
+                        testTag = "ad_privacy_options_button",
+                    )
+                }
             }
         }
 
-        item {
-            Text(
-                text = stringResource(R.string.about_section_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-
-        item {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("about_app_card"),
-                cornerRadius = 24.dp,
-            ) {
+        item(key = "about_app_card") {
+            InfoCard(testTag = "about_app_card") {
                 Row(
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Info,
@@ -928,7 +454,7 @@ fun ProfileSettingsScreen(
                     )
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
                     ) {
                         Text(
                             text = stringResource(R.string.app_name),
@@ -955,202 +481,67 @@ fun ProfileSettingsScreen(
             }
         }
 
-        item {
-            Text(
-                text = stringResource(R.string.legal_section_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
+        // 6. Data
+        item(key = "profile_data_heading") {
+            SectionHeader(
+                title = stringResource(R.string.profile_data_section),
+                testTag = "profile_data_heading",
             )
         }
-
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-            ) {
-                TextButton(
-                    onClick = onOpenPrivacyPolicy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("privacy_link_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Policy,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.privacy_policy_link),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-                HorizontalDivider()
-                TextButton(
-                    onClick = onOpenTerms,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("terms_link_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Description,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.terms_link),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-                HorizontalDivider()
-                SupportContactRow(
-                    supportEmail = legalSupportConfig.supportEmail,
-                    onLaunchFailed = onShowExternalLinkError,
-                )
-                HorizontalDivider()
-                OpenSourceLicensesRow(onClick = onOpenLicenses)
-                if (isPrivacyOptionsRequired) {
-                    HorizontalDivider()
-                    TextButton(
-                        onClick = onOpenAdPrivacyOptions,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .testTag("ad_privacy_options_button"),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PrivacyTip,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.ad_privacy_options_button),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    }
-                }
-                HorizontalDivider()
-                TextButton(
+        item(key = "profile_data_card") {
+            InfoCard {
+                ListItemRow(
+                    title = stringResource(R.string.delete_account_button),
+                    subtitle = stringResource(R.string.profile_delete_account_subtitle),
+                    leadingIcon = Icons.Rounded.DeleteOutline,
+                    leadingTint = MaterialTheme.colorScheme.error,
+                    titleColor = MaterialTheme.colorScheme.error,
                     onClick = onOpenDeleteRequest,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("delete_account_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.delete_account_button),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
+                    testTag = "delete_account_button",
+                )
             }
         }
 
-        item {
-            OutlinedButton(
+        // 7. Sign out
+        item(key = "profile_sign_out") {
+            DestructiveButton(
+                text = stringResource(R.string.sign_out_button),
+                icon = Icons.AutoMirrored.Rounded.Logout,
+                filled = false,
                 onClick = onSignOut,
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("sign_out_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Logout,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.sign_out_button),
-                    style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "sign_out_button",
+            )
+        }
+
+        // 8. Developer (debug only)
+        if (isDebugBuild) {
+            item(key = "profile_dev_heading") {
+                SectionHeader(title = stringResource(R.string.developer_section_title))
+            }
+            item(key = "profile_dev_card") {
+                ProfileDeveloperCard(
+                    demoDataMode = demoDataMode,
+                    onDemoDataModeChange = onDemoDataModeChange,
+                    debugDataSourceOverride = debugDataSourceOverride,
+                    onDebugDataSourceOverrideChange = onDebugDataSourceOverrideChange,
+                    debugConsentGeography = debugConsentGeography,
+                    onDebugConsentGeographyChange = onDebugConsentGeographyChange,
+                    onRequestTestCrash = { showDebugCrashConfirm = true },
                 )
             }
         }
     }
 
     if (showDebugCrashConfirm && isDebugBuild) {
-        AlertDialog(
-            onDismissRequest = { showDebugCrashConfirm = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            title = {
-                Text(
-                    text = stringResource(R.string.dev_test_crash_confirm_title),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.dev_test_crash_confirm_message),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDebugCrashConfirm = false
-                        onDebugTestCrash()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("debug_test_crash_confirm_button"),
-                ) {
-                    Text(stringResource(R.string.dev_test_crash_confirm_cta))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDebugCrashConfirm = false },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel_label),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.dev_test_crash_confirm_title),
+            message = stringResource(R.string.dev_test_crash_confirm_message),
+            confirmLabel = stringResource(R.string.dev_test_crash_confirm_cta),
+            isDestructive = true,
+            onConfirm = onDebugTestCrash,
+            onDismiss = { showDebugCrashConfirm = false },
+            confirmTestTag = "debug_test_crash_confirm_button",
         )
     }
 }

@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
+
+## [UI-P1] — 2026-12-16
+
+### Added
+- Shared Material 3 design system under `app/src/main/java/com/example/parent/ui/design/` (all files strictly under 400 lines): `DesignTokens.kt`, `DesignScaffoldAndBars.kt`, `DesignButtons.kt`, `DesignCards.kt`, `DesignInputs.kt`, `DesignStates.kt`, `ProgressAndTimeline.kt`, `DialogsAndSheets.kt`, `ModalSheets.kt`, and `FeedbackHost.kt`.
+- Modular navigation shell files under `ui/navigation/`: `ParentRoutes.kt`, `ParentShellComponents.kt`, and `MainPortalContent.kt` (supporting `SaveableStateHolder`, `300 ms` fade + `24 dp` slide sub-screen transitions, `250 ms` tab crossfade, reduced-motion fade-only fallback, back-to-Home from non-Home tab roots, and legacy route resolution via `ParentRouteResolver`).
+- New **Learning** (`पढ़ाई`) bottom tab (`LearningHubScreen.kt`) grouping Homework (prominent with due/overdue badges), Syllabus, Timetable, School Calendar, Results, and Library.
+- `HomeComponents.kt` and `ProfileSettingsSections.kt` helper modules, plus `ChildSwitcherBottomSheet` for switching linked children from Home.
+- `vibrationEnabledFlow` / `setVibrationEnabled` (default ON, no new permission) and first-launch `defaultDeviceLanguage` in `PreferencesRepository.kt`.
+- Dependency-free internal Kotlin import checker (`scripts/check-kotlin-imports.mjs`).
+- `UiFoundationUnitTest.kt` and `UiFoundationComposeAndGuardTest.kt` covering contrast ratios, feedback host replacement, tab back stack, route resolver, legal placeholder sanitization, preferences, 320 dp / `2.0x` font scale 5-tab bar, ad/bar surround transparency, single-surface dialogs/sheets, nested scroller debug guard, screen smoke tests, and static architectural guards.
+- Documentation: `docs/UI_DESIGN_SYSTEM.md`, `docs/UI_SCREEN_STATUS.md`, `docs/INDEX.md`, and `CHANGELOG.md`.
+
+### Changed
+- Rearranged bottom navigation to 5 tabs: **Home | Learning | Attendance | Fees | Notices** (`होम | पढ़ाई | हाज़िरी | फ़ीस | सूचनाएँ`), moving Results under the Learning hub while preserving `MainTab.RESULTS` and legacy routes.
+- Updated `FloatingGlassBottomBar.kt`: `24 dp` corner radius, `250 ms` indicator animation, hairline outline, `Surface` `shadowElevation = 3 dp` on capable devices (`0 dp` fallback) strictly on the bar pill, light haptic feedback gated by `LocalVibrationEnabled`, and 2-line label wrapping at `fontScale >= 1.6`.
+- Removed `BottomClusterScrim` so the floating bar surround and `LiquidGlassAdBannerSlot` stay 100% transparent with scrolled content passing underneath.
+- Slimmed `SchoolParentApp.kt` from 1,344 lines to 679 lines while leaving `ParentAppViewModel.kt` untouched at 1,406 lines.
+- Refreshed `HomeScreen.kt` (removed duplicate school-name strip, added Today 2×2 `StatCard` grid, fee due banner, skeletons, empty state CTA, and `"Just updated"` caption) and `ProfileSettingsScreen.kt` (grouped `SectionHeader`s, Vibration feedback toggle, Checks and Data sections, placeholder-safe legal/support handling).
+- Replaced all remaining raw `AlertDialog(` calls in `app/src/main/java` with `ConfirmDialog` / `ShortDialog` / `ShortDialogSurface` (action first, dismiss after).
+- Fixed `AboutAndLegalScreens.kt` to display sanitized `safeEmail` instead of raw `supportEmail`.
+- Cleaned double-language Hindi/English strings in `values/strings.xml` and `values-en/strings.xml` and added matching UI-P1 Hindi and English string keys (38 pairs).
+
+### Test Updates (Superseded Assertions)
+- `FloatingBottomBarTest.kt`: updated capable-device expected corner radius from `28.dp` to `24.dp` and `shadowElevation` from `0.dp` to `3.dp` to match the UI-P1 floating bar specification (`fallback.shadowElevation` remains `0.dp`).
+- `FormattingNoiseAndBottomBarTest.kt`: replaced the `floating_bottom_bar_scrim` displayed/height assertion with `assertDoesNotExist()` to match the UI-P1 transparent bottom-cluster requirement.
+- `ContrastAndAdSlotTest.kt`: updated the two Hindi label assertions from `"Developer विकल्प (Debug)"` / `"विज्ञापन सहमति क्षेत्र (Debug)"` to `"डेवलपर विकल्प"` / `"विज्ञापन सहमति क्षेत्र"` to match the UI-P1 double-language string cleanup.
+- `LocalizationAndArchitectureTest.kt`: added `LearningHubScreen.kt` to `headerRequiredScreens`.

@@ -184,12 +184,7 @@ class FormattingNoiseAndBottomBarTest {
         assertTrue("Light navBarFill alpha ($lightNavAlpha) must be in 0.80f..0.88f", lightNavAlpha in 0.80f..0.88f)
         assertTrue("Dark navBarFill alpha ($darkNavAlpha) must be in 0.80f..0.88f", darkNavAlpha in 0.80f..0.88f)
 
-        composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertIsDisplayed()
-        val scrimBounds = composeRule.onNodeWithTag("floating_bottom_bar_scrim").getBoundsInRoot()
-        assertTrue(
-            "Bottom scrim height (${scrimBounds.bottom - scrimBounds.top}) should be >= 96dp",
-            (scrimBounds.bottom - scrimBounds.top) >= 96.dp,
-        )
+        composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertDoesNotExist()
         composeRule.onNodeWithTag("floating_bottom_bar").assertIsDisplayed()
     }
 

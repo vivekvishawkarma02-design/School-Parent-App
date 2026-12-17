@@ -78,9 +78,9 @@ class FloatingBottomBarTest {
         val narrowCapable = FloatingBottomBarMetrics.compute(availableWidth = 320.dp, supportsGlass = true)
         assertEquals(12.dp, narrowCapable.horizontalMargin)
         assertEquals(10.dp, narrowCapable.bottomMargin)
-        assertEquals(28.dp, narrowCapable.cornerRadius)
+        assertEquals(24.dp, narrowCapable.cornerRadius)
         assertTrue(narrowCapable.height in 64.dp..72.dp)
-        assertEquals(0.dp, narrowCapable.shadowElevation)
+        assertEquals(3.dp, narrowCapable.shadowElevation)
 
         val wideCapable = FloatingBottomBarMetrics.compute(availableWidth = 400.dp, supportsGlass = true)
         assertEquals(16.dp, wideCapable.horizontalMargin)

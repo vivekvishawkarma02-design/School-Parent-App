@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -217,6 +218,7 @@ fun AppTopHeader(
     showDemoBadge: Boolean = false,
     onSettingsClick: (() -> Unit)? = null,
     settingsButtonTestTag: String = "profile_settings_button",
+    settingsIcon: ImageVector = Icons.Rounded.AccountCircle,
     applySystemTopInsets: Boolean = false,
     excludeStartInset: Boolean = false,
     headerTestTag: String? = null,
@@ -327,7 +329,7 @@ fun AppTopHeader(
                     .testTag(settingsButtonTestTag),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Settings,
+                    imageVector = settingsIcon,
                     contentDescription = stringResource(R.string.cd_open_profile),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )

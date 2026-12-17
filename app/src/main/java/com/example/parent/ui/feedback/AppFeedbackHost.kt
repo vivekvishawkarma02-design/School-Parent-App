@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,12 +16,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,22 +30,21 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,7 +55,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
-import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.design.AppTextButton
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.ShortDialogSurface
 import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LogoLoadingCard
@@ -123,11 +122,32 @@ fun AppFeedbackHost(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        val iconScale = remember(active.id, active.severity, reduceMotion) {
+                            Animatable(
+                                if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) 0.72f else 1f,
+                            )
+                        }
+                        LaunchedEffect(active.id, active.severity, reduceMotion) {
+                            if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) {
+                                iconScale.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = tween(
+                                        durationMillis = DesignTokens.Motion.TAB_SWITCH_MS,
+                                        easing = DesignTokens.Motion.easing,
+                                    ),
+                                )
+                            }
+                        }
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = toneColors.onContainerColor,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale.value
+                                    scaleY = iconScale.value
+                                },
                         )
                         Text(
                             text = active.message,
@@ -173,82 +193,58 @@ fun AppFeedbackHost(
             }
         }
 
-        // 2. Centered confirm dialog with dim scrim
-        if (confirm != null) {
-            val activeConfirm = confirm!!
+        // 2. Centered confirm dialog with standard ~40% dim scrim and single flat surface
+        val activeConfirm = confirm
+        if (activeConfirm != null) {
             BackHandler(onBack = controller::dismissConfirm)
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = controller::dismissConfirm,
-                    )
-                    .windowInsetsPadding(rememberSafeDrawingWindowInsets())
-                    .padding(24.dp),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                LiquidGlassCard(
+                Box(
                     modifier = Modifier
-                        .widthIn(max = 400.dp)
-                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .background(DesignTokens.Semantic.dialogScrim)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = {},
-                        )
-                        .testTag("feedback_confirm_dialog"),
-                    elevated = true,
-                    cornerRadius = 26.dp,
-                    contentPadding = PaddingValues(22.dp),
-                ) {
-                    Text(
-                        text = activeConfirm.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = activeConfirm.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
                             onClick = controller::dismissConfirm,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("feedback_confirm_cancel"),
-                        ) {
-                            Text(text = activeConfirm.cancelLabel)
-                        }
-                        Button(
-                            onClick = controller::acceptConfirm,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = if (activeConfirm.isDestructive) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError,
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("feedback_confirm_accept"),
-                        ) {
-                            Text(text = activeConfirm.confirmLabel)
-                        }
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(rememberSafeDrawingWindowInsets())
+                        .padding(DesignTokens.Touch.dialogSideMargin),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ShortDialogSurface(
+                        title = activeConfirm.title,
+                        testTag = "feedback_confirm_dialog",
+                        actions = {
+                            AppTextButton(
+                                text = activeConfirm.cancelLabel,
+                                onClick = controller::dismissConfirm,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                testTag = "feedback_confirm_cancel",
+                            )
+                            AppTextButton(
+                                text = activeConfirm.confirmLabel,
+                                onClick = controller::acceptConfirm,
+                                contentColor = if (activeConfirm.isDestructive) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                testTag = "feedback_confirm_accept",
+                            )
+                        },
+                    ) {
+                        Text(
+                            text = activeConfirm.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

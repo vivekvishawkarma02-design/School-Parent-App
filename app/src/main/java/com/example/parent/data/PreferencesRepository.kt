@@ -21,6 +21,14 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.util.Locale
+
+fun defaultDeviceLanguage(locale: Locale = Locale.getDefault()): AppLanguage =
+    if (locale.language.equals(AppLanguage.HINDI.code, ignoreCase = true)) {
+        AppLanguage.HINDI
+    } else {
+        AppLanguage.ENGLISH
+    }
 
 private val Context.parentPrefsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "school_parent_prefs",
@@ -68,6 +76,8 @@ interface ParentPreferences {
         get() = MutableStateFlow("" to 0)
     val completedHomeworkTokensFlow: Flow<Set<String>>
         get() = MutableStateFlow(emptySet())
+    val vibrationEnabledFlow: Flow<Boolean>
+        get() = MutableStateFlow(true)
 
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setThemeMode(mode: ThemeMode)
@@ -87,6 +97,7 @@ interface ParentPreferences {
     suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {}
     suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {}
     suspend fun setHomeworkDone(childKey: String, entryId: String, done: Boolean) {}
+    suspend fun setVibrationEnabled(enabled: Boolean) {}
     suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? = null
     suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {}
     suspend fun clearAllPreferences() {}
@@ -95,12 +106,13 @@ interface ParentPreferences {
 class PreferencesRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
     private val defaultCrashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
+    private val defaultLanguageProvider: () -> AppLanguage = ::defaultDeviceLanguage,
 ) : ParentPreferences {
 
     constructor(
         context: Context,
         defaultCrashReportsEnabled: Boolean = BuildConfig.CRASHLYTICS_ENABLED_BY_DEFAULT,
-    ) : this(context.parentPrefsDataStore, defaultCrashReportsEnabled)
+    ) : this(context.parentPrefsDataStore, defaultCrashReportsEnabled, ::defaultDeviceLanguage)
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("app_language")
@@ -122,12 +134,14 @@ class PreferencesRepository internal constructor(
         val AD_DAILY_INTERSTITIAL_DATE_IST = stringPreferencesKey("ad_daily_interstitial_date_ist")
         val AD_DAILY_INTERSTITIAL_COUNT = intPreferencesKey("ad_daily_interstitial_count")
         val HOMEWORK_DONE_TOKENS = stringSetPreferencesKey("homework_done_tokens_v1")
+        val VIBRATION_ENABLED = booleanPreferencesKey("vibration_feedback_enabled")
     }
 
     override val languageFlow: Flow<AppLanguage> = dataStore.data.map { prefs ->
         when (prefs[Keys.LANGUAGE]) {
             AppLanguage.ENGLISH.code -> AppLanguage.ENGLISH
-            else -> AppLanguage.HINDI
+            AppLanguage.HINDI.code -> AppLanguage.HINDI
+            else -> defaultLanguageProvider()
         }
     }
 
@@ -212,6 +226,11 @@ class PreferencesRepository internal constructor(
     override val completedHomeworkTokensFlow: Flow<Set<String>> =
         dataStore.data.map { prefs ->
             prefs[Keys.HOMEWORK_DONE_TOKENS].orEmpty()
+        }
+
+    override val vibrationEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.VIBRATION_ENABLED] ?: true
         }
 
     override suspend fun setLanguage(language: AppLanguage) {
@@ -337,6 +356,12 @@ class PreferencesRepository internal constructor(
                 existing.remove(token)
                 prefs[Keys.HOMEWORK_DONE_TOKENS] = existing
             }
+        }
+    }
+
+    override suspend fun setVibrationEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.VIBRATION_ENABLED] = enabled
         }
     }
 

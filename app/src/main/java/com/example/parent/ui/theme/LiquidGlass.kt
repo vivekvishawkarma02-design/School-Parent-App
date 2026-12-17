@@ -171,26 +171,36 @@ fun LiquidGlassCard(
 }
 
 /**
- * Staggered gentle entrance animation for cards; instant when reduce motion is enabled.
+ * Staggered gentle entrance animation for cards; instant when reduce motion or low-RAM mode is active.
  */
 @Composable
 fun StaggeredGlassEntrance(
     index: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    val reduceMotion = LocalReduceMotion.current
-    if (reduceMotion) {
+    val skipMotion = com.example.parent.ui.design.rememberShouldSkipHeavyMotion()
+    if (skipMotion) {
         content()
         return
     }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(index) {
-        delay((index * 35L).coerceAtMost(200L))
+        delay((index * 30L).coerceAtMost(150L))
         visible = true
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 8 },
+        enter = fadeIn(
+            tween(
+                durationMillis = com.example.parent.ui.design.DesignTokens.Motion.TAB_SWITCH_MS,
+                easing = com.example.parent.ui.design.DesignTokens.Motion.easing,
+            ),
+        ) + slideInVertically(
+            tween(
+                durationMillis = com.example.parent.ui.design.DesignTokens.Motion.SCREEN_TRANSITION_MS,
+                easing = com.example.parent.ui.design.DesignTokens.Motion.easing,
+            ),
+        ) { it / 10 },
     ) {
         content()
     }
@@ -198,6 +208,7 @@ fun StaggeredGlassEntrance(
 
 /**
  * Flat animated skeleton block with zero linear gradient banding/speckle.
+ * Stays static when reduced-motion is enabled or on low-RAM devices.
  */
 @Composable
 fun GlassShimmerBox(
@@ -205,10 +216,10 @@ fun GlassShimmerBox(
     cornerRadius: Dp = 14.dp,
 ) {
     val glass = LocalGlassColors.current
-    val reduceMotion = LocalReduceMotion.current
+    val skipMotion = com.example.parent.ui.design.rememberShouldSkipHeavyMotion()
     val shape = RoundedCornerShape(cornerRadius)
 
-    val fillColor = if (reduceMotion) {
+    val fillColor = if (skipMotion) {
         glass.shimmerBase
     } else {
         val transition = rememberInfiniteTransition(label = "glass_shimmer")
@@ -216,7 +227,10 @@ fun GlassShimmerBox(
             initialValue = glass.shimmerBase,
             targetValue = glass.shimmerHighlight,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1000, easing = LinearEasing),
+                animation = tween(
+                    durationMillis = com.example.parent.ui.design.DesignTokens.Motion.SKELETON_PULSE_MS,
+                    easing = LinearEasing,
+                ),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "glass_shimmer_color",

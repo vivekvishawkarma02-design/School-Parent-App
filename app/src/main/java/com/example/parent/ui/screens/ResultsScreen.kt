@@ -1,5 +1,6 @@
 package com.example.parent.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -78,7 +79,11 @@ fun ResultsScreen(
     isDemoSession: Boolean = true,
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    onBack: (() -> Unit)? = null,
 ) {
+    if (onBack != null) {
+        BackHandler(onBack = onBack)
+    }
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
     val reduceMotion = LocalReduceMotion.current
     val scrollBottomPadding = rememberScrollBottomPadding()
@@ -108,6 +113,8 @@ fun ResultsScreen(
                 AppTopHeader(
                     title = stringResource(R.string.results_title),
                     titleStyle = MaterialTheme.typography.headlineSmall,
+                    onBackClick = onBack,
+                    backButtonTestTag = if (onBack != null) "results_back_button" else null,
                     showDemoBadge = isDemoSession,
                     applySystemTopInsets = true,
                     headerTestTag = "results_section_header",

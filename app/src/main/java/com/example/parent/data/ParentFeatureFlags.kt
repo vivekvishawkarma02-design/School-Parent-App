@@ -45,14 +45,35 @@ data class LegalSupportConfig(
     val supportEmail: String = sanitizeSupportEmail(BuildConfig.SUPPORT_EMAIL),
 ) {
     companion object {
+        private fun containsPlaceholderToken(value: String): Boolean =
+            value.contains("[") ||
+                value.contains("]") ||
+                value.contains("{") ||
+                value.contains("}") ||
+                value.contains("YOUR_HOST_DOMAIN", ignoreCase = true) ||
+                value.contains("PLACEHOLDER", ignoreCase = true)
+
         fun sanitizeLegalUrl(raw: String?): String {
             val trimmed = raw?.trim().orEmpty()
-            return if (trimmed.startsWith("https://", ignoreCase = true)) trimmed else ""
+            return if (
+                trimmed.startsWith("https://", ignoreCase = true) &&
+                !containsPlaceholderToken(trimmed) &&
+                !trimmed.contains(" ")
+            ) {
+                trimmed
+            } else {
+                ""
+            }
         }
 
         fun sanitizeSupportEmail(raw: String?): String {
             val trimmed = raw?.trim().orEmpty()
-            return if (trimmed.contains("@") && !trimmed.contains(" ") && trimmed.length <= 120) {
+            return if (
+                trimmed.contains("@") &&
+                !trimmed.contains(" ") &&
+                !containsPlaceholderToken(trimmed) &&
+                trimmed.length <= 120
+            ) {
                 trimmed
             } else {
                 ""

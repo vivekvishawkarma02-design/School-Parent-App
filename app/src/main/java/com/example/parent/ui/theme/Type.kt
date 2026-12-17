@@ -5,8 +5,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.example.parent.R
+import com.example.parent.ui.design.DesignTokens
+import kotlin.math.ceil
 
 val PlusJakartaFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Normal),
@@ -22,83 +25,91 @@ val NotoDevanagariFontFamily = FontFamily(
     Font(R.font.noto_sans_devanagari, FontWeight.Bold),
 )
 
+private fun scaledLineHeight(size: TextUnit, isHindi: Boolean): TextUnit {
+    val multiplier = if (isHindi) {
+        DesignTokens.TypeScale.HINDI_LINE_HEIGHT_MULTIPLIER
+    } else {
+        DesignTokens.TypeScale.LATIN_LINE_HEIGHT_MULTIPLIER
+    }
+    return ceil(size.value * multiplier).sp
+}
+
 fun schoolParentTypography(isHindi: Boolean): Typography {
-    val bodyFamily = if (isHindi) NotoDevanagariFontFamily else PlusJakartaFontFamily
-    val displayFamily = if (isHindi) NotoDevanagariFontFamily else PlusJakartaFontFamily
+    val family = if (isHindi) NotoDevanagariFontFamily else PlusJakartaFontFamily
 
     return Typography(
         displaySmall = TextStyle(
-            fontFamily = displayFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            lineHeight = 38.sp,
+            fontSize = DesignTokens.TypeScale.display,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.display, isHindi),
             letterSpacing = (-0.25).sp,
         ),
         headlineMedium = TextStyle(
-            fontFamily = displayFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
-            lineHeight = 32.sp,
+            fontSize = DesignTokens.TypeScale.headline,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.headline, isHindi),
         ),
         headlineSmall = TextStyle(
-            fontFamily = displayFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 28.sp,
+            fontSize = DesignTokens.TypeScale.headline,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.headline, isHindi),
         ),
         titleLarge = TextStyle(
-            fontFamily = displayFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-            lineHeight = 26.sp,
+            fontSize = DesignTokens.TypeScale.title,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.title, isHindi),
         ),
         titleMedium = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
+            fontSize = DesignTokens.TypeScale.bodyLarge,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.bodyLarge, isHindi),
         ),
         titleSmall = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = DesignTokens.TypeScale.body,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.body, isHindi),
         ),
         bodyLarge = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 23.sp,
+            fontSize = DesignTokens.TypeScale.bodyLarge,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.bodyLarge, isHindi),
         ),
         bodyMedium = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
+            fontSize = DesignTokens.TypeScale.body,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.body, isHindi),
         ),
         bodySmall = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
+            fontSize = DesignTokens.TypeScale.label,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.label, isHindi),
         ),
         labelLarge = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = DesignTokens.TypeScale.body,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.body, isHindi),
         ),
         labelMedium = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
+            fontSize = DesignTokens.TypeScale.label,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.label, isHindi),
         ),
         labelSmall = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 15.sp,
+            fontSize = DesignTokens.TypeScale.label,
+            lineHeight = scaledLineHeight(DesignTokens.TypeScale.label, isHindi),
         ),
     )
 }
