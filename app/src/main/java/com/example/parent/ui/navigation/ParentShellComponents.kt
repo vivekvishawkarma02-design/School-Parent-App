@@ -40,6 +40,7 @@ import com.example.parent.ui.screens.InfoPlaceholderType
 import com.example.parent.ui.screens.LinkChildConfirmationDialog
 import com.example.parent.ui.screens.OfflineBlockingDialog
 import com.example.parent.ui.screens.SchoolConfirmationDialog
+import com.example.parent.ui.screens.ScreenViewStateMappers
 import com.example.parent.ui.screens.TwoStepAddChildDialog
 import com.example.parent.ui.state.AddChildFlowUiState
 import com.example.parent.ui.state.AddChildFlowViewModel
@@ -75,6 +76,7 @@ internal data class MainPortalEnvironment(
     val busUiState: BusTrackingUiState,
     val vibrationEnabled: Boolean,
     val nowMsProvider: () -> Long,
+    val showFirstRunTips: Boolean = false,
 )
 
 internal data class MainPortalCallbacks(
@@ -130,6 +132,7 @@ internal data class MainPortalCallbacks(
     val onRemoveChildAccess: (ChildSummary) -> Unit,
     val onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit,
     val onSignOut: () -> Unit,
+    val onDismissFirstRunTips: () -> Unit = {},
 )
 
 internal fun resolveAdScreenName(
@@ -192,6 +195,42 @@ internal fun rememberVibrationPreference(): Pair<Boolean, (Boolean) -> Unit> {
         { next -> scope.launch { prefsRepo.setVibrationEnabled(next) } }
     }
     return enabled to setEnabled
+}
+
+internal data class FirstRunTipsState(
+    val showOnHome: Boolean,
+    val markFirstChildLinked: () -> Unit,
+    val dismiss: () -> Unit,
+)
+
+@Composable
+internal fun rememberFirstRunTipsState(
+    hasLinkedChild: Boolean,
+    isDemoSession: Boolean,
+): FirstRunTipsState {
+    val context = LocalContext.current
+    val prefsRepo = remember(context.applicationContext) {
+        PreferencesRepository(context.applicationContext)
+    }
+    val dismissed by prefsRepo.firstRunTipsDismissedFlow.collectAsStateWithLifecycle(initialValue = false)
+    val hasCompleted by prefsRepo.hasCompletedFirstChildLinkFlow.collectAsStateWithLifecycle(initialValue = false)
+    val scope = rememberCoroutineScope()
+    val markCompleted: () -> Unit = remember(prefsRepo, scope) {
+        { scope.launch { prefsRepo.markFirstChildLinkCompleted() } }
+    }
+    val dismiss: () -> Unit = remember(prefsRepo, scope) {
+        { scope.launch { prefsRepo.setFirstRunTipsDismissed(true) } }
+    }
+    return FirstRunTipsState(
+        showOnHome = ScreenViewStateMappers.shouldShowFirstRunTips(
+            hasLinkedChild = hasLinkedChild,
+            hasCompletedFirstLink = hasCompleted,
+            dismissed = dismissed,
+            isDemoSession = isDemoSession,
+        ),
+        markFirstChildLinked = markCompleted,
+        dismiss = dismiss,
+    )
 }
 
 @Composable

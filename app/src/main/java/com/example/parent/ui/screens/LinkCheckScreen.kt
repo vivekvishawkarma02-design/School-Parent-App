@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,8 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -65,15 +62,16 @@ import com.example.parent.diagnostics.LinkCheckReport
 import com.example.parent.diagnostics.LinkCheckStepId
 import com.example.parent.diagnostics.LinkCheckStepStatus
 import com.example.parent.model.RichFieldsPresence
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.FormField
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -97,7 +95,6 @@ fun LinkCheckScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val scrollBottomPadding = rememberScrollBottomPadding()
 
     var optionalCodeInput by rememberSaveable { mutableStateOf("") }
     var isRunning by remember { mutableStateOf(false) }
@@ -133,11 +130,13 @@ fun LinkCheckScreen(
         else -> LinkCheckMasking.maskToken(uid)
     }
 
+    ScreenScaffold(
+        modifier = modifier,
+        applyImePadding = true,
+    ) { scrollBottomPadding ->
     LazyColumn(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
             .testTag("link_check_list"),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -163,12 +162,10 @@ fun LinkCheckScreen(
         }
 
         item {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_check_controls_card"),
+            InfoCard(
+                modifier = Modifier.fillMaxWidth(),
                 elevated = true,
-                cornerRadius = 24.dp,
+                testTag = "link_check_controls_card",
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -192,20 +189,17 @@ fun LinkCheckScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    StatusChip(
+                    DesignStatusChip(
                         text = "UID: $maskedUidLabel",
                         tone = if (!isDemoUser && !uid.isNullOrBlank()) StatusTone.INFO else StatusTone.WARNING,
-                        cornerRadius = 10.dp,
                     )
-                    StatusChip(
+                    DesignStatusChip(
                         text = if (isOnline) "Online" else "Offline",
                         tone = if (isOnline) StatusTone.SUCCESS else StatusTone.DANGER,
-                        cornerRadius = 10.dp,
                     )
-                    StatusChip(
+                    DesignStatusChip(
                         text = if (isUsingFirestore) "Firestore" else "Demo",
                         tone = if (isUsingFirestore) StatusTone.INFO else StatusTone.NEUTRAL,
-                        cornerRadius = 10.dp,
                     )
                     report?.appCheckStatus?.let { appCheck ->
                         val chipTone = when (appCheck.status) {
@@ -213,37 +207,33 @@ fun LinkCheckScreen(
                             AppCheckRuntimeStatus.OFF -> StatusTone.NEUTRAL
                             AppCheckRuntimeStatus.ERROR -> StatusTone.WARNING
                         }
-                        StatusChip(
+                        DesignStatusChip(
                             text = stringResource(
                                 R.string.link_check_app_check_chip_format,
                                 appCheck.status.name,
                             ),
                             tone = chipTone,
-                            cornerRadius = 10.dp,
-                            modifier = Modifier.testTag("link_check_app_check_chip"),
+                            testTag = "link_check_app_check_chip",
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
+                FormField(
                     value = optionalCodeInput,
                     onValueChange = { raw ->
                         optionalCodeInput = LinkCodeValidator.normalizeInput(raw)
                     },
-                    label = { Text(stringResource(R.string.link_check_optional_code_hint)) },
+                    label = stringResource(R.string.link_check_optional_code_hint),
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("link_check_code_input"),
+                    testTag = "link_check_code_input",
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = { triggerRun(optionalCodeInput) },
                     enabled = !isRunning,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -284,11 +274,9 @@ fun LinkCheckScreen(
                 "OFFLINE" -> StatusTone.WARNING
                 else -> StatusTone.NEUTRAL
             }
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_check_school_lookup_card"),
-                cornerRadius = 20.dp,
+            InfoCard(
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "link_check_school_lookup_card",
             ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -301,11 +289,10 @@ fun LinkCheckScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    StatusChip(
+                    DesignStatusChip(
                         text = schoolLookupDiagnostic.lookupResultLabel,
                         tone = resultTone,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.testTag("link_check_school_result_chip"),
+                        testTag = "link_check_school_result_chip",
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -370,11 +357,9 @@ fun LinkCheckScreen(
                 effectiveAdDiagnostics.canRequestAds -> StatusTone.SUCCESS
                 else -> StatusTone.NEUTRAL
             }
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_check_ads_card"),
-                cornerRadius = 20.dp,
+            InfoCard(
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "link_check_ads_card",
             ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -387,11 +372,10 @@ fun LinkCheckScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    StatusChip(
+                    DesignStatusChip(
                         text = rcEnabledText,
                         tone = adsTone,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.testTag("link_check_ads_status_chip"),
+                        testTag = "link_check_ads_status_chip",
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -452,11 +436,9 @@ fun LinkCheckScreen(
             } else {
                 busDiagnostics.errorCodes.map { it.code }.sorted().joinToString(", ")
             }
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_check_bus_card"),
-                cornerRadius = 20.dp,
+            InfoCard(
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "link_check_bus_card",
             ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -469,11 +451,10 @@ fun LinkCheckScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    StatusChip(
+                    DesignStatusChip(
                         text = busDiagnostics.liveStateName,
                         tone = busTone,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.testTag("link_check_bus_state_chip"),
+                        testTag = "link_check_bus_state_chip",
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -528,7 +509,7 @@ fun LinkCheckScreen(
                     currentReport.steps.any { it.status == LinkCheckStepStatus.WARN } -> StatusTone.WARNING
                     else -> StatusTone.SUCCESS
                 }
-                StatusChip(
+                DesignStatusChip(
                     text = stringResource(
                         R.string.link_check_summary_format,
                         currentReport.passedCount,
@@ -537,8 +518,7 @@ fun LinkCheckScreen(
                         currentReport.maxReads,
                     ),
                     tone = summaryTone,
-                    cornerRadius = 12.dp,
-                    modifier = Modifier.testTag("link_check_summary_chip"),
+                    testTag = "link_check_summary_chip",
                 )
             }
 
@@ -564,7 +544,7 @@ fun LinkCheckScreen(
                         title = stringResource(R.string.link_check_failure_card_title),
                         message = failureBody,
                         icon = Icons.Rounded.ErrorOutline,
-                        cornerRadius = 22.dp,
+                        cornerRadius = DesignTokens.Radius.card,
                         testTag = "link_check_failure_box",
                     )
                 }
@@ -601,11 +581,9 @@ fun LinkCheckScreen(
                         null,
                     )
                 }
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("link_check_step_${step.id.name}"),
-                    cornerRadius = 20.dp,
+                InfoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "link_check_step_${step.id.name}",
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -621,11 +599,10 @@ fun LinkCheckScreen(
                                 .weight(1f, fill = false)
                                 .padding(end = 8.dp),
                         )
-                        StatusChip(
+                        DesignStatusChip(
                             text = stringResource(statusLabelRes),
                             tone = statusTone,
                             icon = statusIcon,
-                            cornerRadius = 10.dp,
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -652,11 +629,9 @@ fun LinkCheckScreen(
                 val prefixLabel = stringResource(R.string.link_check_rich_fields_prefix)
                 val summaryText = effectiveRich?.toSummaryLine()?.takeIf { it != "none" }
                     ?: stringResource(R.string.link_check_rich_fields_none)
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("link_check_rich_fields_card"),
-                    cornerRadius = 20.dp,
+                InfoCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "link_check_rich_fields_card",
                 ) {
                     Text(
                         text = stringResource(R.string.link_check_rich_fields_title),
@@ -703,23 +678,17 @@ fun LinkCheckScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         indicators.forEach { (label, present, chipTag) ->
-                            StatusChip(
+                            DesignStatusChip(
                                 text = label,
                                 tone = if (present) StatusTone.SUCCESS else StatusTone.NEUTRAL,
-                                cornerRadius = 10.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                                textStyle = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.testTag(chipTag),
+                                testTag = chipTag,
                             )
                         }
                         if (warningsCount > 0) {
-                            StatusChip(
+                            DesignStatusChip(
                                 text = "warnings: $warningsCount",
                                 tone = StatusTone.WARNING,
-                                cornerRadius = 10.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                                textStyle = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.testTag("link_check_rich_chip_warnings"),
+                                testTag = "link_check_rich_chip_warnings",
                             )
                         }
                     }
@@ -734,7 +703,8 @@ fun LinkCheckScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.link_check_copy_button),
                         onClick = {
                             runCatching {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -742,22 +712,13 @@ fun LinkCheckScreen(
                             }
                             onCopyFeedback()
                         },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .minimumInteractiveComponentSize()
-                            .testTag("link_check_copy_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.link_check_copy_button))
-                    }
+                        icon = Icons.Rounded.ContentCopy,
+                        modifier = Modifier.weight(1f, fill = false),
+                        testTag = "link_check_copy_button",
+                    )
 
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.link_check_share_button),
                         onClick = {
                             if (onShareReport != null) {
                                 onShareReport(shareableText)
@@ -772,22 +733,13 @@ fun LinkCheckScreen(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .minimumInteractiveComponentSize()
-                            .testTag("link_check_share_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.link_check_share_button))
-                    }
+                        icon = Icons.Rounded.Share,
+                        modifier = Modifier.weight(1f, fill = false),
+                        testTag = "link_check_share_button",
+                    )
                 }
             }
         }
+    }
     }
 }

@@ -577,7 +577,7 @@ class ParentAppViewModel(
         if (!isDebugBuild || !_uiState.value.isOnline || _uiState.value.isSigningIn) return
         val demoUser = AuthUser(
             uid = "demo_parent",
-            displayName = "अभिभावक (Demo)",
+            displayName = localizedString(R.string.demo_parent_name),
             email = "demo.parent@example.com",
             isDemoMode = true,
         )

@@ -78,6 +78,10 @@ interface ParentPreferences {
         get() = MutableStateFlow(emptySet())
     val vibrationEnabledFlow: Flow<Boolean>
         get() = MutableStateFlow(true)
+    val firstRunTipsDismissedFlow: Flow<Boolean>
+        get() = MutableStateFlow(false)
+    val hasCompletedFirstChildLinkFlow: Flow<Boolean>
+        get() = MutableStateFlow(false)
 
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setThemeMode(mode: ThemeMode)
@@ -98,6 +102,8 @@ interface ParentPreferences {
     suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {}
     suspend fun setHomeworkDone(childKey: String, entryId: String, done: Boolean) {}
     suspend fun setVibrationEnabled(enabled: Boolean) {}
+    suspend fun setFirstRunTipsDismissed(dismissed: Boolean) {}
+    suspend fun markFirstChildLinkCompleted() {}
     suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? = null
     suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {}
     suspend fun clearAllPreferences() {}
@@ -135,6 +141,8 @@ class PreferencesRepository internal constructor(
         val AD_DAILY_INTERSTITIAL_COUNT = intPreferencesKey("ad_daily_interstitial_count")
         val HOMEWORK_DONE_TOKENS = stringSetPreferencesKey("homework_done_tokens_v1")
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_feedback_enabled")
+        val FIRST_RUN_TIPS_DISMISSED = booleanPreferencesKey("first_run_tips_dismissed")
+        val HAS_COMPLETED_FIRST_CHILD_LINK = booleanPreferencesKey("has_completed_first_child_link")
     }
 
     override val languageFlow: Flow<AppLanguage> = dataStore.data.map { prefs ->
@@ -231,6 +239,16 @@ class PreferencesRepository internal constructor(
     override val vibrationEnabledFlow: Flow<Boolean> =
         dataStore.data.map { prefs ->
             prefs[Keys.VIBRATION_ENABLED] ?: true
+        }
+
+    override val firstRunTipsDismissedFlow: Flow<Boolean> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.FIRST_RUN_TIPS_DISMISSED] ?: false
+        }
+
+    override val hasCompletedFirstChildLinkFlow: Flow<Boolean> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.HAS_COMPLETED_FIRST_CHILD_LINK] ?: false
         }
 
     override suspend fun setLanguage(language: AppLanguage) {
@@ -362,6 +380,18 @@ class PreferencesRepository internal constructor(
     override suspend fun setVibrationEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.VIBRATION_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun setFirstRunTipsDismissed(dismissed: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.FIRST_RUN_TIPS_DISMISSED] = dismissed
+        }
+    }
+
+    override suspend fun markFirstChildLinkCompleted() {
+        dataStore.edit { prefs ->
+            prefs[Keys.HAS_COMPLETED_FIRST_CHILD_LINK] = true
         }
     }
 

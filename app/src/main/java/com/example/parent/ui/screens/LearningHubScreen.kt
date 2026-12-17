@@ -35,6 +35,7 @@ import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
 import com.example.parent.ui.design.ActionCard
 import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
 import com.example.parent.ui.design.EmptyState
 import com.example.parent.ui.design.ErrorState
 import com.example.parent.ui.design.OfflineBanner
@@ -42,7 +43,6 @@ import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.design.SkeletonCard
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
@@ -125,7 +125,7 @@ fun LearningHubScreen(
 
                 item(key = "learning_body") {
                     if (requiresAppUpdate) {
-                        GlassAppUpdateRequiredCard()
+                        DesignUpdateRequiredCard()
                         return@item
                     }
                     AnimatedContent(

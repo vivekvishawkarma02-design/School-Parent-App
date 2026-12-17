@@ -53,6 +53,7 @@ import com.example.parent.bus.BusTrackingEngine
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.TransportInfo
 import com.example.parent.ui.design.AppAvatar
+import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.SectionHeader
@@ -60,7 +61,6 @@ import com.example.parent.ui.design.StatCard
 import com.example.parent.ui.state.HomeBusRowState
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
@@ -369,11 +369,10 @@ internal fun HomeTransportSummaryCard(
                         BusBoardingStatus.DROPPED -> StatusTone.SUCCESS
                         else -> StatusTone.NEUTRAL
                     }
-                    StatusChip(
+                    DesignStatusChip(
                         text = boardingLabel,
                         tone = boardingTone,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.testTag("home_bus_boarding_chip"),
+                        testTag = "home_bus_boarding_chip",
                     )
                 }
 
@@ -491,13 +490,10 @@ internal fun HomeSummaryCard(
                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
                     ) {
                         if (!badgeText.isNullOrBlank()) {
-                            StatusChip(
+                            DesignStatusChip(
                                 text = badgeText,
                                 tone = StatusTone.INFO,
-                                cornerRadius = 10.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                textStyle = MaterialTheme.typography.labelSmall,
-                                modifier = if (badgeTestTag != null) Modifier.testTag(badgeTestTag) else Modifier,
+                                testTag = badgeTestTag,
                             )
                         }
                         if (showDemoBadge) {

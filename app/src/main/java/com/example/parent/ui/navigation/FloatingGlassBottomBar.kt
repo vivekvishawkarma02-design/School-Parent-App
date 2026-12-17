@@ -339,8 +339,8 @@ fun FloatingGlassBottomBar(
                                                 Text(
                                                     text = badgeText,
                                                     color = MaterialTheme.colorScheme.onError,
-                                                    fontSize = 9.sp,
-                                                    lineHeight = 10.sp,
+                                                    fontSize = DesignTokens.TypeScale.badge,
+                                                    lineHeight = DesignTokens.TypeScale.badgeLineHeight,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
                                                     softWrap = false,

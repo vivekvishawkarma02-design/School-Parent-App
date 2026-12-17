@@ -1,17 +1,17 @@
-# School Parent — UI Design System (UI-P1)
+# School Parent — UI Design System (UI-P1 / UI-P2)
 
 Shared, school-agnostic Material 3 design system for `com.vivek.schoolparent`. Every screen reads tokens from `com.example.parent.ui.design` and `MaterialTheme.colorScheme` so light/dark themes, Hindi line heights, font scaling up to `2.0x`, and low-RAM devices behave consistently without hardcoded school branding.
 
 ## 1. Design Tokens (`ui/design/DesignTokens.kt`)
 
 - **Spacing (dp):** `xxs = 4`, `xs = 8`, `sm = 12`, `md = 16`, `lg = 24`, `xl = 32`, `xxl = 48`. Standard horizontal `screenMargin = 16 dp`, `buttonGap = 8 dp`.
-- **Corner Radius (dp):** `card = 16`, `button = 14`, `input = 14`, `indicator = 20`, `floatingBottomBar = 24`, `dialog = 28`, `sheet = 28`, `chip = 999`, `skeleton = 10`.
+- **Corner Radius (dp):** `xs = 8`, `sm = 10`, `md = 12`, `card = 16`, `button = 14`, `input = 14`, `indicator = 20`, `floatingBottomBar = 24`, `dialog = 28`, `sheet = 28`, `chip = 999`, `skeleton = 10`.
 - **Elevation (dp):** `none = 0`, `low = 1`, `medium = 3`, `high = 6`.
-- **Type Scale (sp):** `display = 28`, `headline = 22`, `title = 18`, `bodyLarge = 16`, `body = 14`, `label = 12`. Hindi typography multiplies line height by `1.4x` (`1.3x` for Latin) and adapts cleanly up to `fontScale = 2.0`.
+- **Type Scale (sp):** `display = 28`, `headline = 22`, `title = 18`, `bodyLarge = 16`, `body = 14`, `label = 12`, `badge = 9` (`badgeLineHeight = 10`). Hindi typography multiplies line height by `1.4x` (`1.3x` for Latin) and adapts cleanly up to `fontScale = 2.0`.
 - **Touch & Layout:** minimum interactive target `48 dp`, `dialogMaxWidth = 560 dp`, `dialogSideMargin = 24 dp`, `contentMaxWidth = 680 dp`, dialog/sheet dim scrim `40%` black (`SCRIM_ALPHA = 0.40f`).
 - **Brand & Semantic Palette (no `Brush.` gradients):**
   - Brand primary preserved: `#095AB0` (light) / `#7CC4FF` (dark).
-  - Semantic roles: `success`, `warning`, `error`, `info`, `neutral` plus `*OnSurface` accents. All container and on-surface pairs meet WCAG AA `>= 4.5:1` in both light and dark modes (verified by `UiFoundationUnitTest`).
+  - Semantic roles: `success`, `warning`, `error`, `info`, `neutral` plus `*OnSurface` accents, `dialogScrim` (`40%`), `loadingScrimGlass` (`42%`), and `loadingScrimOpaque` (`68%`). All container and on-surface pairs meet WCAG AA `>= 4.5:1` in both light and dark modes (verified by `UiFoundationUnitTest` and `UiBatch2UnitTest`).
 - **Motion & Low-RAM Rules:** `INSTANT_MS = 120`, `TAB_SWITCH_MS = 250`, `INDICATOR_MS = 250`, `SCREEN_TRANSITION_MS = 300`, `EMPHASIZED_MS = 400`, `PROGRESS_MS = 600`, `SKELETON_PULSE_MS = 1200`, easing `FastOutSlowInEasing`.
   - Reduced-motion (`LocalReduceMotion`) replaces slides/springs with fades/snaps.
   - Low-RAM devices (`rememberShouldSkipHeavyMotion()`) skip staggered entrances and skeleton shimmer pulses.
@@ -26,8 +26,10 @@ All files in `ui/design/` are kept strictly under 400 lines:
 | `DesignScaffoldAndBars.kt` | `AppTopBar`, `ProfileActionButton`, `ScreenScaffold`, `OfflineBanner` |
 | `DesignButtons.kt` | `PrimaryButton`, `SecondaryButton`, `AppTextButton`, `DestructiveButton` |
 | `DesignCards.kt` | `InfoCard`, `StatCard`, `ActionCard`, `DesignStatusChip`, `SectionHeader`, `ListItemRow` |
-| `DesignInputs.kt` | `AppAvatar`, `extractInitials`, `FormField`, `FormValidationCoordinator`, `LocalizedDatePickerField` |
+| `DesignInputs.kt` | `AppAvatar`, `extractInitials`, `FormField` (with optional `supportingTextTestTag`), `FormValidationCoordinator`, `LocalizedDatePickerField` |
 | `DesignStates.kt` | `EmptyState`, `ErrorState`, `SkeletonBlock`, `SkeletonCard` |
+| `DesignExtras.kt` | `DesignLoadingSkeletonList`, `DesignKeyValueRow`, `DesignSegmentButton`, `DesignDataErrorState`, `DesignUpdateRequiredCard` |
+| `DesignTimeline.kt` | `DesignStatusTimelineItem`, `DesignStatusTimeline` |
 | `ProgressAndTimeline.kt` | `ProgressRing` (`Canvas`), `VerticalStepperTimeline` |
 | `DialogsAndSheets.kt` | `LocalInsideDialogBodyScroller`, `assertNotNestedDialogScroller`, `DialogBodyScrollContainer`, `ShortDialogSurface`, `ShortDialog`, `ConfirmDialog` |
 | `ModalSheets.kt` | `FormModalSheet`, `FormModalLazySheet`, `FormModalSheetChrome`, `ChildSwitcherBottomSheet` |

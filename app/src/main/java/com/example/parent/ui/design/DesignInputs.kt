@@ -150,8 +150,14 @@ fun FormField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     focusRequester: FocusRequester? = null,
     testTag: String? = null,
+    supportingTextTestTag: String? = null,
 ) {
     val isError = !errorText.isNullOrBlank()
+    val supportingModifier = if (supportingTextTestTag != null) {
+        Modifier.testTag(supportingTextTestTag)
+    } else {
+        Modifier
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -163,6 +169,7 @@ fun FormField(
                     text = errorText.orEmpty(),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = supportingModifier,
                 )
             })
             !helperText.isNullOrBlank() -> ({
@@ -170,6 +177,7 @@ fun FormField(
                     text = helperText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = supportingModifier,
                 )
             })
             else -> null

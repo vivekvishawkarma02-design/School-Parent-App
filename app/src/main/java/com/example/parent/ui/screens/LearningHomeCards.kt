@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,9 +31,10 @@ import com.example.parent.R
 import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.CalendarItem
 import com.example.parent.model.Timetable
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
@@ -54,13 +53,11 @@ internal fun HomeTimetableCard(
     val previewPeriods = todaySchedule?.periods?.take(3).orEmpty()
     val toneColors = rememberStatusToneColors(StatusTone.INFO)
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_card_timetable"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 24.dp,
         onClick = onClick,
+        testTag = "home_card_timetable",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -68,7 +65,7 @@ internal fun HomeTimetableCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(DesignTokens.Radius.card),
                 color = toneColors.containerColor,
                 border = BorderStroke(1.dp, toneColors.borderColor),
                 modifier = Modifier.size(48.dp),
@@ -175,13 +172,11 @@ internal fun HomeCalendarNextCard(
         else -> stringResource(R.string.home_card_next_calendar_days_left, nextItem.daysUntilStart.toInt())
     }
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_card_calendar"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 24.dp,
         onClick = onClick,
+        testTag = "home_card_calendar",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -189,7 +184,7 @@ internal fun HomeCalendarNextCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(DesignTokens.Radius.card),
                 color = toneColors.containerColor,
                 border = BorderStroke(1.dp, toneColors.borderColor),
                 modifier = Modifier.size(48.dp),
@@ -221,14 +216,11 @@ internal fun HomeCalendarNextCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        StatusChip(
+                        DesignStatusChip(
                             text = daysBadge,
                             tone = visual.tone,
                             icon = visual.icon,
-                            cornerRadius = 10.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            textStyle = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.testTag("home_calendar_days_badge"),
+                            testTag = "home_calendar_days_badge",
                         )
                         if (showDemoBadge) {
                             DemoBadge()

@@ -110,6 +110,7 @@ internal fun TimetableSubScreenContent(
         requiresAppUpdate = uiState.requiresAppUpdate,
         dataErrorKind = uiState.dataErrorKind,
         nowMsProvider = nowMsProvider,
+        isOffline = !uiState.isOnline,
         modifier = modifier,
     )
 }
@@ -145,6 +146,7 @@ internal fun CalendarSubScreenContent(
         dataErrorKind = uiState.dataErrorKind,
         nowMsProvider = nowMsProvider,
         onFeedbackMessage = onFeedbackMessage,
+        isOffline = !uiState.isOnline,
         modifier = modifier,
     )
 }

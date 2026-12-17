@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -22,17 +21,11 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
-import com.example.parent.ui.design.ConfirmDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,14 +47,17 @@ import com.example.parent.data.AccountDeletionErrorKind
 import com.example.parent.data.AccountDeletionPhase
 import com.example.parent.data.AccountDeletionUiState
 import com.example.parent.data.LegalSupportConfig
+import com.example.parent.ui.design.ConfirmDialog
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DestructiveButton
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 enum class InfoPlaceholderType {
     DELETE_ACCOUNT,
@@ -101,16 +97,14 @@ fun InfoPlaceholderScreen(
         InfoPlaceholderType.TERMS_OF_SERVICE -> R.string.terms_placeholder_title
     }
 
-    val bottomPadding = rememberScrollBottomPadding()
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    ScreenScaffold(modifier = modifier) { bottomPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
         AppTopHeader(
             title = stringResource(titleRes),
             titleStyle = MaterialTheme.typography.titleLarge,
@@ -138,6 +132,7 @@ fun InfoPlaceholderScreen(
                 legalSupportConfig = legalSupportConfig,
                 onBack = handleBack,
             )
+        }
         }
     }
 }
@@ -178,45 +173,35 @@ private fun LegalDraftSkeletonCard(
         )
     }
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("placeholder_body_card"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 26.dp,
+        testTag = "placeholder_body_card",
     ) {
         StatusMessageBox(
             tone = StatusTone.WARNING,
             message = stringResource(R.string.legal_draft_notice),
-            cornerRadius = 14.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "legal_draft_notice",
         )
         Spacer(modifier = Modifier.height(10.dp))
         if (configuredUrl.isNotBlank()) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.legal_open_online_button),
                 onClick = {
                     linkLaunchError = !launchSafeExternalUrl(context, configuredUrl)
                 },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("legal_external_url_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.legal_open_online_button))
-            }
+                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "legal_external_url_button",
+            )
             if (linkLaunchError) {
                 Spacer(modifier = Modifier.height(8.dp))
                 StatusMessageBox(
                     tone = StatusTone.WARNING,
                     message = stringResource(R.string.legal_open_link_failed),
-                    cornerRadius = 12.dp,
+                    cornerRadius = DesignTokens.Radius.card,
                     contentPadding = PaddingValues(10.dp),
                     testTag = "legal_link_error_box",
                 )
@@ -226,7 +211,7 @@ private fun LegalDraftSkeletonCard(
                 tone = StatusTone.INFO,
                 message = stringResource(R.string.legal_link_not_set_yet),
                 icon = Icons.Rounded.Info,
-                cornerRadius = 14.dp,
+                cornerRadius = DesignTokens.Radius.card,
                 contentPadding = PaddingValues(12.dp),
                 testTag = "legal_link_not_set_box",
             )
@@ -264,16 +249,12 @@ private fun LegalDraftSkeletonCard(
         }
 
         Spacer(modifier = Modifier.height(18.dp))
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.delete_request_ack_button),
             onClick = onBack,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("placeholder_ack_button"),
-        ) {
-            Text(text = stringResource(R.string.delete_request_ack_button))
-        }
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "placeholder_ack_button",
+        )
     }
 }
 
@@ -295,12 +276,10 @@ private fun AccountDeletionContent(
         R.string.delete_reason_privacy,
     )
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("placeholder_body_card"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 26.dp,
+        testTag = "placeholder_body_card",
     ) {
         if (deletionState.phase == AccountDeletionPhase.SUCCESS) {
             val successMsgRes = if (deletionState.completedDemoOnly || isDemoSession) {
@@ -313,23 +292,18 @@ private fun AccountDeletionContent(
                 title = stringResource(R.string.delete_success_title),
                 message = stringResource(successMsgRes),
                 icon = Icons.Rounded.CheckCircle,
-                cornerRadius = 16.dp,
+                cornerRadius = DesignTokens.Radius.card,
                 contentPadding = PaddingValues(14.dp),
                 testTag = "delete_success_banner",
             )
             Spacer(modifier = Modifier.height(18.dp))
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.delete_done_sign_out_button),
                 onClick = onFinishDeletion,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .height(48.dp)
-                    .testTag("delete_done_sign_out_button"),
-            ) {
-                Text(text = stringResource(R.string.delete_done_sign_out_button))
-            }
-            return@LiquidGlassCard
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "delete_done_sign_out_button",
+            )
+            return@InfoCard
         }
 
         Text(
@@ -344,7 +318,7 @@ private fun AccountDeletionContent(
             title = stringResource(R.string.delete_what_deleted_title),
             message = stringResource(R.string.delete_what_deleted_body),
             icon = Icons.Rounded.WarningAmber,
-            cornerRadius = 14.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "delete_what_deleted_box",
         )
@@ -355,7 +329,7 @@ private fun AccountDeletionContent(
             title = stringResource(R.string.delete_what_stays_title),
             message = stringResource(R.string.delete_what_stays_body),
             icon = Icons.Rounded.Info,
-            cornerRadius = 14.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "delete_what_stays_box",
         )
@@ -426,7 +400,7 @@ private fun AccountDeletionContent(
                 tone = StatusTone.DANGER,
                 message = stringResource(msgRes),
                 icon = Icons.Rounded.ErrorOutline,
-                cornerRadius = 14.dp,
+                cornerRadius = DesignTokens.Radius.card,
                 contentPadding = PaddingValues(12.dp),
                 testTag = "delete_status_banner",
             )
@@ -459,40 +433,22 @@ private fun AccountDeletionContent(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-        Button(
+        DestructiveButton(
+            text = stringResource(R.string.delete_action_button),
             onClick = { showConfirmDialog = true },
             enabled = confirmed && !deletionState.isBusy,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .minimumInteractiveComponentSize()
-                .height(48.dp)
-                .testTag("delete_account_confirm_trigger"),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.DeleteForever,
-                contentDescription = null,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.delete_action_button))
-        }
+            icon = Icons.Rounded.DeleteForever,
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "delete_account_confirm_trigger",
+        )
         Spacer(modifier = Modifier.height(10.dp))
-        OutlinedButton(
+        SecondaryButton(
+            text = stringResource(R.string.delete_request_ack_button),
             onClick = onBack,
             enabled = !deletionState.isBusy,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .minimumInteractiveComponentSize()
-                .height(48.dp)
-                .testTag("placeholder_ack_button"),
-        ) {
-            Text(text = stringResource(R.string.delete_request_ack_button))
-        }
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "placeholder_ack_button",
+        )
     }
 
     if (showConfirmDialog && !deletionState.isBusy) {

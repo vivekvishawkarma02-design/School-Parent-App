@@ -50,6 +50,7 @@ internal fun MainPortalContent(
     val reduceMotion = LocalReduceMotion.current
     val slideOffsetPx = with(LocalDensity.current) { DesignTokens.Motion.SCREEN_SLIDE_OFFSET.roundToPx() }
     val stateHolder = rememberSaveableStateHolder()
+    val isOffline = !uiState.isOnline
     val contentModifier = Modifier
         .widthIn(max = DesignTokens.Touch.contentMaxWidth)
         .fillMaxSize()
@@ -97,6 +98,7 @@ internal fun MainPortalContent(
                 doneEntryIds = env.homeworkLocalState.doneEntryIds,
                 unreadDiaryIds = env.homeworkLocalState.unreadDiaryIds,
                 onToggleDone = env.homeworkLocalState.onToggleDone,
+                isOffline = isOffline,
                 modifier = contentModifier,
             )
 
@@ -117,6 +119,7 @@ internal fun MainPortalContent(
                     isDemoSession = uiState.isDemoSession,
                     requiresAppUpdate = uiState.requiresAppUpdate,
                     dataErrorKind = uiState.dataErrorKind,
+                    isOffline = isOffline,
                     modifier = contentModifier,
                 )
             }
@@ -139,6 +142,7 @@ internal fun MainPortalContent(
                     requiresAppUpdate = uiState.requiresAppUpdate,
                     dataErrorKind = uiState.dataErrorKind,
                     nowMsProvider = env.nowMsProvider,
+                    isOffline = isOffline,
                     modifier = contentModifier,
                 )
             }
@@ -154,6 +158,7 @@ internal fun MainPortalContent(
                 isDemoSession = uiState.isDemoSession,
                 requiresAppUpdate = uiState.requiresAppUpdate,
                 dataErrorKind = uiState.dataErrorKind,
+                isOffline = isOffline,
                 onBack = callbacks.onCloseSubScreen,
                 modifier = contentModifier,
             )
@@ -164,6 +169,7 @@ internal fun MainPortalContent(
                 onBack = callbacks.onCloseBusTracking,
                 onSelectShift = callbacks.onBusSelectShift,
                 onTapToContinue = callbacks.onBusTapToContinue,
+                isOffline = isOffline,
                 modifier = contentModifier,
             )
 
@@ -316,6 +322,7 @@ private fun PrimaryTabDestination(
     contentModifier: Modifier,
 ) {
     val twoStep = env.twoStepCallbacks
+    val isOffline = !uiState.isOnline
     when (tab) {
         MainTab.HOME -> HomeScreen(
             children = uiState.children,
@@ -363,6 +370,8 @@ private fun PrimaryTabDestination(
             onOpenBusTracking = callbacks.onOpenBusTracking,
             onOpenAddChild = callbacks.onOpenAddChildDialog,
             doneHomeworkIds = env.homeworkLocalState.doneEntryIds,
+            showFirstRunTips = env.showFirstRunTips,
+            onDismissFirstRunTips = callbacks.onDismissFirstRunTips,
             modifier = contentModifier,
         )
 
@@ -409,6 +418,7 @@ private fun PrimaryTabDestination(
                 isDemoSession = uiState.isDemoSession,
                 requiresAppUpdate = uiState.requiresAppUpdate,
                 dataErrorKind = uiState.dataErrorKind,
+                isOffline = isOffline,
                 modifier = contentModifier,
             )
         }
@@ -424,6 +434,8 @@ private fun PrimaryTabDestination(
             isDemoSession = uiState.isDemoSession,
             requiresAppUpdate = uiState.requiresAppUpdate,
             dataErrorKind = uiState.dataErrorKind,
+            isOffline = isOffline,
+            nowMsProvider = env.nowMsProvider,
             modifier = contentModifier,
         )
 
@@ -438,6 +450,7 @@ private fun PrimaryTabDestination(
             isDemoSession = uiState.isDemoSession,
             requiresAppUpdate = uiState.requiresAppUpdate,
             dataErrorKind = uiState.dataErrorKind,
+            isOffline = isOffline,
             modifier = contentModifier,
         )
 
@@ -459,6 +472,7 @@ private fun PrimaryTabDestination(
             readNoticeIds = env.readNoticeIds,
             onMarkAllRead = callbacks.onMarkAllNoticesRead,
             onOpenHomework = callbacks.onOpenHomework,
+            isOffline = isOffline,
             modifier = contentModifier,
         )
     }

@@ -28,11 +28,9 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,10 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.parent.BuildConfig
 import com.example.parent.R
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.state.SignInMessageType
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.LiquidGlassBackground
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
@@ -67,14 +67,13 @@ fun SplashScreen() {
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            LiquidGlassCard(
+            InfoCard(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
-                    .fillMaxWidth()
-                    .testTag("splash_card"),
+                    .fillMaxWidth(),
                 elevated = true,
-                cornerRadius = 32.dp,
-                contentPadding = PaddingValues(28.dp),
+                contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+                testTag = "splash_card",
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -86,7 +85,7 @@ fun SplashScreen() {
                         contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier
                             .size(88.dp)
-                            .clip(RoundedCornerShape(22.dp)),
+                            .clip(RoundedCornerShape(DesignTokens.Radius.indicator)),
                         contentScale = ContentScale.Crop,
                     )
                     Text(
@@ -143,13 +142,11 @@ fun SignInScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("sign_in_hero_card"),
+                InfoCard(
+                    modifier = Modifier.fillMaxWidth(),
                     elevated = true,
-                    cornerRadius = 28.dp,
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(DesignTokens.Spacing.md),
+                    testTag = "sign_in_hero_card",
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.parent_hero_art_1796470801134),
@@ -157,7 +154,7 @@ fun SignInScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(176.dp)
-                            .clip(RoundedCornerShape(20.dp)),
+                            .clip(RoundedCornerShape(DesignTokens.Radius.card)),
                         contentScale = ContentScale.Crop,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -215,27 +212,18 @@ fun SignInScreen(
                         message = stringResource(messageRes),
                         icon = Icons.Rounded.Info,
                         iconContentDescription = null,
-                        cornerRadius = 20.dp,
+                        cornerRadius = DesignTokens.Radius.card,
                         contentPadding = PaddingValues(14.dp),
                         testTag = "sign_in_status_card",
                         action = {
-                            OutlinedButton(
+                            SecondaryButton(
+                                text = stringResource(R.string.retry_button),
                                 onClick = onGoogleSignInClick,
                                 enabled = !isSigningIn,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = LocalContentColor.current,
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("sign_in_retry_button"),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.retry_button),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
+                                contentColor = LocalContentColor.current,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "sign_in_retry_button",
+                            )
                         },
                     )
                 }
@@ -243,7 +231,7 @@ fun SignInScreen(
                 Button(
                     onClick = onGoogleSignInClick,
                     enabled = !isSigningIn,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
@@ -274,26 +262,16 @@ fun SignInScreen(
                 }
 
                 if (BuildConfig.DEBUG) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.continue_in_demo),
                         onClick = onEnterDemoClick,
                         enabled = !isSigningIn,
-                        shape = RoundedCornerShape(18.dp),
+                        icon = Icons.Rounded.PlayArrow,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
-                            .testTag("enter_demo_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.continue_in_demo),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                            .height(52.dp),
+                        testTag = "enter_demo_button",
+                    )
                 }
             }
         }

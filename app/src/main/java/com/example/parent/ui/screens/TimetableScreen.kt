@@ -72,21 +72,21 @@ import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.Timetable
 import com.example.parent.model.TimetableDay
 import com.example.parent.model.TimetablePeriod
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignLoadingSkeletonList
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
+import com.example.parent.ui.design.EmptyState
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassEmptyStateCard
-import com.example.parent.ui.theme.GlassErrorStateCard
-import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -111,11 +111,11 @@ fun TimetableScreen(
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     nowMsProvider: () -> Long = System::currentTimeMillis,
     enableLiveTicker: Boolean = true,
+    isOffline: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scrollBottomPadding = rememberScrollBottomPadding()
     var liveNowMs by remember { mutableLongStateOf(nowMsProvider()) }
 
     if (enableLiveTicker) {
@@ -144,139 +144,142 @@ fun TimetableScreen(
     val effectiveUpdatedMs = activeTimetable?.updatedAtMs?.takeIf { it > 0L } ?: summaryUpdatedAtMs
     val chooserTitle = stringResource(R.string.timetable_share_chooser)
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("timetable_pull_refresh"),
-    ) {
-        LazyColumn(
+    ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("timetable_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = scrollBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .testTag("timetable_pull_refresh"),
         ) {
-            item {
-                AppTopHeader(
-                    title = stringResource(R.string.timetable_screen_title),
-                    subtitle = classLabel.takeIf { it.isNotBlank() },
-                    titleStyle = MaterialTheme.typography.titleLarge,
-                    onBackClick = onBack,
-                    backButtonTestTag = "timetable_back_button",
-                    showDemoBadge = isDemoSession,
-                    applySystemTopInsets = true,
-                    headerTestTag = "timetable_header",
-                    horizontalPadding = 0.dp,
-                    topSpacingAfterInset = 0.dp,
-                    bottomSpacing = 0.dp,
-                )
-            }
-
-            if (childStatus == ChildEnrollmentStatus.LEFT) {
-                item {
-                    LeftChildBannerNotice(
-                        readOnlyUntilMs = readOnlyUntilMs,
-                        leftDateLabel = leftDateLabel,
-                        isHindi = isHindi,
-                        testTag = "timetable_left_banner",
-                    )
-                }
-            }
-
-            if (requiresAppUpdate) {
-                item { GlassAppUpdateRequiredCard() }
-                return@LazyColumn
-            }
-
-            when (timetableState) {
-                ScreenDataState.Loading -> item {
-                    GlassLoadingStateList(testTag = "timetable_loading_skeleton", cardCount = 4)
-                }
-
-                ScreenDataState.Error -> item {
-                    GlassErrorStateCard(
-                        onRetry = onRetry,
-                        cardTestTag = "timetable_error_state",
-                        retryTestTag = "timetable_retry_button",
-                        errorKind = dataErrorKind,
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("timetable_list"),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenMargin,
+                    end = DesignTokens.Spacing.screenMargin,
+                    top = DesignTokens.Spacing.sm,
+                    bottom = scrollBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+            ) {
+                item(key = "header") {
+                    AppTopHeader(
+                        title = stringResource(R.string.timetable_screen_title),
+                        subtitle = classLabel.takeIf { it.isNotBlank() },
+                        titleStyle = MaterialTheme.typography.titleLarge,
+                        onBackClick = onBack,
+                        backButtonTestTag = "timetable_back_button",
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "timetable_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
                     )
                 }
 
-                ScreenDataState.Empty -> item {
-                    GlassEmptyStateCard(
-                        icon = Icons.Rounded.Schedule,
-                        title = stringResource(R.string.timetable_empty_title),
-                        subtitle = stringResource(R.string.timetable_empty_subtitle),
-                        testTag = "timetable_empty_state",
-                    )
+                if (isOffline) {
+                    item(key = "offline_banner") { OfflineBanner() }
                 }
 
-                is ScreenDataState.Content -> {
-                    val data = timetableState.data
-                    if (!data.hasAnyPeriods) {
-                        item {
-                            GlassEmptyStateCard(
-                                icon = Icons.Rounded.Schedule,
-                                title = stringResource(R.string.timetable_empty_title),
-                                subtitle = stringResource(R.string.timetable_empty_subtitle),
-                                testTag = "timetable_empty_state",
-                            )
-                        }
-                        return@LazyColumn
+                if (childStatus == ChildEnrollmentStatus.LEFT) {
+                    item(key = "left_banner") {
+                        LeftChildBannerNotice(
+                            readOnlyUntilMs = readOnlyUntilMs,
+                            leftDateLabel = leftDateLabel,
+                            isHindi = isHindi,
+                            testTag = "timetable_left_banner",
+                        )
+                    }
+                }
+
+                if (requiresAppUpdate) {
+                    item(key = "app_update") { DesignUpdateRequiredCard() }
+                    return@LazyColumn
+                }
+
+                when (timetableState) {
+                    ScreenDataState.Loading -> item(key = "loading") {
+                        DesignLoadingSkeletonList(testTag = "timetable_loading_skeleton", cardCount = 4)
                     }
 
-                    item {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                FilterChip(
-                                    selected = !isFullWeekMode,
-                                    onClick = { isFullWeekMode = false },
-                                    label = { Text(stringResource(R.string.timetable_day_view_toggle), maxLines = 1) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CalendarViewDay,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("timetable_mode_day"),
-                                )
-                                FilterChip(
-                                    selected = isFullWeekMode,
-                                    onClick = { isFullWeekMode = true },
-                                    label = { Text(stringResource(R.string.timetable_full_week_toggle), maxLines = 1) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CalendarViewWeek,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("timetable_mode_week"),
+                    ScreenDataState.Error -> item(key = "error") {
+                        DesignDataErrorState(
+                            onRetry = onRetry,
+                            cardTestTag = "timetable_error_state",
+                            retryTestTag = "timetable_retry_button",
+                            errorKind = dataErrorKind,
+                        )
+                    }
+
+                    ScreenDataState.Empty -> item(key = "empty") {
+                        EmptyState(
+                            icon = Icons.Rounded.Schedule,
+                            title = stringResource(R.string.timetable_empty_title),
+                            subtitle = stringResource(R.string.timetable_empty_subtitle),
+                            testTag = "timetable_empty_state",
+                        )
+                    }
+
+                    is ScreenDataState.Content -> {
+                        val data = timetableState.data
+                        if (!data.hasAnyPeriods) {
+                            item(key = "empty_periods") {
+                                EmptyState(
+                                    icon = Icons.Rounded.Schedule,
+                                    title = stringResource(R.string.timetable_empty_title),
+                                    subtitle = stringResource(R.string.timetable_empty_subtitle),
+                                    testTag = "timetable_empty_state",
                                 )
                             }
+                            return@LazyColumn
+                        }
+
+                        item(key = "mode_controls") {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            ) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+                                ) {
+                                    FilterChip(
+                                        selected = !isFullWeekMode,
+                                        onClick = { isFullWeekMode = false },
+                                        label = { Text(stringResource(R.string.timetable_day_view_toggle), maxLines = 1) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CalendarViewDay,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(DesignTokens.Radius.button),
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("timetable_mode_day"),
+                                    )
+                                    FilterChip(
+                                        selected = isFullWeekMode,
+                                        onClick = { isFullWeekMode = true },
+                                        label = { Text(stringResource(R.string.timetable_full_week_toggle), maxLines = 1) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CalendarViewWeek,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(DesignTokens.Radius.button),
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("timetable_mode_week"),
+                                    )
+                                }
 
                             FilledTonalIconButton(
                                 onClick = {
@@ -311,20 +314,20 @@ fun TimetableScreen(
                             isHindi = isHindi,
                         )
                         if (formattedUpdated.isNotBlank()) {
-                            item {
-                                StatusChip(
+                            item(key = "last_updated") {
+                                DesignStatusChip(
                                     text = stringResource(R.string.timetable_last_updated_format, formattedUpdated),
                                     tone = StatusTone.NEUTRAL,
-                                    modifier = Modifier.testTag("timetable_last_updated"),
+                                    testTag = "timetable_last_updated",
                                 )
                             }
                         }
                     }
 
                     if (!isFullWeekMode) {
-                        item {
+                        item(key = "weekday_tabs") {
                             LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 items(weekdayTabs, key = { it }) { dayNum ->
@@ -334,7 +337,7 @@ fun TimetableScreen(
                                         selected = isSelected,
                                         onClick = { selectedDay = dayNum },
                                         label = { Text(text = label, maxLines = 1) },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(DesignTokens.Radius.button),
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,
                                             selected = isSelected,
@@ -350,8 +353,8 @@ fun TimetableScreen(
 
                         val dayData = data.days.firstOrNull { it.day == selectedDay }
                         if (dayData == null || dayData.periods.isEmpty()) {
-                            item {
-                                GlassEmptyStateCard(
+                            item(key = "day_empty_$selectedDay") {
+                                EmptyState(
                                     icon = Icons.Rounded.Schedule,
                                     title = if (selectedDay == 7) {
                                         stringResource(R.string.timetable_sunday_title)
@@ -370,7 +373,7 @@ fun TimetableScreen(
                             }
 
                             itemsIndexed(dayData.periods, key = { idx, it -> "${dayData.day}_${it.n}_$idx" }) { _, period ->
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                                     TimetablePeriodRowCard(
                                         period = period,
                                         isCurrent = highlight.currentPeriodN == period.n,
@@ -384,12 +387,13 @@ fun TimetableScreen(
                             }
                         }
                     } else {
-                        item {
+                        item(key = "full_week") {
                             FullWeekTimetableSection(
                                 days = data.days.sortedBy { it.day },
                                 isHindi = isHindi,
                             )
                         }
+                    }
                     }
                 }
             }
@@ -409,20 +413,17 @@ private fun TimetablePeriodRowCard(
     val subjectColors = SubjectPalette.colorsForSubject(period.subject, isDark = isDark)
     val timeText = LearningScheduleHelpers.formatPeriodTimeRange12h(period.time, isHindi = isHindi)
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("timetable_period_card_${period.n}"),
+    InfoCard(
         elevated = isCurrent || isNextUp,
-        cornerRadius = 22.dp,
+        testTag = "timetable_period_card_${period.n}",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             verticalAlignment = Alignment.Top,
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(DesignTokens.Radius.md),
                 color = if (isCurrent) {
                     MaterialTheme.colorScheme.primaryContainer
                 } else {
@@ -459,7 +460,7 @@ private fun TimetablePeriodRowCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(DesignTokens.Radius.sm),
                         color = subjectColors.containerColor,
                         border = BorderStroke(1.dp, subjectColors.borderColor),
                     ) {
@@ -473,18 +474,18 @@ private fun TimetablePeriodRowCard(
                     }
 
                     if (isCurrent) {
-                        StatusChip(
+                        DesignStatusChip(
                             text = stringResource(R.string.timetable_current_badge),
                             tone = StatusTone.SUCCESS,
                             icon = Icons.Rounded.PlayArrow,
-                            modifier = Modifier.testTag("timetable_current_badge_${period.n}"),
+                            testTag = "timetable_current_badge_${period.n}",
                         )
                     } else if (isNextUp) {
-                        StatusChip(
+                        DesignStatusChip(
                             text = stringResource(R.string.timetable_next_up_badge),
                             tone = StatusTone.INFO,
                             icon = Icons.Rounded.Schedule,
-                            modifier = Modifier.testTag("timetable_next_up_badge_${period.n}"),
+                            testTag = "timetable_next_up_badge_${period.n}",
                         )
                     }
                 }
@@ -539,11 +540,9 @@ private fun FullWeekTimetableSection(
         if (collapseToCards) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 days.forEach { day ->
-                    LiquidGlassCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("timetable_week_day_card_${day.day}"),
-                        cornerRadius = 20.dp,
+                    InfoCard(
+                        elevated = false,
+                        testTag = "timetable_week_day_card_${day.day}",
                     ) {
                         Text(
                             text = LearningScheduleHelpers.dayName(day.day, isHindi),
@@ -582,11 +581,9 @@ private fun FullWeekTimetableSection(
             }
         } else {
             val allPeriodNumbers = days.flatMap { d -> d.periods.map { it.n } }.distinct().sorted()
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("timetable_full_week_grid"),
-                cornerRadius = 22.dp,
+            InfoCard(
+                elevated = false,
+                testTag = "timetable_full_week_grid",
             ) {
                 Column(
                     modifier = Modifier

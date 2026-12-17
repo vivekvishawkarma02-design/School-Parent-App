@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,12 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apartment
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -33,8 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,8 +54,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.data.ChildJoinTokenResolver
 import com.example.parent.data.LinkCodeValidator
@@ -66,13 +61,15 @@ import com.example.parent.data.ResolvedChildJoinToken
 import com.example.parent.data.SchoolCodeNormalizer
 import com.example.parent.data.SchoolOrgRecord
 import com.example.parent.ui.design.AppTextButton
+import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.FormField
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.ShortDialog
 import com.example.parent.ui.state.AddChildFlowUiState
 import com.example.parent.ui.state.AddChildStep
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LogoLoadingInline
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 
@@ -93,17 +90,10 @@ fun TwoStepAddChildCard(
     modifier: Modifier = Modifier,
     cardTestTag: String = "two_step_add_child_card",
     onDismiss: (() -> Unit)? = null,
+    wrapInCard: Boolean = true,
 ) {
     val isBusy = state.isLookingUpSchool || state.isSubmittingChild
-
-    LiquidGlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(cardTestTag),
-        elevated = true,
-        cornerRadius = 26.dp,
-        contentPadding = PaddingValues(20.dp),
-    ) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -119,11 +109,10 @@ fun TwoStepAddChildCard(
                 AddChildStep.CHILD_CODE -> StatusTone.SUCCESS
                 AddChildStep.ADVANCED_FULL_TOKEN -> StatusTone.NEUTRAL
             }
-            StatusChip(
+            DesignStatusChip(
                 text = badgeText,
                 tone = badgeTone,
-                cornerRadius = 10.dp,
-                modifier = Modifier.testTag("add_child_step_badge"),
+                testTag = "add_child_step_badge",
             )
 
             when (state.step) {
@@ -155,19 +144,32 @@ fun TwoStepAddChildCard(
             }
 
             if (onDismiss != null) {
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.cancel_label),
                     onClick = onDismiss,
                     enabled = !isBusy,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("add_child_cancel_button"),
-                ) {
-                    Text(text = stringResource(R.string.cancel_label))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "add_child_cancel_button",
+                )
             }
         }
+    }
+
+    if (wrapInCard) {
+        InfoCard(
+            modifier = modifier.fillMaxWidth(),
+            elevated = true,
+            contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+            testTag = cardTestTag,
+            content = content,
+        )
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag(cardTestTag),
+            content = content,
+        )
     }
 }
 
@@ -213,17 +215,13 @@ private fun Step1SchoolLookupContent(
         textAlign = TextAlign.Center,
     )
 
-    OutlinedTextField(
+    val schoolHelperText = stringResource(R.string.school_code_helper)
+    FormField(
         value = state.schoolCodeInput,
         onValueChange = onSchoolCodeChange,
-        label = { Text(stringResource(R.string.school_code_label)) },
-        supportingText = {
-            Text(
-                text = stringResource(R.string.school_code_helper),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        isError = state.schoolError != null,
+        label = stringResource(R.string.school_code_label),
+        helperText = schoolHelperText,
+        errorText = if (state.schoolError != null) schoolHelperText else null,
         singleLine = true,
         enabled = !isBusy,
         keyboardOptions = KeyboardOptions(
@@ -235,10 +233,7 @@ private fun Step1SchoolLookupContent(
         keyboardActions = KeyboardActions(
             onSearch = { if (canSearch) onFindSchool() },
         ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("school_code_input"),
+        testTag = "school_code_input",
     )
 
     val schoolErr = state.schoolError
@@ -247,54 +242,36 @@ private fun Step1SchoolLookupContent(
             tone = if (schoolErr.isOfflineRetryable) StatusTone.WARNING else StatusTone.DANGER,
             message = schoolErr.formattedMessage,
             icon = Icons.Rounded.ErrorOutline,
-            cornerRadius = 16.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "school_lookup_error_box",
         )
         if (schoolErr.isOfflineRetryable) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.add_child_retry_button),
                 onClick = onFindSchool,
                 enabled = canSearch,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("school_lookup_retry_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.add_child_retry_button))
-            }
+                icon = Icons.Rounded.Refresh,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "school_lookup_retry_button",
+            )
         }
         if (schoolErr.suggestAdvancedToken) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.add_child_use_full_code_cta),
                 onClick = onOpenAdvancedToken,
                 enabled = !isBusy,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("school_lookup_use_full_code_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Link,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.add_child_use_full_code_cta))
-            }
+                icon = Icons.Rounded.Link,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "school_lookup_use_full_code_button",
+            )
         }
     }
 
     Button(
         onClick = onFindSchool,
         enabled = canSearch,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -309,19 +286,13 @@ private fun Step1SchoolLookupContent(
         }
     }
 
-    TextButton(
+    AppTextButton(
+        text = stringResource(R.string.add_child_advanced_toggle),
         onClick = onOpenAdvancedToken,
         enabled = !isBusy,
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("add_child_advanced_toggle"),
-    ) {
-        Text(
-            text = stringResource(R.string.add_child_advanced_toggle),
-            textAlign = TextAlign.Center,
-        )
-    }
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "add_child_advanced_toggle",
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -342,7 +313,7 @@ private fun Step2ChildCodeContent(
     val confirmedSchool = state.confirmedSchool
     if (confirmedSchool != null) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(DesignTokens.Radius.card),
             color = MaterialTheme.colorScheme.secondaryContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
@@ -379,6 +350,7 @@ private fun Step2ChildCodeContent(
                     TextButton(
                         onClick = onChangeSchool,
                         enabled = !isBusy,
+                        shape = RoundedCornerShape(DesignTokens.Radius.button),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
@@ -455,24 +427,16 @@ private fun Step2ChildCodeContent(
         else -> null
     }
 
-    OutlinedTextField(
+    val childHelperText = stringResource(R.string.child_code_helper)
+    FormField(
         value = state.childCodeInput,
         onValueChange = { raw ->
             clipboardEmptyHint = false
             onChildCodeChange(raw)
         },
-        label = { Text(stringResource(R.string.child_code_label)) },
-        supportingText = {
-            Text(
-                text = localHint ?: stringResource(R.string.child_code_helper),
-                color = if (localHint != null) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        },
-        isError = localHint != null || state.childError != null,
+        label = stringResource(R.string.child_code_label),
+        helperText = childHelperText,
+        errorText = localHint ?: if (state.childError != null) childHelperText else null,
         singleLine = true,
         enabled = !isBusy,
         keyboardOptions = KeyboardOptions(
@@ -484,10 +448,7 @@ private fun Step2ChildCodeContent(
         keyboardActions = KeyboardActions(
             onDone = { if (canSubmit) onSubmitChildCode() },
         ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("child_code_input"),
+        testTag = "child_code_input",
     )
 
     val childErr = state.childError
@@ -496,32 +457,24 @@ private fun Step2ChildCodeContent(
             tone = if (childErr.isOfflineRetryable) StatusTone.WARNING else StatusTone.DANGER,
             message = childErr.formattedMessage,
             icon = Icons.Rounded.ErrorOutline,
-            cornerRadius = 16.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "child_code_error_box",
         )
         if (childErr.isOfflineRetryable) {
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.add_child_retry_button),
                 onClick = onSubmitChildCode,
                 enabled = canSubmit,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("child_code_retry_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.add_child_retry_button))
-            }
+                icon = Icons.Rounded.Refresh,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "child_code_retry_button",
+            )
         }
     }
 
-    OutlinedButton(
+    SecondaryButton(
+        text = stringResource(R.string.link_child_paste_button),
         onClick = {
             val clip = clipboardManager.getText()?.text.orEmpty()
             val normalized = ChildJoinTokenResolver.normalizeChildInput(clip)
@@ -533,25 +486,15 @@ private fun Step2ChildCodeContent(
             }
         },
         enabled = !isBusy,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("child_code_paste_button"),
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.ContentPaste,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = stringResource(R.string.link_child_paste_button))
-    }
+        icon = Icons.Rounded.ContentPaste,
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "child_code_paste_button",
+    )
 
     Button(
         onClick = onSubmitChildCode,
         enabled = canSubmit,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -566,19 +509,13 @@ private fun Step2ChildCodeContent(
         }
     }
 
-    TextButton(
+    AppTextButton(
+        text = stringResource(R.string.add_child_advanced_toggle),
         onClick = onOpenAdvancedToken,
         enabled = !isBusy,
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("add_child_advanced_toggle"),
-    ) {
-        Text(
-            text = stringResource(R.string.add_child_advanced_toggle),
-            textAlign = TextAlign.Center,
-        )
-    }
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "add_child_advanced_toggle",
+    )
 }
 
 @Composable
@@ -639,24 +576,16 @@ private fun AdvancedFullTokenContent(
         textAlign = TextAlign.Center,
     )
 
-    OutlinedTextField(
+    val advancedHelperText = stringResource(R.string.link_child_helper_text)
+    FormField(
         value = state.advancedTokenInput,
         onValueChange = { raw ->
             clipboardEmptyHint = false
             onAdvancedTokenChange(raw)
         },
-        label = { Text(stringResource(R.string.link_child_code_hint)) },
-        supportingText = {
-            Text(
-                text = localHint ?: stringResource(R.string.link_child_helper_text),
-                color = if (localHint != null) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        },
-        isError = localHint != null || state.childError != null,
+        label = stringResource(R.string.link_child_code_hint),
+        helperText = advancedHelperText,
+        errorText = localHint ?: if (state.childError != null) advancedHelperText else null,
         singleLine = true,
         enabled = !isBusy,
         keyboardOptions = KeyboardOptions(
@@ -668,10 +597,7 @@ private fun AdvancedFullTokenContent(
         keyboardActions = KeyboardActions(
             onDone = { if (canSubmit) onSubmitAdvancedToken() },
         ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("advanced_full_token_input"),
+        testTag = "advanced_full_token_input",
     )
 
     val err = state.childError
@@ -680,13 +606,14 @@ private fun AdvancedFullTokenContent(
             tone = if (err.isOfflineRetryable) StatusTone.WARNING else StatusTone.DANGER,
             message = err.formattedMessage,
             icon = Icons.Rounded.ErrorOutline,
-            cornerRadius = 16.dp,
+            cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "advanced_error_box",
         )
     }
 
-    OutlinedButton(
+    SecondaryButton(
+        text = stringResource(R.string.link_child_paste_button),
         onClick = {
             val clip = clipboardManager.getText()?.text.orEmpty()
             val normalized = LinkCodeValidator.normalizeInput(SchoolCodeNormalizer.foldTextForCodes(clip))
@@ -698,25 +625,15 @@ private fun AdvancedFullTokenContent(
             }
         },
         enabled = !isBusy,
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("advanced_paste_button"),
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.ContentPaste,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = stringResource(R.string.link_child_paste_button))
-    }
+        icon = Icons.Rounded.ContentPaste,
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "advanced_paste_button",
+    )
 
     Button(
         onClick = onSubmitAdvancedToken,
         enabled = canSubmit,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -732,19 +649,13 @@ private fun AdvancedFullTokenContent(
     }
 
     HorizontalDivider()
-    TextButton(
+    AppTextButton(
+        text = stringResource(R.string.add_child_back_to_steps),
         onClick = onBackToTwoStep,
         enabled = !isBusy,
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("add_child_back_to_steps_button"),
-    ) {
-        Text(
-            text = stringResource(R.string.add_child_back_to_steps),
-            textAlign = TextAlign.Center,
-        )
-    }
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "add_child_back_to_steps_button",
+    )
 }
 
 @Composable
@@ -763,35 +674,29 @@ fun TwoStepAddChildDialog(
     onDismiss: () -> Unit,
 ) {
     val isBusy = state.isLookingUpSchool || state.isSubmittingChild
-    Dialog(
+    ShortDialog(
         onDismissRequest = { if (!isBusy) onDismiss() },
-        properties = DialogProperties(
-            dismissOnBackPress = !isBusy,
-            dismissOnClickOutside = !isBusy,
-            decorFitsSystemWindows = true,
-        ),
+        title = null,
+        dismissOnBackPress = !isBusy,
+        dismissOnClickOutside = !isBusy,
+        testTag = "two_step_add_child_dialog",
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            TwoStepAddChildCard(
-                state = state,
-                isDemoSession = isDemoSession,
-                onSchoolCodeChange = onSchoolCodeChange,
-                onFindSchool = onFindSchool,
-                onChangeSchool = onChangeSchool,
-                onChildCodeChange = onChildCodeChange,
-                onSubmitChildCode = onSubmitChildCode,
-                onAdvancedTokenChange = onAdvancedTokenChange,
-                onSubmitAdvancedToken = onSubmitAdvancedToken,
-                onOpenAdvancedToken = onOpenAdvancedToken,
-                onBackToTwoStep = onBackToTwoStep,
-                cardTestTag = "two_step_add_child_dialog",
-                onDismiss = onDismiss,
-            )
-        }
+        TwoStepAddChildCard(
+            state = state,
+            isDemoSession = isDemoSession,
+            onSchoolCodeChange = onSchoolCodeChange,
+            onFindSchool = onFindSchool,
+            onChangeSchool = onChangeSchool,
+            onChildCodeChange = onChildCodeChange,
+            onSubmitChildCode = onSubmitChildCode,
+            onAdvancedTokenChange = onAdvancedTokenChange,
+            onSubmitAdvancedToken = onSubmitAdvancedToken,
+            onOpenAdvancedToken = onOpenAdvancedToken,
+            onBackToTwoStep = onBackToTwoStep,
+            cardTestTag = "two_step_add_child_content",
+            onDismiss = onDismiss,
+            wrapInCard = false,
+        )
     }
 }
 
@@ -853,11 +758,10 @@ fun SchoolConfirmationDialog(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("school_confirm_name"),
             )
-            StatusChip(
+            DesignStatusChip(
                 text = stringResource(R.string.school_confirm_code_format, school.code),
                 tone = StatusTone.INFO,
-                cornerRadius = 10.dp,
-                modifier = Modifier.testTag("school_confirm_code_chip"),
+                testTag = "school_confirm_code_chip",
             )
         }
     }

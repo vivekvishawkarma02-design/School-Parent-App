@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -104,7 +103,7 @@ fun AppFeedbackHost(
                     FeedbackSeverity.ERROR -> Icons.Rounded.ErrorOutline to StatusTone.DANGER
                 }
                 val toneColors = rememberStatusToneColors(tone)
-                val shape = RoundedCornerShape(20.dp)
+                val shape = RoundedCornerShape(DesignTokens.Radius.indicator)
 
                 Surface(
                     shape = shape,
@@ -266,9 +265,9 @@ fun AppFeedbackHost(
                     }
                 }
                 val overlayColor = if (glassCapability.supportsLiquidGlass) {
-                    Color.Black.copy(alpha = 0.42f)
+                    DesignTokens.Semantic.loadingScrimGlass
                 } else {
-                    Color.Black.copy(alpha = 0.68f)
+                    DesignTokens.Semantic.loadingScrimOpaque
                 }
                 Box(
                     modifier = Modifier

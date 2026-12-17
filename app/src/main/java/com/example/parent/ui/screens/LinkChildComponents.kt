@@ -3,31 +3,24 @@ package com.example.parent.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Link
-import com.example.parent.ui.design.ConfirmDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,15 +38,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.PreparedLinkConfirmation
-import com.example.parent.ui.theme.LiquidGlassCard
+import com.example.parent.ui.design.ConfirmDialog
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.FormField
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.design.ShortDialog
 import com.example.parent.ui.theme.LogoLoadingInline
-import com.example.parent.ui.theme.StatusMessageBox
-import com.example.parent.ui.theme.StatusTone
 
 /**
  * Reusable link-code entry card used both in the empty state on Home and inside the Add Child dialog.
@@ -71,6 +66,7 @@ fun LinkChildFormCard(
     modifier: Modifier = Modifier,
     cardTestTag: String = "link_child_empty_screen",
     onDismiss: (() -> Unit)? = null,
+    wrapInCard: Boolean = true,
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -96,14 +92,7 @@ fun LinkChildFormCard(
         cooldownRemainingMinutes <= 0 &&
         validation is LinkCodeValidator.ValidationResult.Valid
 
-    LiquidGlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(cardTestTag),
-        elevated = true,
-        cornerRadius = 26.dp,
-        contentPadding = PaddingValues(22.dp),
-    ) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -136,26 +125,15 @@ fun LinkChildFormCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            OutlinedTextField(
+            FormField(
                 value = codeInput,
                 onValueChange = { raw ->
                     clipboardEmptyHint = false
                     onCodeInputChange(LinkCodeValidator.normalizeInput(raw))
                 },
-                label = { Text(stringResource(R.string.link_child_code_hint)) },
-                supportingText = {
-                    val support = localError ?: stringResource(R.string.link_child_helper_text)
-                    Text(
-                        text = support,
-                        color = if (localError != null) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.testTag("link_child_code_supporting"),
-                    )
-                },
-                isError = localError != null,
+                label = stringResource(R.string.link_child_code_hint),
+                helperText = stringResource(R.string.link_child_helper_text),
+                errorText = localError,
                 singleLine = true,
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(
@@ -171,12 +149,11 @@ fun LinkChildFormCard(
                         }
                     },
                 ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("link_child_code_input"),
+                testTag = "link_child_code_input",
+                supportingTextTestTag = "link_child_code_supporting",
             )
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.link_child_paste_button),
                 onClick = {
                     val clip = clipboardManager.getText()?.text.orEmpty()
                     val normalized = LinkCodeValidator.normalizeInput(clip)
@@ -188,24 +165,14 @@ fun LinkChildFormCard(
                     }
                 },
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("link_child_paste_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentPaste,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.link_child_paste_button))
-            }
+                icon = Icons.Rounded.ContentPaste,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "link_child_paste_button",
+            )
             Button(
                 onClick = onSubmitCode,
                 enabled = canSubmit,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(DesignTokens.Radius.button),
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
@@ -220,19 +187,32 @@ fun LinkChildFormCard(
                 }
             }
             if (onDismiss != null) {
-                OutlinedButton(
+                SecondaryButton(
+                    text = stringResource(R.string.cancel_label),
                     onClick = onDismiss,
                     enabled = !isSubmitting,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("link_child_cancel_button"),
-                ) {
-                    Text(text = stringResource(R.string.cancel_label))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "link_child_cancel_button",
+                )
             }
         }
+    }
+
+    if (wrapInCard) {
+        InfoCard(
+            modifier = modifier.fillMaxWidth(),
+            elevated = true,
+            contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+            testTag = cardTestTag,
+            content = content,
+        )
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag(cardTestTag),
+            content = content,
+        )
     }
 }
 
@@ -278,32 +258,26 @@ fun AddChildDialog(
     errorMessage: String?,
     cooldownRemainingMinutes: Int,
 ) {
-    Dialog(
+    ShortDialog(
         onDismissRequest = {
             if (!isSubmitting) onDismiss()
         },
-        properties = DialogProperties(
-            dismissOnBackPress = !isSubmitting,
-            dismissOnClickOutside = !isSubmitting,
-            decorFitsSystemWindows = true,
-        ),
+        title = null,
+        dismissOnBackPress = !isSubmitting,
+        dismissOnClickOutside = !isSubmitting,
+        testTag = "add_child_dialog",
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            LinkChildFormCard(
-                codeInput = codeInput,
-                onCodeInputChange = onCodeInputChange,
-                onSubmitCode = onSubmitCode,
-                isSubmitting = isSubmitting,
-                errorMessage = errorMessage,
-                cooldownRemainingMinutes = cooldownRemainingMinutes,
-                cardTestTag = "add_child_dialog",
-                onDismiss = onDismiss,
-            )
-        }
+        LinkChildFormCard(
+            codeInput = codeInput,
+            onCodeInputChange = onCodeInputChange,
+            onSubmitCode = onSubmitCode,
+            isSubmitting = isSubmitting,
+            errorMessage = errorMessage,
+            cooldownRemainingMinutes = cooldownRemainingMinutes,
+            cardTestTag = "add_child_form_content",
+            onDismiss = onDismiss,
+            wrapInCard = false,
+        )
     }
 }
 
@@ -316,25 +290,8 @@ fun OfflineCachedDataBanner(
     modifier: Modifier = Modifier,
     isOffline: Boolean = true,
 ) {
-    val titleRes = if (isOffline) {
-        R.string.offline_cached_banner_title
-    } else {
-        R.string.cached_only_banner_title
-    }
-    val subtitleRes = if (isOffline) {
-        R.string.offline_cached_banner_subtitle
-    } else {
-        R.string.cached_only_banner_subtitle
-    }
-    StatusMessageBox(
-        tone = StatusTone.WARNING,
-        title = stringResource(titleRes),
-        message = stringResource(subtitleRes),
-        icon = Icons.Rounded.CloudOff,
-        iconContentDescription = stringResource(titleRes),
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-        testTag = "offline_cached_banner",
+    OfflineBanner(
         modifier = modifier,
+        isOffline = isOffline,
     )
 }

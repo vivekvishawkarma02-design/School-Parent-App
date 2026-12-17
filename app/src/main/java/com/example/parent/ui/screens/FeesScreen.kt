@@ -1,10 +1,5 @@
 package com.example.parent.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,21 +14,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,36 +34,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignKeyValueRow
+import com.example.parent.ui.design.DesignLoadingSkeletonList
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignStatusTimeline
+import com.example.parent.ui.design.DesignStatusTimelineItem
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
+import com.example.parent.ui.design.EmptyState
+import com.example.parent.ui.design.FormModalSheet
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.design.SectionHeader
+import com.example.parent.ui.design.StatCard
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassEmptyStateCard
-import com.example.parent.ui.theme.GlassErrorStateCard
-import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StaggeredGlassEntrance
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -91,535 +86,242 @@ fun FeesScreen(
     isDemoSession: Boolean = true,
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    isOffline: Boolean = false,
+    nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
-    val reduceMotion = LocalReduceMotion.current
     val semantics = LocalSemanticColors.current
-    val bottomPadding = rememberScrollBottomPadding()
+    val todayIso = remember(nowMsProvider()) { ScreenViewStateMappers.todayIsoIst(nowMsProvider()) }
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("fees_pull_refresh"),
-    ) {
-        LazyColumn(
+    ScreenScaffold(modifier = modifier) { bottomPadding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("fees_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .testTag("fees_pull_refresh"),
         ) {
-            item {
-                AppTopHeader(
-                    title = stringResource(R.string.fees_title),
-                    titleStyle = MaterialTheme.typography.headlineSmall,
-                    showDemoBadge = isDemoSession,
-                    applySystemTopInsets = true,
-                    headerTestTag = "fees_section_header",
-                    horizontalPadding = 0.dp,
-                    topSpacingAfterInset = 0.dp,
-                    bottomSpacing = 0.dp,
-                )
-            }
-
-            // Offline school counter notice — no online payment gateway
-            item {
-                StatusMessageBox(
-                    tone = StatusTone.INFO,
-                    title = stringResource(R.string.fees_pay_at_school_title),
-                    message = stringResource(R.string.fees_pay_at_school_desc),
-                    icon = Icons.Rounded.Info,
-                    iconContentDescription = stringResource(R.string.fees_pay_at_school_title),
-                    cornerRadius = 24.dp,
-                    testTag = "fees_school_payment_notice",
-                )
-            }
-
-            item {
-                if (requiresAppUpdate) {
-                    GlassAppUpdateRequiredCard()
-                    return@item
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("fees_list"),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenMargin,
+                    end = DesignTokens.Spacing.screenMargin,
+                    top = DesignTokens.Spacing.sm,
+                    bottom = bottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+            ) {
+                item(key = "header") {
+                    AppTopHeader(
+                        title = stringResource(R.string.fees_title),
+                        titleStyle = MaterialTheme.typography.headlineSmall,
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "fees_section_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
+                    )
                 }
-                AnimatedContent(
-                    targetState = feesState,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            fadeIn(snap()) togetherWith fadeOut(snap())
-                        } else {
-                            fadeIn() togetherWith fadeOut()
-                        }
-                    },
-                    label = "fees_state_transition",
-                ) { state ->
-                    when (state) {
-                        ScreenDataState.Loading -> GlassLoadingStateList(
+
+                if (isOffline) {
+                    item(key = "offline_banner") {
+                        OfflineBanner()
+                    }
+                }
+
+                item(key = "school_payment_notice") {
+                    StatusMessageBox(
+                        tone = StatusTone.INFO,
+                        title = stringResource(R.string.fees_pay_at_school_title),
+                        message = stringResource(R.string.fees_pay_at_school_desc),
+                        icon = Icons.Rounded.Info,
+                        iconContentDescription = stringResource(R.string.fees_pay_at_school_title),
+                        cornerRadius = DesignTokens.Radius.card,
+                        testTag = "fees_school_payment_notice",
+                    )
+                }
+
+                if (requiresAppUpdate) {
+                    item(key = "app_update") {
+                        DesignUpdateRequiredCard()
+                    }
+                    return@LazyColumn
+                }
+
+                when (feesState) {
+                    ScreenDataState.Loading -> item(key = "loading") {
+                        DesignLoadingSkeletonList(
                             testTag = "fees_loading_skeleton",
                             cardCount = 3,
                         )
+                    }
 
-                        ScreenDataState.Empty -> GlassEmptyStateCard(
+                    ScreenDataState.Empty -> item(key = "empty") {
+                        EmptyState(
                             icon = Icons.Rounded.AccountBalanceWallet,
                             title = stringResource(R.string.empty_fees_title),
                             subtitle = stringResource(R.string.empty_fees_subtitle),
                             testTag = "fees_empty_state",
                         )
+                    }
 
-                        ScreenDataState.Error -> GlassErrorStateCard(
+                    ScreenDataState.Error -> item(key = "error") {
+                        DesignDataErrorState(
                             onRetry = onRetry,
                             cardTestTag = "fees_error_state",
                             retryTestTag = "fees_retry_button",
                             errorKind = dataErrorKind,
                         )
+                    }
 
-                        is ScreenDataState.Content -> {
-                            val data = state.data
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                if (!data.hasPaidTotal) {
-                                    PendingFeesCard(
-                                        summary = data,
-                                        isHindi = isHindi,
-                                        presentColor = semantics.present,
-                                        modifier = Modifier.fillMaxWidth(),
+                    is ScreenDataState.Content -> item(key = "fees_content") {
+                        val data = feesState.data
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                        ) {
+                            FeesSummaryStatsSection(summary = data, isHindi = isHindi)
+
+                            if (data.effectiveDuePaise > 0L) {
+                                val formattedDue = ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)
+                                StatusMessageBox(
+                                    tone = StatusTone.WARNING,
+                                    title = stringResource(R.string.fees_due_banner_title, formattedDue),
+                                    message = stringResource(R.string.fees_due_banner_subtitle),
+                                    icon = Icons.Rounded.WarningAmber,
+                                    iconContentDescription = stringResource(R.string.fees_due_banner_title, formattedDue),
+                                    cornerRadius = DesignTokens.Radius.card,
+                                    testTag = "fees_due_banner",
+                                )
+                            }
+
+                            if (data.pendingMonths.isNotEmpty()) {
+                                InfoCard(elevated = false, testTag = "fees_pending_months_card") {
+                                    Text(
+                                        text = stringResource(R.string.fees_pending_months_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                } else {
-                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                        val stackVertically = maxWidth < 340.dp
-                                        if (stackVertically) {
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                            ) {
-                                                PendingFeesCard(
-                                                    summary = data,
-                                                    isHindi = isHindi,
-                                                    presentColor = semantics.present,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                                PaidFeesCard(
-                                                    summary = data,
-                                                    presentColor = semantics.present,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                            }
-                                        } else {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            ) {
-                                                PendingFeesCard(
-                                                    summary = data,
-                                                    isHindi = isHindi,
-                                                    presentColor = semantics.present,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                PaidFeesCard(
-                                                    summary = data,
-                                                    presentColor = semantics.present,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (data.pendingMonths.isNotEmpty()) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_pending_months_card"),
-                                        cornerRadius = 24.dp,
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.fees_pending_months_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            data.pendingMonths.forEachIndexed { idx, monthTag ->
-                                                StatusChip(
-                                                    text = monthTag,
-                                                    tone = StatusTone.WARNING,
-                                                    cornerRadius = 10.dp,
-                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                    modifier = Modifier.testTag("fees_pending_month_chip_$idx"),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (data.lateFinePaise > 0L ||
-                                    data.nextInstallmentAmountPaise > 0L ||
-                                    data.nextInstallmentDueDate.isNotBlank() ||
-                                    data.policyNote.isNotBlank()
-                                ) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_policy_card"),
-                                        cornerRadius = 24.dp,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fees_policy_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        if (data.lateFinePaise > 0L) {
-                                            Text(
-                                                text = stringResource(
-                                                    R.string.fees_late_fine_format,
-                                                    ParentDisplayFormatters.formatRupeesFromPaise(data.lateFinePaise),
-                                                ),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.tertiary,
+                                        data.pendingMonths.forEachIndexed { idx, monthTag ->
+                                            DesignStatusChip(
+                                                text = monthTag,
+                                                tone = StatusTone.WARNING,
+                                                testTag = "fees_pending_month_chip_$idx",
                                             )
                                         }
-                                        val formattedInstDate = ParentDisplayFormatters.formatDate(
-                                            raw = data.nextInstallmentDueDate,
+                                    }
+                                }
+                            }
+
+                            if (data.lateFinePaise > 0L ||
+                                data.nextInstallmentAmountPaise > 0L ||
+                                data.nextInstallmentDueDate.isNotBlank() ||
+                                data.policyNote.isNotBlank()
+                            ) {
+                                FeesPolicyInfoCard(data = data, isHindi = isHindi)
+                            }
+
+                            if (data.installments.isNotEmpty()) {
+                                FeesInstallmentsTimelineCard(
+                                    data = data,
+                                    todayIso = todayIso,
+                                    isHindi = isHindi,
+                                )
+                            }
+
+                            if (data.dueItems.isNotEmpty()) {
+                                InfoCard(elevated = false, testTag = "fees_due_items_card") {
+                                    Text(
+                                        text = stringResource(R.string.fees_due_items_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                    data.dueItems.forEachIndexed { idx, due ->
+                                        if (idx > 0) {
+                                            HorizontalDivider(modifier = Modifier.padding(vertical = DesignTokens.Spacing.xxs))
+                                        }
+                                        val formattedDue = ParentDisplayFormatters.formatDate(
+                                            raw = due.dueDateLabel,
                                             isHindi = isHindi,
                                         ).takeIf { it.isNotBlank() && it != "—" }
-                                        val formattedInstAmt = if (data.nextInstallmentAmountPaise > 0L) {
-                                            ParentDisplayFormatters.formatRupeesFromPaise(data.nextInstallmentAmountPaise)
-                                        } else {
-                                            null
-                                        }
-                                        val instLine = when {
-                                            formattedInstDate != null && formattedInstAmt != null -> stringResource(
-                                                R.string.fees_next_installment_format,
-                                                formattedInstDate,
-                                                formattedInstAmt,
-                                            )
-                                            formattedInstDate != null -> stringResource(
-                                                R.string.fees_next_installment_only_date_format,
-                                                formattedInstDate,
-                                            )
-                                            formattedInstAmt != null -> stringResource(
-                                                R.string.fees_next_installment_only_amount_format,
-                                                formattedInstAmt,
-                                            )
-                                            else -> ""
-                                        }
-                                        if (instLine.isNotBlank()) {
+                                        DesignKeyValueRow(
+                                            label = due.label,
+                                            supportingText = formattedDue?.let {
+                                                stringResource(R.string.due_by_format, it)
+                                            },
+                                            value = ParentDisplayFormatters.formatRupeesFromPaise(due.amountPaise),
+                                            valueColor = MaterialTheme.colorScheme.tertiary,
+                                            valueFontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
+
+                            SectionHeader(
+                                title = stringResource(R.string.fees_history_title),
+                                testTag = "fees_history_header",
+                            )
+
+                            if (data.receipts.isEmpty() && data.lastReceiptNo.isNotBlank()) {
+                                InfoCard(elevated = false, testTag = "fees_last_receipt_card") {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
                                             Text(
-                                                text = instLine,
-                                                style = MaterialTheme.typography.bodyMedium,
+                                                text = stringResource(R.string.fees_last_receipt_title),
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                        }
-                                        if (data.policyNote.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(6.dp))
                                             Text(
-                                                text = stringResource(R.string.fees_policy_note_title),
-                                                style = MaterialTheme.typography.labelMedium,
+                                                text = stringResource(R.string.fees_last_receipt_number_format, data.lastReceiptNo),
+                                                style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
-                                            Text(
-                                                text = data.policyNote,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.testTag("fees_policy_note_text"),
-                                            )
                                         }
                                     }
                                 }
-
-                                if (data.installments.isNotEmpty()) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_installments_card"),
-                                        cornerRadius = 24.dp,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fees_installments_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        data.installments.forEachIndexed { idx, inst ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("fees_installment_row_$idx"),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .padding(end = 8.dp),
-                                                ) {
-                                                    val instLabel = inst.label.ifBlank {
-                                                        stringResource(R.string.fees_installment_default_label, idx + 1)
-                                                    }
-                                                    Text(
-                                                        text = instLabel,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
-                                                    val formattedDate = ParentDisplayFormatters.formatDate(
-                                                        raw = inst.dueDate,
-                                                        isHindi = isHindi,
-                                                    )
-                                                    if (formattedDate.isNotBlank() && formattedDate != "—") {
-                                                        Text(
-                                                            text = stringResource(R.string.due_by_format, formattedDate),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        )
-                                                    }
-                                                }
-                                                Column(
-                                                    horizontalAlignment = Alignment.End,
-                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                ) {
-                                                    Text(
-                                                        text = ParentDisplayFormatters.formatRupeesFromPaise(inst.amountPaise),
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (inst.paid) {
-                                                            semantics.present
-                                                        } else {
-                                                            MaterialTheme.colorScheme.tertiary
-                                                        },
-                                                    )
-                                                    StatusChip(
-                                                        text = stringResource(
-                                                            if (inst.paid) {
-                                                                R.string.fees_installment_paid
-                                                            } else {
-                                                                R.string.fees_installment_pending
-                                                            },
-                                                        ),
-                                                        tone = if (inst.paid) StatusTone.SUCCESS else StatusTone.WARNING,
-                                                        cornerRadius = 10.dp,
-                                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                        textStyle = MaterialTheme.typography.labelSmall,
-                                                        modifier = Modifier.testTag("fees_installment_status_$idx"),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                            } else if (data.receipts.isEmpty()) {
+                                InfoCard(elevated = false, testTag = "fees_no_receipts_card") {
+                                    Text(
+                                        text = stringResource(R.string.fees_no_receipts_hint),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
+                            }
 
-                                if (data.dueItems.isNotEmpty()) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_due_items_card"),
-                                        cornerRadius = 24.dp,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fees_due_items_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        data.dueItems.forEachIndexed { idx, due ->
-                                            if (idx > 0) {
-                                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                                            }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .padding(end = 8.dp),
-                                                ) {
-                                                    Text(
-                                                        text = due.label,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
-                                                    val formattedDue = ParentDisplayFormatters.formatDate(
-                                                        raw = due.dueDateLabel,
-                                                        isHindi = isHindi,
-                                                    )
-                                                    if (formattedDue.isNotBlank() && formattedDue != "—") {
-                                                        Text(
-                                                            text = stringResource(R.string.due_by_format, formattedDue),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        )
-                                                    }
-                                                }
-                                                Text(
-                                                    text = ParentDisplayFormatters.formatRupeesFromPaise(due.amountPaise),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.tertiary,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text(
-                                    text = stringResource(R.string.fees_history_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.semantics { heading() },
+                            data.receipts.forEach { receipt ->
+                                FeeReceiptCard(
+                                    receipt = receipt,
+                                    isHindi = isHindi,
+                                    isDemoSession = isDemoSession,
+                                    presentColor = semantics.present,
+                                    onViewReceipt = { activeReceipt = receipt },
                                 )
-
-                                if (data.receipts.isEmpty() && data.lastReceiptNo.isNotBlank()) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_last_receipt_card"),
-                                        cornerRadius = 20.dp,
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.fees_last_receipt_title),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                Text(
-                                                    text = stringResource(
-                                                        R.string.fees_last_receipt_number_format,
-                                                        data.lastReceiptNo,
-                                                    ),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                            }
-                                        }
-                                    }
-                                } else if (data.receipts.isEmpty()) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("fees_no_receipts_card"),
-                                        cornerRadius = 20.dp,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fees_no_receipts_hint),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-
-                                data.receipts.forEachIndexed { index, receipt ->
-                                    StaggeredGlassEntrance(index = index) {
-                                        LiquidGlassCard(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("receipt_card_${receipt.receiptId}"),
-                                            cornerRadius = 24.dp,
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(28.dp),
-                                                )
-                                                Column(
-                                                    modifier = Modifier.weight(1f),
-                                                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                                                ) {
-                                                    Text(
-                                                        text = if (isHindi) receipt.titleHi else receipt.titleEn,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.fees_receipt_number_format,
-                                                            receipt.receiptId,
-                                                        ),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                    val formattedReceiptDate = ParentDisplayFormatters.formatDate(
-                                                        raw = receipt.dateLabel,
-                                                        isHindi = isHindi,
-                                                    )
-                                                    val formattedAmt = ParentDisplayFormatters.formatRupeesFromPaise(receipt.amountPaise)
-                                                    Text(
-                                                        text = "$formattedReceiptDate • $formattedAmt",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = semantics.present,
-                                                    )
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(10.dp))
-                                            FlowRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                if (isDemoSession) {
-                                                    DemoBadge()
-                                                }
-                                                OutlinedButton(
-                                                    onClick = { activeReceipt = receipt },
-                                                    shape = RoundedCornerShape(14.dp),
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("view_receipt_button_${receipt.receiptId}"),
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(R.string.fees_view_receipt),
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -630,204 +332,420 @@ fun FeesScreen(
 
     val receiptToShow = activeReceipt
     if (receiptToShow != null) {
-        Dialog(
-            onDismissRequest = {
-                activeReceipt = null
-                onReceiptViewCompleted()
+        val closeReceipt: () -> Unit = {
+            onReceiptViewCompleted()
+            activeReceipt = null
+        }
+        val receiptTitle = (if (isHindi) receiptToShow.titleHi else receiptToShow.titleEn).trim()
+        val forMonthsLabel = receiptToShow.forMonths.trim().takeIf { it.isNotEmpty() }?.let {
+            "${stringResource(R.string.fees_receipt_for_months_label)}: $it"
+        }
+        val receiptSubtitle = listOfNotNull(
+            receiptTitle.takeIf { it.isNotEmpty() },
+            forMonthsLabel,
+        ).joinToString(" • ").ifEmpty { null }
+        FormModalSheet(
+            title = stringResource(R.string.fees_receipt_detail_title),
+            subtitle = receiptSubtitle,
+            onDismissRequest = closeReceipt,
+            testTag = "receipt_detail_dialog",
+            actions = {
+                PrimaryButton(
+                    text = stringResource(R.string.close_label),
+                    onClick = closeReceipt,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "receipt_detail_close_button",
+                )
             },
-            properties = DialogProperties(decorFitsSystemWindows = true),
         ) {
-            LiquidGlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("receipt_detail_dialog"),
-                elevated = true,
-                cornerRadius = 26.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+                ) {
+                    if (isDemoSession) {
+                        DemoBadge()
+                    }
+                    Text(
+                        text = stringResource(R.string.fees_receipt_number_format, receiptToShow.receiptId),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+                HorizontalDivider()
+                DesignKeyValueRow(
+                    label = stringResource(R.string.fees_amount_label),
+                    value = ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise),
+                    valueColor = semantics.present,
+                    valueFontWeight = FontWeight.Bold,
+                    stackThreshold = 220.dp,
+                )
+                DesignKeyValueRow(
+                    label = stringResource(R.string.fees_date_label),
+                    value = ParentDisplayFormatters.formatDate(
+                        raw = receiptToShow.dateLabel,
+                        isHindi = isHindi,
+                    ),
+                    stackThreshold = 220.dp,
+                )
+                DesignKeyValueRow(
+                    label = stringResource(R.string.fees_payment_mode_label),
+                    value = (if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn)
+                        .ifBlank { "—" },
+                    stackThreshold = 220.dp,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FeesSummaryStatsSection(
+    summary: FeesSummary,
+    isHindi: Boolean,
+) {
+    val hasDue = summary.effectiveDuePaise > 0L
+    val totalPaise = ScreenViewStateMappers.computeTotalFeesPaise(summary)
+    val fontScale = LocalDensity.current.fontScale
+    val dueValue = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectiveDuePaise)
+    val paidValue = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectivePaidPaise)
+
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val useSingleColumn = maxWidth < 260.dp || fontScale >= 1.6f
+            val useThreeColumns = maxWidth >= 460.dp && fontScale < 1.35f
+            when {
+                useThreeColumns && totalPaise != null -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                ) {
+                    StatCard(
+                        label = stringResource(R.string.fees_total_amount),
+                        value = ParentDisplayFormatters.formatRupeesFromPaise(totalPaise),
+                        icon = Icons.Rounded.AccountBalanceWallet,
+                        tone = StatusTone.INFO,
+                        testTag = "fees_total_stat_card",
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.fees_paid_total),
+                        value = paidValue,
+                        icon = Icons.Rounded.CheckCircle,
+                        tone = StatusTone.SUCCESS,
+                        testTag = "fees_paid_stat_card",
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.fees_pending_amount),
+                        value = dueValue,
+                        icon = Icons.Rounded.Payments,
+                        tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
+                        testTag = "fees_due_stat_card",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                !useSingleColumn && totalPaise != null -> Column(
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     ) {
-                        Text(
-                            text = stringResource(R.string.fees_receipt_detail_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
+                        StatCard(
+                            label = stringResource(R.string.fees_paid_total),
+                            value = paidValue,
+                            icon = Icons.Rounded.CheckCircle,
+                            tone = StatusTone.SUCCESS,
+                            testTag = "fees_paid_stat_card",
+                            modifier = Modifier.weight(1f),
                         )
-                        if (isDemoSession) {
-                            DemoBadge()
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ReceiptDetailRow(
-                        label = stringResource(R.string.fees_receipt_number_format, receiptToShow.receiptId),
-                        value = if (isHindi) receiptToShow.titleHi else receiptToShow.titleEn,
-                    )
-                    ReceiptDetailRow(
-                        label = stringResource(R.string.fees_amount_label),
-                        value = ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise),
-                    )
-                    ReceiptDetailRow(
-                        label = stringResource(R.string.fees_date_label),
-                        value = ParentDisplayFormatters.formatDate(
-                            raw = receiptToShow.dateLabel,
-                            isHindi = isHindi,
-                        ),
-                    )
-                    ReceiptDetailRow(
-                        label = stringResource(R.string.fees_payment_mode_label),
-                        value = (if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn)
-                            .ifBlank { "—" },
-                    )
-                    if (receiptToShow.forMonths.isNotBlank()) {
-                        ReceiptDetailRow(
-                            label = stringResource(R.string.fees_receipt_for_months_label),
-                            value = receiptToShow.forMonths,
+                        StatCard(
+                            label = stringResource(R.string.fees_pending_amount),
+                            value = dueValue,
+                            icon = Icons.Rounded.Payments,
+                            tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
+                            testTag = "fees_due_stat_card",
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = {
-                            activeReceipt = null
-                            onReceiptViewCompleted()
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("receipt_detail_close_button"),
-                    ) {
-                        Text(text = stringResource(R.string.close_label))
-                    }
+                    StatCard(
+                        label = stringResource(R.string.fees_total_amount),
+                        value = ParentDisplayFormatters.formatRupeesFromPaise(totalPaise),
+                        icon = Icons.Rounded.AccountBalanceWallet,
+                        tone = StatusTone.INFO,
+                        testTag = "fees_total_stat_card",
+                    )
                 }
+
+                else -> Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                    if (totalPaise != null) {
+                        StatCard(
+                            label = stringResource(R.string.fees_total_amount),
+                            value = ParentDisplayFormatters.formatRupeesFromPaise(totalPaise),
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            tone = StatusTone.INFO,
+                            testTag = "fees_total_stat_card",
+                        )
+                    }
+                    if (summary.hasPaidTotal) {
+                        StatCard(
+                            label = stringResource(R.string.fees_paid_total),
+                            value = paidValue,
+                            icon = Icons.Rounded.CheckCircle,
+                            tone = StatusTone.SUCCESS,
+                            testTag = "fees_paid_stat_card",
+                        )
+                    }
+                    StatCard(
+                        label = stringResource(R.string.fees_pending_amount),
+                        value = dueValue,
+                        icon = Icons.Rounded.Payments,
+                        tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
+                        testTag = "fees_due_stat_card",
+                    )
+                }
+            }
+        }
+
+        val formattedDueDate = ParentDisplayFormatters.formatDate(
+            raw = summary.dueDateLabel,
+            isHindi = isHindi,
+        ).takeIf { it.isNotBlank() && it != "—" }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+        ) {
+            DesignStatusChip(
+                text = stringResource(
+                    if (hasDue) R.string.fees_status_due else R.string.fees_all_dues_cleared,
+                ),
+                tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
+                testTag = if (hasDue) "fees_due_status_chip" else "fees_all_dues_cleared_chip",
+            )
+            if (formattedDueDate != null) {
+                Text(
+                    text = stringResource(R.string.due_by_format, formattedDueDate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PendingFeesCard(
-    summary: FeesSummary,
+private fun FeesPolicyInfoCard(
+    data: FeesSummary,
     isHindi: Boolean,
-    presentColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
 ) {
-    LiquidGlassCard(
-        modifier = modifier,
-        elevated = true,
-        cornerRadius = 24.dp,
-    ) {
+    InfoCard(elevated = false, testTag = "fees_policy_card") {
         Text(
-            text = stringResource(R.string.fees_pending_amount),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectiveDuePaise),
-            style = MaterialTheme.typography.headlineSmall,
+            text = stringResource(R.string.fees_policy_title),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = if (summary.effectiveDuePaise > 0L) {
-                MaterialTheme.colorScheme.tertiary
-            } else {
-                presentColor
-            },
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        val hasDue = summary.effectiveDuePaise > 0L
-        Spacer(modifier = Modifier.height(6.dp))
-        StatusChip(
-            text = stringResource(
-                if (hasDue) R.string.fees_status_due else R.string.fees_all_dues_cleared,
-            ),
-            tone = if (hasDue) StatusTone.WARNING else StatusTone.SUCCESS,
-            cornerRadius = 10.dp,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-            textStyle = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.testTag(if (hasDue) "fees_due_status_chip" else "fees_all_dues_cleared_chip"),
-        )
-        val formattedDue = ParentDisplayFormatters.formatDate(
-            raw = summary.dueDateLabel,
-            isHindi = isHindi,
-        )
-        if (formattedDue.isNotBlank() && formattedDue != "—") {
-            Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        if (data.lateFinePaise > 0L) {
             Text(
                 text = stringResource(
-                    R.string.due_by_format,
-                    formattedDue,
+                    R.string.fees_late_fine_format,
+                    ParentDisplayFormatters.formatRupeesFromPaise(data.lateFinePaise),
                 ),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        val formattedInstDate = ParentDisplayFormatters.formatDate(
+            raw = data.nextInstallmentDueDate,
+            isHindi = isHindi,
+        ).takeIf { it.isNotBlank() && it != "—" }
+        val formattedInstAmt = if (data.nextInstallmentAmountPaise > 0L) {
+            ParentDisplayFormatters.formatRupeesFromPaise(data.nextInstallmentAmountPaise)
+        } else {
+            null
+        }
+        val instLine = when {
+            formattedInstDate != null && formattedInstAmt != null -> stringResource(
+                R.string.fees_next_installment_format,
+                formattedInstDate,
+                formattedInstAmt,
+            )
+            formattedInstDate != null -> stringResource(
+                R.string.fees_next_installment_only_date_format,
+                formattedInstDate,
+            )
+            formattedInstAmt != null -> stringResource(
+                R.string.fees_next_installment_only_amount_format,
+                formattedInstAmt,
+            )
+            else -> ""
+        }
+        if (instLine.isNotBlank()) {
+            Text(
+                text = instLine,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (data.policyNote.isNotBlank()) {
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            Text(
+                text = stringResource(R.string.fees_policy_note_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = data.policyNote,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("fees_policy_note_text"),
             )
         }
     }
 }
 
 @Composable
-private fun PaidFeesCard(
-    summary: FeesSummary,
-    presentColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
+private fun FeesInstallmentsTimelineCard(
+    data: FeesSummary,
+    todayIso: String,
+    isHindi: Boolean,
 ) {
-    LiquidGlassCard(
-        modifier = modifier,
-        elevated = true,
-        cornerRadius = 24.dp,
-    ) {
-        Text(
-            text = stringResource(R.string.fees_paid_total),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val labelPaid = stringResource(R.string.fees_installment_paid)
+    val labelPartial = stringResource(R.string.fees_installment_partial)
+    val labelPending = stringResource(R.string.fees_installment_pending)
+    val labelOverdue = stringResource(R.string.fees_installment_overdue)
+
+    val timelineItems = data.installments.mapIndexed { idx, inst ->
+        val status = ScreenViewStateMappers.classifyInstallmentStatus(inst, todayIso)
+        val (statusLabel, tone) = when (status) {
+            FeeInstallmentStatus.PAID -> labelPaid to StatusTone.SUCCESS
+            FeeInstallmentStatus.PARTIAL -> labelPartial to StatusTone.INFO
+            FeeInstallmentStatus.DUE -> labelPending to StatusTone.WARNING
+            FeeInstallmentStatus.OVERDUE -> labelOverdue to StatusTone.DANGER
+        }
+        val title = inst.label.ifBlank {
+            stringResource(R.string.fees_installment_default_label, idx + 1)
+        }
+        val formattedDate = ParentDisplayFormatters.formatDate(
+            raw = inst.dueDate,
+            isHindi = isHindi,
+        ).takeIf { it.isNotBlank() && it != "—" }
+        DesignStatusTimelineItem(
+            title = title,
+            subtitle = formattedDate?.let { stringResource(R.string.due_by_format, it) },
+            trailingValue = ParentDisplayFormatters.formatRupeesFromPaise(inst.amountPaise),
+            statusLabel = statusLabel,
+            tone = tone,
+            completed = status == FeeInstallmentStatus.PAID,
+            rowTestTag = "fees_installment_row_$idx",
+            statusTestTag = "fees_installment_status_$idx",
         )
-        Spacer(modifier = Modifier.height(6.dp))
+    }
+
+    InfoCard(elevated = false, testTag = "fees_installments_card") {
         Text(
-            text = ParentDisplayFormatters.formatRupeesFromPaise(summary.effectivePaidPaise),
-            style = MaterialTheme.typography.headlineSmall,
+            text = stringResource(R.string.fees_installments_title),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = presentColor,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        StatusChip(
-            text = stringResource(R.string.fees_status_paid),
-            tone = StatusTone.SUCCESS,
-            cornerRadius = 10.dp,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-            textStyle = MaterialTheme.typography.labelSmall,
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        DesignStatusTimeline(
+            items = timelineItems,
+            testTag = "fees_installments_timeline",
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReceiptDetailRow(
-    label: String,
-    value: String,
+private fun FeeReceiptCard(
+    receipt: FeeReceipt,
+    isHindi: Boolean,
+    isDemoSession: Boolean,
+    presentColor: androidx.compose.ui.graphics.Color,
+    onViewReceipt: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+    InfoCard(
+        elevated = false,
+        onClick = onViewReceipt,
+        testTag = "receipt_card_${receipt.receiptId}",
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = if (isHindi) receipt.titleHi else receipt.titleEn,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.fees_receipt_number_format, receipt.receiptId),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val formattedReceiptDate = ParentDisplayFormatters.formatDate(
+                    raw = receipt.dateLabel,
+                    isHindi = isHindi,
+                )
+                val formattedAmt = ParentDisplayFormatters.formatRupeesFromPaise(receipt.amountPaise)
+                Text(
+                    text = "$formattedReceiptDate • $formattedAmt",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = presentColor,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        ) {
+            FlowRow(
+                modifier = Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+            ) {
+                DesignStatusChip(
+                    text = stringResource(
+                        if (receipt.isPaid) R.string.fees_status_paid else R.string.fees_status_due,
+                    ),
+                    tone = if (receipt.isPaid) StatusTone.SUCCESS else StatusTone.WARNING,
+                    testTag = "receipt_status_chip_${receipt.receiptId}",
+                )
+                if (isDemoSession) {
+                    DemoBadge()
+                }
+            }
+            SecondaryButton(
+                text = stringResource(R.string.fees_view_receipt),
+                onClick = onViewReceipt,
+                testTag = "view_receipt_button_${receipt.receiptId}",
+            )
+        }
     }
 }

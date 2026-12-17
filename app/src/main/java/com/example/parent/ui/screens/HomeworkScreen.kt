@@ -28,8 +28,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -52,15 +50,16 @@ import com.example.parent.data.HomeworkKindFilter
 import com.example.parent.data.HomeworkSummaryFilter
 import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.DiaryEntry
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignLoadingSkeletonList
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
+import com.example.parent.ui.design.EmptyState
+import com.example.parent.ui.design.FormField
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassEmptyStateCard
-import com.example.parent.ui.theme.GlassErrorStateCard
-import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 enum class HomeworkFilter {
     ALL,
@@ -89,6 +88,7 @@ fun HomeworkScreen(
     doneEntryIds: Set<String> = emptySet(),
     unreadDiaryIds: Set<String> = emptySet(),
     onToggleDone: (DiaryEntry, Boolean) -> Unit = { _, _ -> },
+    isOffline: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     var activeFilter by rememberSaveable { mutableStateOf(initialFilter) }
@@ -98,7 +98,6 @@ fun HomeworkScreen(
     var showOlder by rememberSaveable { mutableStateOf(false) }
     var showCompleted by rememberSaveable { mutableStateOf(true) }
 
-    val scrollBottomPadding = rememberScrollBottomPadding()
     val nowMs = nowMsProvider()
     val labelOverdue = stringResource(R.string.homework_group_overdue)
     val labelToday = stringResource(R.string.homework_group_today)
@@ -143,108 +142,111 @@ fun HomeworkScreen(
         )
     }
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("homework_pull_refresh"),
-    ) {
-        LazyColumn(
+    ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("homework_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = scrollBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .testTag("homework_pull_refresh"),
         ) {
-            item(key = "header") {
-                AppTopHeader(
-                    title = stringResource(R.string.homework_screen_title),
-                    titleStyle = MaterialTheme.typography.titleLarge,
-                    onBackClick = onBack,
-                    backButtonTestTag = "homework_back_button",
-                    showDemoBadge = isDemoSession,
-                    applySystemTopInsets = true,
-                    headerTestTag = "homework_header",
-                    horizontalPadding = 0.dp,
-                    topSpacingAfterInset = 0.dp,
-                    bottomSpacing = 0.dp,
-                )
-            }
-
-            if (requiresAppUpdate) {
-                item(key = "app_update") { GlassAppUpdateRequiredCard() }
-                return@LazyColumn
-            }
-
-            when (diaryState) {
-                ScreenDataState.Loading -> item(key = "loading") {
-                    GlassLoadingStateList(testTag = "homework_loading_skeleton", cardCount = 3)
-                }
-
-                ScreenDataState.Empty -> item(key = "empty") {
-                    GlassEmptyStateCard(
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        title = stringResource(R.string.empty_homework_title),
-                        subtitle = stringResource(R.string.empty_homework_subtitle),
-                        testTag = "homework_empty_state",
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("homework_list"),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenMargin,
+                    end = DesignTokens.Spacing.screenMargin,
+                    top = DesignTokens.Spacing.sm,
+                    bottom = scrollBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+            ) {
+                item(key = "header") {
+                    AppTopHeader(
+                        title = stringResource(R.string.homework_screen_title),
+                        titleStyle = MaterialTheme.typography.titleLarge,
+                        onBackClick = onBack,
+                        backButtonTestTag = "homework_back_button",
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "homework_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
                     )
                 }
 
-                ScreenDataState.Error -> item(key = "error") {
-                    GlassErrorStateCard(
-                        onRetry = onRetry,
-                        cardTestTag = "homework_error_state",
-                        retryTestTag = "homework_retry_button",
-                        errorKind = dataErrorKind,
-                    )
+                if (isOffline) {
+                    item(key = "offline_banner") { OfflineBanner() }
                 }
 
-                is ScreenDataState.Content -> {
-                    item(key = "summary_strip") {
-                        HomeworkSummaryHeaderCard(
-                            counts = summaryCounts,
-                            weeklyProgress = weeklyProgress,
-                            activeSummaryFilter = activeSummaryFilter,
-                            onSelectSummaryFilter = { activeSummaryFilter = it },
+                if (requiresAppUpdate) {
+                    item(key = "app_update") { DesignUpdateRequiredCard() }
+                    return@LazyColumn
+                }
+
+                when (diaryState) {
+                    ScreenDataState.Loading -> item(key = "loading") {
+                        DesignLoadingSkeletonList(testTag = "homework_loading_skeleton", cardCount = 3)
+                    }
+
+                    ScreenDataState.Empty -> item(key = "empty") {
+                        EmptyState(
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            title = stringResource(R.string.empty_homework_title),
+                            subtitle = stringResource(R.string.empty_homework_subtitle),
+                            testTag = "homework_empty_state",
                         )
                     }
 
-                    item(key = "search_box") {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            placeholder = { Text(stringResource(R.string.homework_search_hint)) },
-                            leadingIcon = {
-                                Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { searchQuery = "" },
-                                        modifier = Modifier.minimumInteractiveComponentSize(),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.homework_clear_search_cd),
-                                        )
+                    ScreenDataState.Error -> item(key = "error") {
+                        DesignDataErrorState(
+                            onRetry = onRetry,
+                            cardTestTag = "homework_error_state",
+                            retryTestTag = "homework_retry_button",
+                            errorKind = dataErrorKind,
+                        )
+                    }
+
+                    is ScreenDataState.Content -> {
+                        item(key = "summary_strip") {
+                            HomeworkSummaryHeaderCard(
+                                counts = summaryCounts,
+                                weeklyProgress = weeklyProgress,
+                                activeSummaryFilter = activeSummaryFilter,
+                                onSelectSummaryFilter = { activeSummaryFilter = it },
+                            )
+                        }
+
+                        item(key = "search_box") {
+                            FormField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                label = stringResource(R.string.homework_search_label),
+                                placeholder = stringResource(R.string.homework_search_hint),
+                                singleLine = true,
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
+                                },
+                                trailingIcon = if (searchQuery.isNotEmpty()) {
+                                    {
+                                        IconButton(
+                                            onClick = { searchQuery = "" },
+                                            modifier = Modifier.minimumInteractiveComponentSize(),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = stringResource(R.string.homework_clear_search_cd),
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("homework_search_input"),
-                        )
-                    }
+                                } else {
+                                    null
+                                },
+                                testTag = "homework_search_input",
+                            )
+                        }
 
                     item(key = "kind_chips") {
                         FlowRow(
@@ -301,36 +303,36 @@ fun HomeworkScreen(
                         }
                     }
 
-                    if (grouped.totalVisibleCount == 0) {
-                        item(key = "no_match") {
-                            GlassEmptyStateCard(
-                                icon = Icons.AutoMirrored.Rounded.MenuBook,
-                                title = stringResource(R.string.homework_no_match_title),
-                                subtitle = stringResource(R.string.homework_no_match_subtitle),
-                                testTag = "homework_empty_state",
-                            )
-                            if (activeSummaryFilter != HomeworkSummaryFilter.ALL ||
-                                selectedSubject != null ||
-                                searchQuery.isNotBlank() ||
-                                activeFilter != HomeworkFilter.ALL
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        activeFilter = HomeworkFilter.ALL
-                                        activeSummaryFilter = HomeworkSummaryFilter.ALL
-                                        selectedSubject = null
-                                        searchQuery = ""
+                        if (grouped.totalVisibleCount == 0) {
+                            item(key = "no_match") {
+                                val hasActiveFilters = activeSummaryFilter != HomeworkSummaryFilter.ALL ||
+                                    selectedSubject != null ||
+                                    searchQuery.isNotBlank() ||
+                                    activeFilter != HomeworkFilter.ALL
+                                EmptyState(
+                                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                    title = stringResource(R.string.homework_no_match_title),
+                                    subtitle = stringResource(R.string.homework_no_match_subtitle),
+                                    actionLabel = if (hasActiveFilters) {
+                                        stringResource(R.string.homework_filter_reset_button)
+                                    } else {
+                                        null
                                     },
-                                    modifier = Modifier
-                                        .padding(top = 8.dp)
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("homework_clear_filters_button"),
-                                ) {
-                                    Text(stringResource(R.string.homework_filter_reset_button))
-                                }
+                                    onActionClick = if (hasActiveFilters) {
+                                        {
+                                            activeFilter = HomeworkFilter.ALL
+                                            activeSummaryFilter = HomeworkSummaryFilter.ALL
+                                            selectedSubject = null
+                                            searchQuery = ""
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    actionTestTag = "homework_clear_filters_button",
+                                    testTag = "homework_empty_state",
+                                )
                             }
-                        }
-                    } else {
+                        } else {
                         fun addBucket(
                             keyPrefix: String,
                             headerTitle: String,
@@ -416,6 +418,7 @@ fun HomeworkScreen(
         }
     }
 }
+}
 
 @Composable
 private fun HomeworkCollapsibleHeader(
@@ -425,7 +428,7 @@ private fun HomeworkCollapsibleHeader(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
@@ -467,7 +470,7 @@ private fun HomeworkFilterChipItem(
         selected = selected,
         onClick = onClick,
         label = { Text(text = label, maxLines = 1) },
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,

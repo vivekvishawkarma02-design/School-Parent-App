@@ -2,7 +2,7 @@
 
 ## UI & Design System
 - [UI Design System](UI_DESIGN_SYSTEM.md) — Shared tokens, contrast rules, components, dialog/sheet standards, feedback host, and transparent floating bottom bar contract.
-- [UI Screen Migration Status](UI_SCREEN_STATUS.md) — 5-tab navigation map and per-screen UI-P1 / UI-P2 migration tracker.
+- [UI Screen Migration Status](UI_SCREEN_STATUS.md) — 5-tab navigation map and completed UI-P1 / UI-P2 migration tracker across all screens.
 
 ## Product Features & Data Contracts
 - [Parent Data Contract](PARENT_DATA_CONTRACT.md) — Read-only schema and field contract for `childSummaries`.

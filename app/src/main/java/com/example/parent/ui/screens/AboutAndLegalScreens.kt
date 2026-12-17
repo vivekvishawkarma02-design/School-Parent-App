@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Code
@@ -37,13 +37,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.ListItemRow
+import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
 data class OpenSourceLibraryNotice(
     val name: String,
@@ -119,6 +119,7 @@ fun SupportContactRow(
             }
         },
         enabled = hasEmail,
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -173,48 +174,14 @@ fun OpenSourceLicensesRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TextButton(
+    ListItemRow(
+        title = stringResource(R.string.open_source_licenses_button),
+        subtitle = stringResource(R.string.open_source_licenses_subtitle),
+        leadingIcon = Icons.Rounded.Gavel,
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .testTag("open_source_licenses_button"),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Gavel,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.open_source_licenses_button),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.open_source_licenses_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+        modifier = modifier,
+        testTag = "open_source_licenses_button",
+    )
 }
 
 @Composable
@@ -224,16 +191,13 @@ fun OpenSourceLicensesScreen(
     isDemoSession: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
-    val bottomPadding = rememberScrollBottomPadding()
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ScreenScaffold(modifier = modifier) { bottomPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         item {
             AppTopHeader(
                 title = stringResource(R.string.open_source_licenses_title),
@@ -254,16 +218,15 @@ fun OpenSourceLicensesScreen(
                 tone = StatusTone.INFO,
                 message = stringResource(R.string.open_source_licenses_intro),
                 icon = Icons.Rounded.Code,
-                cornerRadius = 16.dp,
+                cornerRadius = DesignTokens.Radius.card,
                 contentPadding = PaddingValues(12.dp),
                 testTag = "licenses_intro_box",
             )
         }
 
         items(BUNDLED_OPEN_SOURCE_LIBRARIES, key = { it.name }) { lib ->
-            LiquidGlassCard(
+            InfoCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 20.dp,
             ) {
                 Text(
                     text = lib.name,
@@ -287,6 +250,7 @@ fun OpenSourceLicensesScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
         }
     }
 }

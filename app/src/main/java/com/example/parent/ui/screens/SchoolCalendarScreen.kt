@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,12 +30,10 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -52,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -71,21 +67,23 @@ import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.CalendarItem
 import com.example.parent.model.CalendarKind
 import com.example.parent.model.ChildEnrollmentStatus
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignLoadingSkeletonList
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
+import com.example.parent.ui.design.EmptyState
+import com.example.parent.ui.design.FormModalSheet
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.CalendarMarkerShape
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassEmptyStateCard
-import com.example.parent.ui.theme.GlassErrorStateCard
-import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.SubjectPalette
-import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.rememberStatusToneColors
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -108,10 +106,10 @@ fun SchoolCalendarScreen(
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     nowMsProvider: () -> Long = System::currentTimeMillis,
     onFeedbackMessage: (String) -> Unit = {},
+    isOffline: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val scrollBottomPadding = rememberScrollBottomPadding()
     val nowMs = nowMsProvider()
     val (initYear, initMonth) = remember(nowMs) { LearningScheduleHelpers.istYearMonth(nowMs) }
     var visibleYear by rememberSaveable { mutableIntStateOf(initYear) }
@@ -120,94 +118,97 @@ fun SchoolCalendarScreen(
     var selectedItem by remember { mutableStateOf<CalendarItem?>(null) }
     val noCalendarAppMsg = stringResource(R.string.calendar_no_app_error)
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("calendar_pull_refresh"),
-    ) {
-        LazyColumn(
+    ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("calendar_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = scrollBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .testTag("calendar_pull_refresh"),
         ) {
-            item {
-                AppTopHeader(
-                    title = stringResource(R.string.calendar_screen_title),
-                    titleStyle = MaterialTheme.typography.titleLarge,
-                    onBackClick = onBack,
-                    backButtonTestTag = "calendar_back_button",
-                    showDemoBadge = isDemoSession,
-                    applySystemTopInsets = true,
-                    headerTestTag = "calendar_header",
-                    horizontalPadding = 0.dp,
-                    topSpacingAfterInset = 0.dp,
-                    bottomSpacing = 0.dp,
-                )
-            }
-
-            if (childStatus == ChildEnrollmentStatus.LEFT) {
-                item {
-                    LeftChildBannerNotice(
-                        readOnlyUntilMs = readOnlyUntilMs,
-                        leftDateLabel = leftDateLabel,
-                        isHindi = isHindi,
-                        testTag = "calendar_left_banner",
-                    )
-                }
-            }
-
-            if (requiresAppUpdate) {
-                item { GlassAppUpdateRequiredCard() }
-                return@LazyColumn
-            }
-
-            when (calendarState) {
-                ScreenDataState.Loading -> item {
-                    GlassLoadingStateList(testTag = "calendar_loading_skeleton", cardCount = 4)
-                }
-
-                ScreenDataState.Error -> item {
-                    GlassErrorStateCard(
-                        onRetry = onRetry,
-                        cardTestTag = "calendar_error_state",
-                        retryTestTag = "calendar_retry_button",
-                        errorKind = dataErrorKind,
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("calendar_list"),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenMargin,
+                    end = DesignTokens.Spacing.screenMargin,
+                    top = DesignTokens.Spacing.sm,
+                    bottom = scrollBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+            ) {
+                item(key = "header") {
+                    AppTopHeader(
+                        title = stringResource(R.string.calendar_screen_title),
+                        titleStyle = MaterialTheme.typography.titleLarge,
+                        onBackClick = onBack,
+                        backButtonTestTag = "calendar_back_button",
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "calendar_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
                     )
                 }
 
-                ScreenDataState.Empty -> item {
-                    GlassEmptyStateCard(
-                        icon = Icons.Rounded.CalendarMonth,
-                        title = stringResource(R.string.calendar_empty_title),
-                        subtitle = stringResource(R.string.calendar_empty_subtitle),
-                        testTag = "calendar_empty_state",
-                    )
+                if (isOffline) {
+                    item(key = "offline_banner") { OfflineBanner() }
                 }
 
-                is ScreenDataState.Content -> {
-                    val items = calendarState.data
-                    if (items.isEmpty()) {
-                        item {
-                            GlassEmptyStateCard(
-                                icon = Icons.Rounded.CalendarMonth,
-                                title = stringResource(R.string.calendar_empty_title),
-                                subtitle = stringResource(R.string.calendar_empty_subtitle),
-                                testTag = "calendar_empty_state",
-                            )
-                        }
-                        return@LazyColumn
+                if (childStatus == ChildEnrollmentStatus.LEFT) {
+                    item(key = "left_banner") {
+                        LeftChildBannerNotice(
+                            readOnlyUntilMs = readOnlyUntilMs,
+                            leftDateLabel = leftDateLabel,
+                            isHindi = isHindi,
+                            testTag = "calendar_left_banner",
+                        )
                     }
+                }
+
+                if (requiresAppUpdate) {
+                    item(key = "app_update") { DesignUpdateRequiredCard() }
+                    return@LazyColumn
+                }
+
+                when (calendarState) {
+                    ScreenDataState.Loading -> item(key = "loading") {
+                        DesignLoadingSkeletonList(testTag = "calendar_loading_skeleton", cardCount = 4)
+                    }
+
+                    ScreenDataState.Error -> item(key = "error") {
+                        DesignDataErrorState(
+                            onRetry = onRetry,
+                            cardTestTag = "calendar_error_state",
+                            retryTestTag = "calendar_retry_button",
+                            errorKind = dataErrorKind,
+                        )
+                    }
+
+                    ScreenDataState.Empty -> item(key = "empty") {
+                        EmptyState(
+                            icon = Icons.Rounded.CalendarMonth,
+                            title = stringResource(R.string.calendar_empty_title),
+                            subtitle = stringResource(R.string.calendar_empty_subtitle),
+                            testTag = "calendar_empty_state",
+                        )
+                    }
+
+                    is ScreenDataState.Content -> {
+                        val items = calendarState.data
+                        if (items.isEmpty()) {
+                            item(key = "empty_items") {
+                                EmptyState(
+                                    icon = Icons.Rounded.CalendarMonth,
+                                    title = stringResource(R.string.calendar_empty_title),
+                                    subtitle = stringResource(R.string.calendar_empty_subtitle),
+                                    testTag = "calendar_empty_state",
+                                )
+                            }
+                            return@LazyColumn
+                        }
 
                     item {
                         MonthGridCard(
@@ -295,7 +296,7 @@ fun SchoolCalendarScreen(
                     if (grouped.past.isNotEmpty()) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(DesignTokens.Radius.card),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
@@ -344,6 +345,7 @@ fun SchoolCalendarScreen(
             }
         }
     }
+}
 
     val activeDetail = selectedItem
     if (activeDetail != null) {
@@ -385,12 +387,9 @@ private fun MonthGridCard(
     val firstOffset = remember(year, monthOneBased) { LearningScheduleHelpers.firstDayOffsetMon0(year, monthOneBased) }
     val todayIso = remember(nowMs) { LearningScheduleHelpers.istTodayIso(nowMs) }
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("calendar_month_grid_card"),
+    InfoCard(
         elevated = true,
-        cornerRadius = 24.dp,
+        testTag = "calendar_month_grid_card",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -470,7 +469,7 @@ private fun MonthGridCard(
                         val hasMultiDay = dayItems.any { it.endDateIso != null && it.endDateIso != it.dateIso }
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(DesignTokens.Radius.sm),
                             color = when {
                                 isToday -> MaterialTheme.colorScheme.primaryContainer
                                 hasMultiDay -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
@@ -562,11 +561,9 @@ private fun KindMarkerShapeGlyph(kind: CalendarKind, sizeDp: Int = 8) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarLegendCard() {
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("calendar_legend_card"),
-        cornerRadius = 18.dp,
+    InfoCard(
+        elevated = false,
+        testTag = "calendar_legend_card",
     ) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -621,25 +618,20 @@ private fun CalendarEventRowCard(
         else -> stringResource(R.string.home_card_next_calendar_days_left, display.daysUntilStart.toInt())
     }
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag),
-        cornerRadius = 20.dp,
+    InfoCard(
+        elevated = false,
         onClick = onClick,
+        testTag = testTag,
     ) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
         ) {
-            StatusChip(
+            DesignStatusChip(
                 text = calendarKindLabel(display.item.kind),
                 tone = visual.tone,
                 icon = visual.icon,
-                cornerRadius = 10.dp,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                textStyle = MaterialTheme.typography.labelSmall,
             )
             if (countdownText != null) {
                 Text(
@@ -666,7 +658,6 @@ private fun CalendarEventRowCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarDetailSheet(
     item: CalendarItem,
@@ -677,55 +668,31 @@ private fun CalendarDetailSheet(
     val visual = SubjectPalette.visualForCalendarKind(item.kind)
     val dateRange = LearningScheduleHelpers.formatCalendarDateRange(item, isHindi = isHindi)
 
-    ModalBottomSheet(
+    FormModalSheet(
+        title = item.title,
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        testTag = "calendar_detail_sheet",
+        actions = {
+            PrimaryButton(
+                text = stringResource(R.string.calendar_add_to_phone_button),
+                onClick = onAddToPhoneCalendar,
+                icon = Icons.Rounded.EventAvailable,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "calendar_add_to_phone_button",
+            )
+        },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                .testTag("calendar_detail_sheet"),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StatusChip(
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+            DesignStatusChip(
                 text = calendarKindLabel(item.kind),
                 tone = visual.tone,
                 icon = visual.icon,
-                cornerRadius = 10.dp,
-            )
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = dateRange,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = onAddToPhoneCalendar,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("calendar_add_to_phone_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.EventAvailable,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.calendar_add_to_phone_button),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

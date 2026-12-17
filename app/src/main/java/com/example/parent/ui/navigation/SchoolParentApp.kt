@@ -88,6 +88,10 @@ fun SchoolParentApp(
     val isHindi = uiState.language == AppLanguage.HINDI
     val reduceMotion = LocalReduceMotion.current
     val (vibrationEnabled, onVibrationToggle) = rememberVibrationPreference()
+    val firstRunTipsState = rememberFirstRunTipsState(
+        hasLinkedChild = uiState.children.isNotEmpty(),
+        isDemoSession = uiState.isDemoSession,
+    )
     val designFeedback = rememberDesignFeedbackController(viewModel.feedbackController)
 
     val isBlockingOverlayActive by viewModel.feedbackController.isBlockingOverlayActive.collectAsStateWithLifecycle()
@@ -189,9 +193,24 @@ fun SchoolParentApp(
         subScreen = SubScreen.None
         viewModel.selectTab(MainTab.HOME)
         if (!event.isDemo) {
+            firstRunTipsState.markFirstChildLinked()
             viewModel.retryLoad()
         }
         designFeedback.showSuccess(event.message)
+    }
+
+    var wasLinkingLegacyChild by remember { mutableStateOf(false) }
+    var childCountBeforeLegacyLink by remember { mutableIntStateOf(0) }
+    LaunchedEffect(uiState.isLinkingChild, uiState.children.size, uiState.isDemoSession) {
+        if (uiState.isLinkingChild && !wasLinkingLegacyChild) {
+            wasLinkingLegacyChild = true
+            childCountBeforeLegacyLink = uiState.children.size
+        } else if (!uiState.isLinkingChild && wasLinkingLegacyChild) {
+            wasLinkingLegacyChild = false
+            if (!uiState.isDemoSession && uiState.children.size > childCountBeforeLegacyLink) {
+                firstRunTipsState.markFirstChildLinked()
+            }
+        }
     }
 
     LaunchedEffect(uiState.children, pendingAddedChildId) {
@@ -278,6 +297,7 @@ fun SchoolParentApp(
         busUiState = busUiState,
         vibrationEnabled = vibrationEnabled,
         nowMsProvider = viewModel::currentTimeMs,
+        showFirstRunTips = firstRunTipsState.showOnHome,
     )
 
     val portalCallbacks = MainPortalCallbacks(
@@ -428,6 +448,7 @@ fun SchoolParentApp(
         },
         onDebugDataSourceOverrideChange = viewModel::setDebugDataSourceOverride,
         onSignOut = confirmSignOut,
+        onDismissFirstRunTips = firstRunTipsState.dismiss,
     )
 
     CompositionLocalProvider(LocalVibrationEnabled provides vibrationEnabled) {

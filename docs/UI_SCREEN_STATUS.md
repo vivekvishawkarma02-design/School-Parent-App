@@ -14,27 +14,27 @@ Top-right header opens `ProfileSettingsScreen` via the profile icon (the languag
 
 ## Screen Status Table
 
-| Screen File | UI-P1 Status | Notes |
+| Screen File | Status | Notes |
 | --- | --- | --- |
-| `HomeScreen.kt` (+ `HomeComponents.kt`) | Migrated in UI-P1 | Greeting header, single tappable child card + `ChildSwitcherBottomSheet` (no duplicate school strip), Today 2×2 `StatCard` grid, fee due banner, `SkeletonCard`s, `EmptyState`, `"Just updated"` caption. |
-| `LearningHubScreen.kt` | Migrated in UI-P1 (new) | Hosts Homework (prominent with due/overdue badge), Syllabus, Timetable, School Calendar, Results, and Library; loading/empty/error/offline states + pull-to-refresh. |
-| `ProfileSettingsScreen.kt` (+ `ProfileSettingsSections.kt`) | Migrated in UI-P1 | Grouped `SectionHeader`s (Child & account, Preferences with Language + Vibration feedback + Theme + Notifications, Security, Checks, Help, Data, Sign out, Debug-only Developer), placeholder-safe legal/support links, `ConfirmDialog` for debug test crash. |
-| `LegalAndDeletionScreens.kt` | Partially migrated in UI-P1 | Replaced raw `AlertDialog` with `ConfirmDialog` and sanitized legal URLs. Full restyle in UI-P2. |
-| `AboutAndLegalScreens.kt` | Partially migrated in UI-P1 | Fixed support contact to render sanitized `safeEmail` only. Full restyle in UI-P2. |
-| `LinkChildComponents.kt` | Partially migrated in UI-P1 | Replaced raw `AlertDialog` with `ConfirmDialog`. Full restyle in UI-P2. |
-| `TwoStepAddChildComponents.kt` | Partially migrated in UI-P1 | Migrated `SchoolConfirmationDialog` to `ShortDialog`. Full restyle in UI-P2. |
-| `OfflineBlockingDialog.kt` | Partially migrated in UI-P1 | Uses `ShortDialogSurface` with `decorFitsSystemWindows = true` and `40%` dim scrim. |
-| `ResultsScreen.kt` | Partially migrated in UI-P1 | Added optional `onBack` + `BackHandler` + header back button so it opens cleanly under the Learning hub; legacy `MainTab.RESULTS` still works. Full restyle in UI-P2. |
-| `AttendanceScreen.kt` | Pending UI-P2 | Works unchanged on tab 3 with transparent bottom clearance. |
-| `FeesScreen.kt` | Pending UI-P2 | Works unchanged on tab 4 with transparent bottom clearance. |
-| `NoticesAndDiaryScreen.kt` | Pending UI-P2 | Works unchanged on tab 5 with transparent bottom clearance. |
-| `NoticeDiaryDetailScreen.kt` | Pending UI-P2 | Works unchanged as detail sub-screen. |
-| `HomeworkScreen.kt` (+ `HomeworkComponents.kt`) | Pending UI-P2 | Accessible from Learning hub (first card) and Home. |
-| `CurriculumScreen.kt` | Pending UI-P2 | Accessible from Learning hub and Home. |
-| `TimetableScreen.kt` | Pending UI-P2 | Accessible from Learning hub and Home. |
-| `SchoolCalendarScreen.kt` | Pending UI-P2 | Accessible from Learning hub and Home. |
-| `LibraryScreen.kt` | Pending UI-P2 | Accessible from Learning hub and Home. |
-| `BusTrackingScreen.kt` | Pending UI-P2 | Accessible from Home transport card; read-only bus logic untouched. |
-| `LinkCheckScreen.kt` | Pending UI-P2 | Accessible from Profile → Checks (`जाँच` / `Checks`). |
-| `SplashAndSignInScreen.kt` | Pending UI-P2 | Safe-drawing insets preserved; auth logic untouched. |
-| `AppLockScreen.kt` | Pending UI-P2 | Biometric / device credential lock untouched. |
+| `HomeScreen.kt` (+ `HomeComponents.kt`, `CurriculumAndLibraryHomeCards.kt`, `LearningHomeCards.kt`, `FirstRunTipsCard.kt`) | Migrated (UI-P1 / UI-P2) | Greeting header, single tappable child card + `ChildSwitcherBottomSheet`, Today 2×2 `StatCard` grid, fee due banner, `HomeFirstRunTipsCard` (one-time after first real child link), `DesignUpdateRequiredCard`, `DesignDataErrorState`, `DesignStatusChip`, and tokenized home summary cards. |
+| `LearningHubScreen.kt` | Migrated (UI-P1 / UI-P2) | Hosts Homework, Syllabus, Timetable, School Calendar, Results, and Library; `DesignUpdateRequiredCard`, `SkeletonCard`, `EmptyState`, `ErrorState`, `OfflineBanner`, pull-to-refresh. |
+| `ProfileSettingsScreen.kt` (+ `ProfileSettingsSections.kt`) | Migrated in UI-P1 | Grouped `SectionHeader`s, language toggle exclusive to Profile → Preferences, vibration toggle, placeholder-safe legal/support links, `ConfirmDialog`. |
+| `AttendanceScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `ProgressRing`, `InfoCard`, absent-days list, `FormModalSheet` day detail, `DesignLoadingSkeletonList` / `DesignDataErrorState` / `EmptyState`. |
+| `FeesScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `StatCard` totals, `DesignStatusTimeline` installments, `FormModalSheet` receipt detail, `DesignKeyValueRow`, `nowMsProvider` wiring. |
+| `NoticesAndDiaryScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `DesignSegmentButton`, `FormField` search, filter chips, attachment chips, `InfoCard` rows, shared loading/empty/error states. |
+| `NoticeDiaryDetailScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `InfoCard`, `DesignStatusChip`, tokenized detail layout and share button. |
+| `HomeworkScreen.kt` (+ `HomeworkComponents.kt`) | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `FormField` search, subject/kind filters, `EmptyState` with clear-filters CTA, `InfoCard` items, `DesignStatusChip`. |
+| `TimetableScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, day/week `DesignSegmentButton`, `InfoCard` period cards, `DesignStatusChip`, live-ticker opt-out for tests. |
+| `SchoolCalendarScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, tokenized month grid & legend, `FormModalSheet` event detail, `DesignStatusChip`. |
+| `CurriculumScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `InfoCard`, `ProgressRing`, `DesignStatusChip`, shared loading/empty/error states. |
+| `LibraryScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `InfoCard` loan cards, `DesignStatusChip`, pending fine card, shared states. |
+| `ResultsScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `results_trend_chip` (`DesignStatusChip`), `FormModalSheet` marks sheet, `DesignKeyValueRow`, optional `onBack`. |
+| `BusTrackingScreen.kt` | Migrated in UI-P2 | `ScreenScaffold`, `OfflineBanner`, `InfoCard`, `DesignStatusChip`, `PrimaryButton` / `SecondaryButton`, tokenized route card, all `!!` removed; flag-gated logic untouched. |
+| `SplashAndSignInScreen.kt` | Migrated in UI-P2 | Safe-drawing insets preserved, `InfoCard`, `SecondaryButton`, `DesignTokens.Radius` tokens; auth logic untouched. |
+| `TwoStepAddChildComponents.kt` | Migrated in UI-P2 | `FormField`, `SecondaryButton`, `AppTextButton`, `DesignStatusChip`, `ShortDialog` for `TwoStepAddChildDialog` and `SchoolConfirmationDialog` (no nested scroll or card-in-card). |
+| `LinkChildComponents.kt` | Migrated in UI-P2 | `FormField` (with `supportingTextTestTag`), `InfoCard`, `SecondaryButton`, `ShortDialog` for `AddChildDialog`, `ConfirmDialog`, `OfflineCachedDataBanner` delegated to `OfflineBanner`. |
+| `LinkCheckScreen.kt` | Migrated in UI-P2 | `ScreenScaffold(applyImePadding = true)`, `InfoCard`, `FormField`, `DesignStatusChip`, `SecondaryButton`. |
+| `AppLockScreen.kt` | Migrated in UI-P2 | `InfoCard`, `PrimaryButton`, `SecondaryButton`, tokenized radii and accessibility semantics preserved. |
+| `AboutAndLegalScreens.kt` | Migrated in UI-P2 | `ScreenScaffold`, `InfoCard`, `ListItemRow` for open-source licenses, tokenized support contact row with sanitized `safeEmail`. |
+| `LegalAndDeletionScreens.kt` | Migrated in UI-P2 | `ScreenScaffold`, `InfoCard`, `PrimaryButton` / `SecondaryButton` / `DestructiveButton`, `ConfirmDialog`, tokenized `StatusMessageBox`. |
+| `OfflineBlockingDialog.kt` | Migrated in UI-P1 | Uses `ShortDialogSurface` with `decorFitsSystemWindows = true` and `40%` dim scrim (intentionally retains `Dialog` wrapper for system-window fit). |

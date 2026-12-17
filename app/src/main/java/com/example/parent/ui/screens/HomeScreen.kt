@@ -43,7 +43,10 @@ import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
 import com.example.parent.ui.design.ChildSwitcherBottomSheet
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
 import com.example.parent.ui.design.EmptyState
 import com.example.parent.ui.design.OfflineBanner
 import com.example.parent.ui.design.SkeletonCard
@@ -51,12 +54,9 @@ import com.example.parent.ui.state.AddChildFlowUiState
 import com.example.parent.ui.state.HomeBusRowState
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassErrorStateCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StaggeredGlassEntrance
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
@@ -114,6 +114,8 @@ fun HomeScreen(
     onOpenCalendar: () -> Unit = {},
     onOpenAddChild: (() -> Unit)? = null,
     doneHomeworkIds: Set<String> = emptySet(),
+    showFirstRunTips: Boolean = false,
+    onDismissFirstRunTips: () -> Unit = {},
 ) {
     val reduceMotion = LocalReduceMotion.current
     val scrollBottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
@@ -217,9 +219,15 @@ fun HomeScreen(
                 }
             }
 
+            if (showFirstRunTips && childrenState is ScreenDataState.Content && !requiresAppUpdate) {
+                item(key = "first_run_tips") {
+                    HomeFirstRunTipsCard(onDismiss = onDismissFirstRunTips)
+                }
+            }
+
             item(key = "home_content") {
                 if (requiresAppUpdate) {
-                    GlassAppUpdateRequiredCard()
+                    DesignUpdateRequiredCard()
                     return@item
                 }
 
@@ -261,7 +269,7 @@ fun HomeScreen(
                             onOpenAddChild = onOpenAddChild,
                         )
 
-                        ScreenDataState.Error -> GlassErrorStateCard(
+                        ScreenDataState.Error -> DesignDataErrorState(
                             onRetry = onRetry,
                             cardTestTag = "home_error_state",
                             retryTestTag = "home_retry_button",
@@ -657,17 +665,17 @@ private fun HomeLoadedBody(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (formattedTimestamp.isNotBlank()) {
-                            StatusChip(
+                            DesignStatusChip(
                                 text = stringResource(R.string.last_updated_format, formattedTimestamp),
                                 tone = StatusTone.NEUTRAL,
-                                modifier = Modifier.testTag("home_last_updated_text"),
+                                testTag = "home_last_updated_text",
                             )
                         }
                         if (isStale) {
-                            StatusChip(
+                            DesignStatusChip(
                                 text = stringResource(R.string.home_stale_data_chip),
                                 tone = StatusTone.WARNING,
-                                modifier = Modifier.testTag("home_stale_data_chip"),
+                                testTag = "home_stale_data_chip",
                             )
                         }
                     }

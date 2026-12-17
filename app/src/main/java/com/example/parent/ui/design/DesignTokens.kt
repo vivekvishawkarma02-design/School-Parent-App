@@ -43,6 +43,9 @@ object DesignTokens {
     }
 
     object Radius {
+        val xs = 8.dp
+        val sm = 10.dp
+        val md = 12.dp
         val card = 16.dp
         val button = 14.dp
         val chip = 999.dp
@@ -68,6 +71,8 @@ object DesignTokens {
         val bodyLarge = 16.sp
         val body = 14.sp
         val label = 12.sp
+        val badge = 9.sp
+        val badgeLineHeight = 10.sp
         const val HINDI_LINE_HEIGHT_MULTIPLIER = 1.4f
         const val LATIN_LINE_HEIGHT_MULTIPLIER = 1.3f
     }
@@ -144,6 +149,8 @@ object DesignTokens {
         fun forTheme(isDark: Boolean): SemanticPalette = if (isDark) dark else light
 
         val dialogScrim: Color = Color(0xFF000000).copy(alpha = Touch.SCRIM_ALPHA)
+        val loadingScrimGlass: Color = Color(0xFF000000).copy(alpha = 0.42f)
+        val loadingScrimOpaque: Color = Color(0xFF000000).copy(alpha = 0.68f)
     }
 }
 

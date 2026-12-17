@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,11 +27,9 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pin
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,8 +52,11 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.security.AppLockStatusKind
 import com.example.parent.security.AppLockUiState
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.LiquidGlassBackground
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
@@ -112,14 +112,13 @@ fun AppLockScreen(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            LiquidGlassCard(
+            InfoCard(
                 modifier = Modifier
                     .widthIn(max = 460.dp)
-                    .fillMaxWidth()
-                    .testTag("app_lock_card"),
+                    .fillMaxWidth(),
                 elevated = true,
-                cornerRadius = 30.dp,
-                contentPadding = PaddingValues(24.dp),
+                contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+                testTag = "app_lock_card",
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -132,7 +131,7 @@ fun AppLockScreen(
                             contentDescription = stringResource(R.string.app_name),
                             modifier = Modifier
                                 .size(82.dp)
-                                .clip(RoundedCornerShape(22.dp)),
+                                .clip(RoundedCornerShape(DesignTokens.Radius.indicator)),
                             contentScale = ContentScale.Crop,
                         )
                         val shieldCd = stringResource(R.string.cd_app_lock_shield)
@@ -195,7 +194,7 @@ fun AppLockScreen(
                             message = statusHint,
                             icon = Icons.Rounded.Info,
                             iconContentDescription = null,
-                            cornerRadius = 16.dp,
+                            cornerRadius = DesignTokens.Radius.card,
                             contentPadding = PaddingValues(12.dp),
                             testTag = "app_lock_status_banner",
                         )
@@ -204,57 +203,36 @@ fun AppLockScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val unlockCd = stringResource(R.string.app_lock_unlock_button)
-                    Button(
+                    PrimaryButton(
+                        text = stringResource(R.string.app_lock_unlock_button),
                         onClick = onUnlockClick,
                         enabled = !lockState.isPrompting,
-                        shape = RoundedCornerShape(18.dp),
+                        icon = Icons.Rounded.LockOpen,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .semantics { contentDescription = unlockCd }
-                            .testTag("app_lock_unlock_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LockOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.app_lock_unlock_button),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                            .semantics { contentDescription = unlockCd },
+                        testTag = "app_lock_unlock_button",
+                    )
 
                     if (lockState.canRetryWithDeviceCredential) {
                         val pinCd = stringResource(R.string.app_lock_device_credential_button)
-                        OutlinedButton(
+                        SecondaryButton(
+                            text = stringResource(R.string.app_lock_device_credential_button),
                             onClick = onDeviceCredentialClick,
                             enabled = !lockState.isPrompting,
-                            shape = RoundedCornerShape(16.dp),
+                            icon = Icons.Rounded.Pin,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .semantics { contentDescription = pinCd }
-                                .testTag("app_lock_device_credential_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Pin,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_lock_device_credential_button),
-                                style = MaterialTheme.typography.labelLarge,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                                .semantics { contentDescription = pinCd },
+                            testTag = "app_lock_device_credential_button",
+                        )
                     }
 
                     val signOutCd = stringResource(R.string.app_lock_sign_out_button)
                     TextButton(
                         onClick = onSignOutClick,
+                        shape = RoundedCornerShape(DesignTokens.Radius.button),
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),

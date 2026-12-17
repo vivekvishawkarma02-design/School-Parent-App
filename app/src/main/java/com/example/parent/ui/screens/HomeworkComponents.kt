@@ -1,21 +1,17 @@
 package com.example.parent.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,16 +29,10 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -56,11 +46,13 @@ import com.example.parent.data.HomeworkSummaryFilter
 import com.example.parent.data.HomeworkWeeklyProgress
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.DiaryKind
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.ProgressRing
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
@@ -73,65 +65,34 @@ internal fun HomeworkSummaryHeaderCard(
     activeSummaryFilter: HomeworkSummaryFilter,
     onSelectSummaryFilter: (HomeworkSummaryFilter) -> Unit,
 ) {
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("homework_summary_strip"),
+    InfoCard(
         elevated = true,
-        cornerRadius = 22.dp,
+        testTag = "homework_summary_strip",
     ) {
         if (weeklyProgress.totalCount > 0) {
+            val progressLabel = stringResource(
+                R.string.homework_weekly_progress_format,
+                weeklyProgress.completedCount,
+                weeklyProgress.totalCount,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 10.dp)
+                    .padding(bottom = DesignTokens.Spacing.sm)
                     .testTag("homework_weekly_progress"),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             ) {
-                val clampedFraction = weeklyProgress.fraction.coerceIn(0f, 1f)
-                val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                val progressColor = MaterialTheme.colorScheme.primary
-                Canvas(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .semantics {
-                            progressBarRangeInfo = ProgressBarRangeInfo(
-                                current = clampedFraction,
-                                range = 0f..1f,
-                            )
-                        },
-                ) {
-                    val strokePx = 4.dp.toPx()
-                    val inset = strokePx / 2f
-                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                    drawArc(
-                        color = trackColor,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                    )
-                    if (clampedFraction > 0f) {
-                        drawArc(
-                            color = progressColor,
-                            startAngle = -90f,
-                            sweepAngle = 360f * clampedFraction,
-                            useCenter = false,
-                            topLeft = Offset(inset, inset),
-                            size = arcSize,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                        )
-                    }
-                }
+                ProgressRing(
+                    progress = weeklyProgress.fraction.coerceIn(0f, 1f),
+                    size = 38.dp,
+                    strokeWidth = 4.dp,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    indicatorColor = MaterialTheme.colorScheme.primary,
+                    contentDescriptionText = progressLabel,
+                )
                 Text(
-                    text = stringResource(
-                        R.string.homework_weekly_progress_format,
-                        weeklyProgress.completedCount,
-                        weeklyProgress.totalCount,
-                    ),
+                    text = progressLabel,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -223,7 +184,7 @@ private fun SummaryMetricPill(
 ) {
     val toneColors = rememberStatusToneColors(tone)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
         color = if (selected) toneColors.containerColor else MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
@@ -301,17 +262,15 @@ internal fun UpgradedHomeworkEntryCard(
     val formattedAssignedDate = ParentDisplayFormatters.formatDate(raw = entry.assignedDate, isHindi = isHindi)
         .takeIf { it.isNotBlank() && it != "—" }
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("homework_card_${entry.id}"),
-        cornerRadius = 22.dp,
+    InfoCard(
+        elevated = false,
         onClick = onClick,
+        testTag = "homework_card_${entry.id}",
     ) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
         ) {
             if (isUnread && !isDone) {
                 Surface(
@@ -325,7 +284,7 @@ internal fun UpgradedHomeworkEntryCard(
             }
             if (subjectLabel.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(DesignTokens.Radius.sm),
                     color = subjectColors.containerColor,
                     border = BorderStroke(1.dp, subjectColors.borderColor),
                 ) {
@@ -334,58 +293,43 @@ internal fun UpgradedHomeworkEntryCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = subjectColors.contentColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = DesignTokens.Spacing.xs, vertical = DesignTokens.Spacing.xxs),
                     )
                 }
             }
-            StatusChip(
+            DesignStatusChip(
                 text = kindLabel,
                 tone = if (entry.kind == DiaryKind.HOMEWORK) StatusTone.INFO else StatusTone.NEUTRAL,
-                cornerRadius = 10.dp,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                textStyle = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.testTag("homework_kind_badge_${entry.id}"),
+                testTag = "homework_kind_badge_${entry.id}",
             )
             if (!isDone) {
                 when (dueBadge) {
-                    DiaryDueBadge.DUE_TODAY -> StatusChip(
+                    DiaryDueBadge.DUE_TODAY -> DesignStatusChip(
                         text = stringResource(R.string.homework_due_today),
                         tone = StatusTone.WARNING,
                         icon = Icons.Rounded.Schedule,
-                        cornerRadius = 10.dp,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        textStyle = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
+                        testTag = "homework_due_badge_${entry.id}",
                     )
-                    DiaryDueBadge.DUE_TOMORROW -> StatusChip(
+                    DiaryDueBadge.DUE_TOMORROW -> DesignStatusChip(
                         text = stringResource(R.string.homework_due_tomorrow),
                         tone = StatusTone.INFO,
                         icon = Icons.Rounded.Event,
-                        cornerRadius = 10.dp,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        textStyle = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
+                        testTag = "homework_due_badge_${entry.id}",
                     )
-                    DiaryDueBadge.OVERDUE -> StatusChip(
+                    DiaryDueBadge.OVERDUE -> DesignStatusChip(
                         text = stringResource(R.string.homework_overdue),
                         tone = StatusTone.DANGER,
                         icon = Icons.Rounded.WarningAmber,
-                        cornerRadius = 10.dp,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        textStyle = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.testTag("homework_due_badge_${entry.id}"),
+                        testTag = "homework_due_badge_${entry.id}",
                     )
                     DiaryDueBadge.NONE -> Unit
                 }
             }
             if (entry.hasAttachment) {
-                StatusChip(
+                DesignStatusChip(
                     text = stringResource(R.string.homework_attachment_badge),
                     tone = StatusTone.NEUTRAL,
                     icon = Icons.Rounded.AttachFile,
-                    cornerRadius = 10.dp,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    textStyle = MaterialTheme.typography.labelSmall,
                 )
             }
         }
@@ -438,7 +382,7 @@ internal fun UpgradedHomeworkEntryCard(
                     if (isDone) StatusTone.SUCCESS else StatusTone.NEUTRAL,
                 )
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
                     color = if (isDone) doneToneColors.containerColor else MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, if (isDone) doneToneColors.borderColor else MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier

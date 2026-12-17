@@ -1,12 +1,8 @@
 package com.example.parent.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,54 +17,85 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.EventBusy
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.AttendanceCalendarBuilder
+import com.example.parent.data.AttendanceMonthGrid
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
+import com.example.parent.ui.design.DesignDataErrorState
+import com.example.parent.ui.design.DesignKeyValueRow
+import com.example.parent.ui.design.DesignLoadingSkeletonList
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.DesignUpdateRequiredCard
+import com.example.parent.ui.design.EmptyState
+import com.example.parent.ui.design.FormModalSheet
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.ListItemRow
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.ProgressRing
+import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.GlassAppUpdateRequiredCard
-import com.example.parent.ui.theme.GlassEmptyStateCard
-import com.example.parent.ui.theme.GlassErrorStateCard
-import com.example.parent.ui.theme.GlassLoadingStateList
-import com.example.parent.ui.theme.LiquidGlassCard
-import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StaggeredGlassEntrance
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.rememberStatusToneColors
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
+
+@Immutable
+private data class AttendanceDayDetailSelection(
+    val day: AttendanceDay,
+    val monthKey: String,
+    val monthFallback: String,
+)
+
+@Immutable
+private data class AttendanceStatusVisual(
+    val tone: StatusTone,
+    val code: String,
+    val label: String,
+    val icon: ImageVector,
+)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -91,455 +118,664 @@ fun AttendanceScreen(
     isDemoSession: Boolean = true,
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    isOffline: Boolean = false,
 ) {
-    val reduceMotion = LocalReduceMotion.current
-    val semantics = LocalSemanticColors.current
-    val scrollBottomPadding = rememberScrollBottomPadding()
+    var selectedDayDetail by remember { mutableStateOf<AttendanceDayDetailSelection?>(null) }
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("attendance_pull_refresh"),
-    ) {
-        LazyColumn(
+    ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("attendance_list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = scrollBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .testTag("attendance_pull_refresh"),
         ) {
-            item {
-                AppTopHeader(
-                    title = stringResource(R.string.attendance_title),
-                    titleStyle = MaterialTheme.typography.headlineSmall,
-                    showDemoBadge = isDemoSession,
-                    applySystemTopInsets = true,
-                    headerTestTag = "attendance_section_header",
-                    horizontalPadding = 0.dp,
-                    topSpacingAfterInset = 0.dp,
-                    bottomSpacing = 0.dp,
-                )
-            }
-
-            item {
-                if (requiresAppUpdate) {
-                    GlassAppUpdateRequiredCard()
-                    return@item
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("attendance_list"),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenMargin,
+                    end = DesignTokens.Spacing.screenMargin,
+                    top = DesignTokens.Spacing.sm,
+                    bottom = scrollBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+            ) {
+                item(key = "header") {
+                    AppTopHeader(
+                        title = stringResource(R.string.attendance_title),
+                        titleStyle = MaterialTheme.typography.headlineSmall,
+                        showDemoBadge = isDemoSession,
+                        applySystemTopInsets = true,
+                        headerTestTag = "attendance_section_header",
+                        horizontalPadding = 0.dp,
+                        topSpacingAfterInset = 0.dp,
+                        bottomSpacing = 0.dp,
+                    )
                 }
-                AnimatedContent(
-                    targetState = attendanceState,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            fadeIn(snap()) togetherWith fadeOut(snap())
-                        } else {
-                            fadeIn() togetherWith fadeOut()
-                        }
-                    },
-                    label = "attendance_state_transition",
-                ) { state ->
-                    when (state) {
-                        ScreenDataState.Loading -> GlassLoadingStateList(
+
+                if (isOffline) {
+                    item(key = "offline_banner") {
+                        OfflineBanner()
+                    }
+                }
+
+                if (requiresAppUpdate) {
+                    item(key = "app_update") {
+                        DesignUpdateRequiredCard()
+                    }
+                    return@LazyColumn
+                }
+
+                when (attendanceState) {
+                    ScreenDataState.Loading -> item(key = "loading") {
+                        DesignLoadingSkeletonList(
                             testTag = "attendance_loading_skeleton",
                             cardCount = 3,
                         )
+                    }
 
-                        ScreenDataState.Empty -> GlassEmptyStateCard(
+                    ScreenDataState.Empty -> item(key = "empty") {
+                        EmptyState(
                             icon = Icons.Rounded.EventBusy,
                             title = stringResource(R.string.empty_attendance_title),
                             subtitle = stringResource(R.string.empty_attendance_subtitle),
                             testTag = "attendance_empty_state",
                         )
+                    }
 
-                        ScreenDataState.Error -> GlassErrorStateCard(
+                    ScreenDataState.Error -> item(key = "error") {
+                        DesignDataErrorState(
                             onRetry = onRetry,
                             cardTestTag = "attendance_error_state",
                             retryTestTag = "attendance_retry_button",
                             errorKind = dataErrorKind,
                         )
+                    }
 
-                        is ScreenDataState.Content -> {
-                            val data = state.data
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                StaggeredGlassEntrance(index = 0) {
-                                    LiquidGlassCard(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        elevated = true,
-                                        cornerRadius = 24.dp,
-                                    ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            val monthTitle = ParentDisplayFormatters.formatMonthYear(
-                                                monthKeyOrLabel = data.monthKey.ifBlank { data.displayMonth(isHindi) },
-                                                isHindi = isHindi,
-                                                fallback = data.displayMonth(isHindi),
+                    is ScreenDataState.Content -> {
+                        val data = attendanceState.data
+                        item(key = "summary") {
+                            AttendanceSummaryCard(data = data, isHindi = isHindi)
+                        }
+
+                        if (data.days.isEmpty() && data.recentDays.isNotEmpty()) {
+                            val recentGrids = AttendanceCalendarBuilder.buildGrids(data)
+                            if (recentGrids.isNotEmpty()) {
+                                itemsIndexed(
+                                    items = recentGrids,
+                                    key = { idx, grid -> "recent_grid_${grid.monthKey}_$idx" },
+                                ) { gridIdx, grid ->
+                                    AttendanceRecentCalendarCard(
+                                        grid = grid,
+                                        gridIdx = gridIdx,
+                                        recentCount = data.recentDays.size,
+                                        isHindi = isHindi,
+                                        onSelectDay = { day ->
+                                            selectedDayDetail = AttendanceDayDetailSelection(
+                                                day = day,
+                                                monthKey = grid.monthKey,
+                                                monthFallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
                                             )
-                                            if (data.days.isEmpty() && monthTitle.isNotBlank()) {
-                                                Text(
-                                                    text = monthTitle,
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                            }
-                                            val rateLabel = if (data.days.isEmpty() && data.has30DaySummary) {
-                                                stringResource(R.string.attendance_30d_summary_label)
-                                            } else {
-                                                stringResource(R.string.attendance_rate_label)
-                                            }
-                                            Text(
-                                                text = rateLabel,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Text(
-                                                text = "${data.percentage}%",
-                                                style = MaterialTheme.typography.displaySmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = semantics.present,
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        LinearProgressIndicator(
-                                            progress = { (data.percentage / 100f).coerceIn(0f, 1f) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(8.dp)
-                                                .clip(RoundedCornerShape(50)),
-                                            color = semantics.present,
-                                        )
-                                        Spacer(modifier = Modifier.height(14.dp))
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            StatusChip(
-                                                text = "${stringResource(R.string.attendance_present_label)}: ${data.presentCount}",
-                                                tone = StatusTone.SUCCESS,
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                            )
-                                            StatusChip(
-                                                text = "${stringResource(R.string.attendance_absent_label)}: ${data.absentCount}",
-                                                tone = StatusTone.DANGER,
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                            )
-                                            StatusChip(
-                                                text = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
-                                                tone = StatusTone.WARNING,
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                            )
-                                            if (data.days.isNotEmpty() || data.holidayCount > 0) {
-                                                StatusChip(
-                                                    text = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
-                                                    tone = StatusTone.NEUTRAL,
-                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                                )
-                                            }
-                                        }
-                                        if (data.totalDays30d > 0 || data.lastMarkedDate.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(12.dp))
-                                            FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier.testTag("attendance_30d_meta_row"),
-                                            ) {
-                                                if (data.totalDays30d > 0) {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.attendance_total_days_format,
-                                                            data.totalDays30d,
-                                                        ),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                                val formattedLastMarked = ParentDisplayFormatters.formatDate(
-                                                    raw = data.lastMarkedDate,
-                                                    isHindi = isHindi,
-                                                )
-                                                if (formattedLastMarked.isNotBlank() && formattedLastMarked != "—") {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.attendance_last_marked_format,
-                                                            formattedLastMarked,
-                                                        ),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                        },
+                                    )
                                 }
-
-                                if (data.days.isEmpty() && data.recentDays.isNotEmpty()) {
-                                    val recentGrids = AttendanceCalendarBuilder.buildGrids(data)
-                                    if (recentGrids.isNotEmpty()) {
-                                        val weekdayLabels = listOf(
-                                            stringResource(R.string.day_mon),
-                                            stringResource(R.string.day_tue),
-                                            stringResource(R.string.day_wed),
-                                            stringResource(R.string.day_thu),
-                                            stringResource(R.string.day_fri),
-                                            stringResource(R.string.day_sat),
-                                            stringResource(R.string.day_sun),
-                                        )
-                                        recentGrids.forEachIndexed { gridIdx, grid ->
-                                            StaggeredGlassEntrance(index = gridIdx + 1) {
-                                                LiquidGlassCard(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .testTag(
-                                                            if (gridIdx == 0) {
-                                                                "attendance_recent_calendar_card"
-                                                            } else {
-                                                                "attendance_recent_calendar_card_$gridIdx"
-                                                            },
-                                                        ),
-                                                    cornerRadius = 24.dp,
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.attendance_recent_calendar_title,
-                                                            data.recentDays.size,
-                                                        ),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
-                                                    val gridMonthTitle = ParentDisplayFormatters.formatMonthYear(
-                                                        monthKeyOrLabel = grid.monthKey,
-                                                        isHindi = isHindi,
-                                                        fallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
-                                                    )
-                                                    if (gridMonthTitle.isNotBlank()) {
-                                                        Text(
-                                                            text = gridMonthTitle,
-                                                            style = MaterialTheme.typography.labelLarge,
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(10.dp))
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                                    ) {
-                                                        weekdayLabels.forEach { label ->
-                                                            Text(
-                                                                text = label,
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                textAlign = TextAlign.Center,
-                                                                modifier = Modifier.weight(1f),
-                                                                maxLines = 1,
-                                                            )
-                                                        }
-                                                    }
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Column(
-                                                        modifier = Modifier.testTag(
-                                                            if (gridIdx == 0) {
-                                                                "attendance_recent_calendar_grid"
-                                                            } else {
-                                                                "attendance_recent_calendar_grid_$gridIdx"
-                                                            },
-                                                        ),
-                                                    ) {
-                                                        AttendanceCalendarGrid(
-                                                            firstDayOffset = grid.firstDayOffset,
-                                                            days = grid.days,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        StaggeredGlassEntrance(index = 1) {
-                                            LiquidGlassCard(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("attendance_recent_days_card"),
-                                                cornerRadius = 24.dp,
-                                            ) {
-                                                Text(
-                                                    text = stringResource(
-                                                        R.string.attendance_recent_days_title,
-                                                        data.recentDays.size,
-                                                    ),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                                Spacer(modifier = Modifier.height(10.dp))
-                                                FlowRow(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
-                                                    data.recentDays.forEachIndexed { idx, recentDay ->
-                                                        val chipTone = when (recentDay.status) {
-                                                            AttendanceStatus.PRESENT -> StatusTone.SUCCESS
-                                                            AttendanceStatus.ABSENT -> StatusTone.DANGER
-                                                            AttendanceStatus.LEAVE -> StatusTone.WARNING
-                                                            AttendanceStatus.HOLIDAY,
-                                                            AttendanceStatus.NO_DATA,
-                                                            -> StatusTone.NEUTRAL
-                                                        }
-                                                        val dateText = ParentDisplayFormatters.formatDate(
-                                                            raw = recentDay.date,
-                                                            isHindi = isHindi,
-                                                            compact = true,
-                                                        )
-                                                        val codeLabel = recentDay.rawStatus.ifBlank {
-                                                            stringResource(R.string.attendance_code_no_data)
-                                                        }
-                                                        val chipLabel = if (dateText.isNotBlank()) {
-                                                            "$dateText • $codeLabel"
-                                                        } else {
-                                                            codeLabel
-                                                        }
-                                                        StatusChip(
-                                                            text = chipLabel,
-                                                            tone = chipTone,
-                                                            cornerRadius = 12.dp,
-                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                                            modifier = Modifier.testTag("attendance_recent_day_chip_$idx"),
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (data.days.isNotEmpty()) {
-                                    StaggeredGlassEntrance(index = 1) {
-                                        LiquidGlassCard(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            cornerRadius = 24.dp,
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                IconButton(
-                                                    onClick = onPrevMonth,
-                                                    enabled = canGoPrev,
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("attendance_prev_month"),
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                                        contentDescription = stringResource(R.string.cd_prev_month),
-                                                    )
-                                                }
-                                                Text(
-                                                    text = ParentDisplayFormatters.formatMonthYear(
-                                                        monthKeyOrLabel = data.monthKey.ifBlank {
-                                                            data.displayMonth(isHindi)
-                                                        },
-                                                        isHindi = isHindi,
-                                                        fallback = data.displayMonth(isHindi),
-                                                    ),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .testTag("attendance_month_label"),
-                                                )
-                                                IconButton(
-                                                    onClick = onNextMonth,
-                                                    enabled = canGoNext,
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .testTag("attendance_next_month"),
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                                        contentDescription = stringResource(R.string.cd_next_month),
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.height(10.dp))
-
-                                            val weekdayLabels = listOf(
-                                                stringResource(R.string.day_mon),
-                                                stringResource(R.string.day_tue),
-                                                stringResource(R.string.day_wed),
-                                                stringResource(R.string.day_thu),
-                                                stringResource(R.string.day_fri),
-                                                stringResource(R.string.day_sat),
-                                                stringResource(R.string.day_sun),
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                            ) {
-                                                weekdayLabels.forEach { label ->
-                                                    Text(
-                                                        text = label,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        textAlign = TextAlign.Center,
-                                                        modifier = Modifier.weight(1f),
-                                                        maxLines = 1,
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            AttendanceCalendarGrid(
-                                                firstDayOffset = data.firstDayOffset,
-                                                days = data.days,
-                                            )
-                                        }
-                                    }
+                            } else {
+                                item(key = "recent_days_chips") {
+                                    AttendanceRecentDaysChipCard(data = data, isHindi = isHindi)
                                 }
                             }
+                        }
+
+                        if (data.days.isNotEmpty()) {
+                            item(key = "month_calendar") {
+                                AttendanceMonthCalendarCard(
+                                    data = data,
+                                    canGoPrev = canGoPrev,
+                                    canGoNext = canGoNext,
+                                    isHindi = isHindi,
+                                    onPrevMonth = onPrevMonth,
+                                    onNextMonth = onNextMonth,
+                                    onSelectDay = { day ->
+                                        selectedDayDetail = AttendanceDayDetailSelection(
+                                            day = day,
+                                            monthKey = data.monthKey,
+                                            monthFallback = data.displayMonth(isHindi),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+
+                        val absentEntries = ScreenViewStateMappers.extractAbsentDays(data)
+                        item(key = "absent_days") {
+                            AttendanceAbsentDaysCard(
+                                absentEntries = absentEntries,
+                                monthFallback = data.displayMonth(isHindi),
+                                isHindi = isHindi,
+                                onSelectAbsent = { entry ->
+                                    if (entry.dayOfMonth > 0) {
+                                        selectedDayDetail = AttendanceDayDetailSelection(
+                                            day = AttendanceDay(entry.dayOfMonth, AttendanceStatus.ABSENT),
+                                            monthKey = entry.monthKey.ifBlank { data.monthKey },
+                                            monthFallback = data.displayMonth(isHindi),
+                                        )
+                                    }
+                                },
+                            )
                         }
                     }
                 }
             }
         }
     }
+
+    val activeDetail = selectedDayDetail
+    if (activeDetail != null) {
+        val visual = rememberAttendanceStatusVisual(activeDetail.day.status)
+        val formattedDate = ScreenViewStateMappers.formatDaySheetDate(
+            day = activeDetail.day,
+            monthKey = activeDetail.monthKey,
+            monthFallback = activeDetail.monthFallback,
+            isHindi = isHindi,
+        )
+        val monthLabel = ParentDisplayFormatters.formatMonthYear(
+            monthKeyOrLabel = activeDetail.monthKey.ifBlank { activeDetail.monthFallback },
+            isHindi = isHindi,
+            fallback = activeDetail.monthFallback,
+        )
+        FormModalSheet(
+            title = stringResource(R.string.attendance_day_detail_title),
+            subtitle = formattedDate,
+            onDismissRequest = { selectedDayDetail = null },
+            testTag = "attendance_day_detail_sheet",
+            actions = {
+                PrimaryButton(
+                    text = stringResource(R.string.close_label),
+                    onClick = { selectedDayDetail = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "attendance_day_detail_close_button",
+                )
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+                DesignStatusChip(
+                    text = visual.label,
+                    tone = visual.tone,
+                    icon = visual.icon,
+                    testTag = "attendance_day_detail_status_chip",
+                )
+                DesignKeyValueRow(
+                    label = stringResource(R.string.attendance_day_detail_status_label),
+                    value = visual.label,
+                )
+                DesignKeyValueRow(
+                    label = stringResource(R.string.attendance_day_detail_code_label),
+                    value = visual.code,
+                )
+                if (monthLabel.isNotBlank()) {
+                    DesignKeyValueRow(
+                        label = stringResource(R.string.attendance_day_detail_month_label),
+                        value = monthLabel,
+                    )
+                }
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttendanceSummaryCard(
+    data: AttendanceSummary,
+    isHindi: Boolean,
+) {
+    val semantics = LocalSemanticColors.current
+    val clampedPct = data.percentage.coerceIn(0, 100)
+    val monthTitle = ParentDisplayFormatters.formatMonthYear(
+        monthKeyOrLabel = data.monthKey.ifBlank { data.displayMonth(isHindi) },
+        isHindi = isHindi,
+        fallback = data.displayMonth(isHindi),
+    )
+    val rateLabel = if (data.days.isEmpty() && data.has30DaySummary) {
+        stringResource(R.string.attendance_30d_summary_label)
+    } else {
+        stringResource(R.string.attendance_rate_label)
+    }
 
+    InfoCard(
+        elevated = true,
+        testTag = "attendance_summary_card",
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+        ) {
+            ProgressRing(
+                progress = clampedPct / 100f,
+                size = 68.dp,
+                strokeWidth = 6.dp,
+                indicatorColor = semantics.present,
+                contentDescriptionText = "$rateLabel: $clampedPct%",
+                testTag = "attendance_progress_ring",
+            ) {
+                Text(
+                    text = "$clampedPct%",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = semantics.present,
+                    maxLines = 1,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (data.days.isEmpty() && monthTitle.isNotBlank()) {
+                    Text(
+                        text = monthTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = rateLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (data.totalDays30d > 0 || data.lastMarkedDate.isNotBlank()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .padding(top = DesignTokens.Spacing.xxs)
+                            .testTag("attendance_30d_meta_row"),
+                    ) {
+                        if (data.totalDays30d > 0) {
+                            Text(
+                                text = stringResource(R.string.attendance_total_days_format, data.totalDays30d),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        val formattedLastMarked = ParentDisplayFormatters.formatDate(
+                            raw = data.lastMarkedDate,
+                            isHindi = isHindi,
+                        )
+                        if (formattedLastMarked.isNotBlank() && formattedLastMarked != "—") {
+                            Text(
+                                text = stringResource(R.string.attendance_last_marked_format, formattedLastMarked),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        ) {
+            DesignStatusChip(
+                text = "${stringResource(R.string.attendance_present_label)}: ${data.presentCount}",
+                tone = StatusTone.SUCCESS,
+                icon = Icons.Rounded.CheckCircle,
+            )
+            DesignStatusChip(
+                text = "${stringResource(R.string.attendance_absent_label)}: ${data.absentCount}",
+                tone = StatusTone.DANGER,
+                icon = Icons.Rounded.Cancel,
+            )
+            DesignStatusChip(
+                text = "${stringResource(R.string.attendance_leave_label)}: ${data.leaveCount}",
+                tone = StatusTone.WARNING,
+                icon = Icons.Rounded.Schedule,
+            )
+            if (data.days.isNotEmpty() || data.holidayCount > 0) {
+                DesignStatusChip(
+                    text = "${stringResource(R.string.attendance_holiday_label)}: ${data.holidayCount}",
+                    tone = StatusTone.NEUTRAL,
+                    icon = Icons.Rounded.Event,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttendanceRecentCalendarCard(
+    grid: AttendanceMonthGrid,
+    gridIdx: Int,
+    recentCount: Int,
+    isHindi: Boolean,
+    onSelectDay: (AttendanceDay) -> Unit,
+) {
+    InfoCard(
+        elevated = false,
+        testTag = if (gridIdx == 0) {
+            "attendance_recent_calendar_card"
+        } else {
+            "attendance_recent_calendar_card_$gridIdx"
+        },
+    ) {
+        Text(
+            text = stringResource(R.string.attendance_recent_calendar_title, recentCount),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        val gridMonthTitle = ParentDisplayFormatters.formatMonthYear(
+            monthKeyOrLabel = grid.monthKey,
+            isHindi = isHindi,
+            fallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
+        )
+        if (gridMonthTitle.isNotBlank()) {
+            Text(
+                text = gridMonthTitle,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        AttendanceWeekdayHeader()
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        Column(
+            modifier = Modifier.testTag(
+                if (gridIdx == 0) {
+                    "attendance_recent_calendar_grid"
+                } else {
+                    "attendance_recent_calendar_grid_$gridIdx"
+                },
+            ),
+        ) {
+            AttendanceCalendarGrid(
+                firstDayOffset = grid.firstDayOffset,
+                days = grid.days,
+                cellTagPrefix = if (gridIdx == 0) "attendance_day_cell_" else "attendance_recent_day_cell_${gridIdx}_",
+                onSelectDay = onSelectDay,
+            )
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        AttendanceLegendRow(showTestTag = gridIdx == 0)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttendanceRecentDaysChipCard(
+    data: AttendanceSummary,
+    isHindi: Boolean,
+) {
+    InfoCard(
+        elevated = false,
+        testTag = "attendance_recent_days_card",
+    ) {
+        Text(
+            text = stringResource(R.string.attendance_recent_days_title, data.recentDays.size),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        ) {
+            data.recentDays.forEachIndexed { idx, recentDay ->
+                val visual = rememberAttendanceStatusVisual(recentDay.status)
+                val dateText = ParentDisplayFormatters.formatDate(
+                    raw = recentDay.date,
+                    isHindi = isHindi,
+                    compact = true,
+                )
+                val codeLabel = recentDay.rawStatus.ifBlank { visual.code }
+                val chipLabel = if (dateText.isNotBlank() && dateText != "—") {
+                    "$dateText • $codeLabel"
+                } else {
+                    codeLabel
+                }
+                DesignStatusChip(
+                    text = chipLabel,
+                    tone = visual.tone,
+                    icon = visual.icon,
+                    testTag = "attendance_recent_day_chip_$idx",
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttendanceMonthCalendarCard(
+    data: AttendanceSummary,
+    canGoPrev: Boolean,
+    canGoNext: Boolean,
+    isHindi: Boolean,
+    onPrevMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onSelectDay: (AttendanceDay) -> Unit,
+) {
+    InfoCard(
+        elevated = false,
+        testTag = "attendance_month_card",
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(
+                onClick = onPrevMonth,
+                enabled = canGoPrev,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("attendance_prev_month"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.cd_prev_month),
+                )
+            }
+            Text(
+                text = ParentDisplayFormatters.formatMonthYear(
+                    monthKeyOrLabel = data.monthKey.ifBlank { data.displayMonth(isHindi) },
+                    isHindi = isHindi,
+                    fallback = data.displayMonth(isHindi),
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("attendance_month_label"),
+            )
+            IconButton(
+                onClick = onNextMonth,
+                enabled = canGoNext,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("attendance_next_month"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.cd_next_month),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        AttendanceWeekdayHeader()
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        AttendanceCalendarGrid(
+            firstDayOffset = data.firstDayOffset,
+            days = data.days,
+            cellTagPrefix = "attendance_day_cell_",
+            onSelectDay = onSelectDay,
+        )
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        Text(
+            text = stringResource(R.string.attendance_tap_day_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        AttendanceLegendRow(showTestTag = true)
+    }
+}
+
+@Composable
+private fun AttendanceWeekdayHeader() {
+    val weekdayLabels = listOf(
+        stringResource(R.string.day_mon),
+        stringResource(R.string.day_tue),
+        stringResource(R.string.day_wed),
+        stringResource(R.string.day_thu),
+        stringResource(R.string.day_fri),
+        stringResource(R.string.day_sat),
+        stringResource(R.string.day_sun),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        weekdayLabels.forEach { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttendanceLegendRow(showTestTag: Boolean) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (showTestTag) Modifier.testTag("attendance_legend_row") else Modifier),
+    ) {
+        DesignStatusChip(
+            text = "${stringResource(R.string.attendance_code_present)} • ${stringResource(R.string.attendance_present_label)}",
+            tone = StatusTone.SUCCESS,
+            icon = Icons.Rounded.CheckCircle,
+        )
+        DesignStatusChip(
+            text = "${stringResource(R.string.attendance_code_absent)} • ${stringResource(R.string.attendance_absent_label)}",
+            tone = StatusTone.DANGER,
+            icon = Icons.Rounded.Cancel,
+        )
+        DesignStatusChip(
+            text = "${stringResource(R.string.attendance_code_leave)} • ${stringResource(R.string.attendance_leave_label)}",
+            tone = StatusTone.WARNING,
+            icon = Icons.Rounded.Schedule,
+        )
+        DesignStatusChip(
+            text = "${stringResource(R.string.attendance_code_holiday)} • ${stringResource(R.string.attendance_holiday_label)}",
+            tone = StatusTone.NEUTRAL,
+            icon = Icons.Rounded.Event,
+        )
+    }
+}
+
+@Composable
+private fun AttendanceAbsentDaysCard(
+    absentEntries: List<AttendanceAbsentEntry>,
+    monthFallback: String,
+    isHindi: Boolean,
+    onSelectAbsent: (AttendanceAbsentEntry) -> Unit,
+) {
+    InfoCard(
+        elevated = false,
+        testTag = "attendance_absent_days_card",
+    ) {
+        Text(
+            text = stringResource(R.string.attendance_absent_days_title, absentEntries.size),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        if (absentEntries.isEmpty()) {
+            Text(
+                text = stringResource(R.string.attendance_no_absent_days),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            absentEntries.forEachIndexed { idx, entry ->
+                val dateLabel = if (entry.rawDate.isNotBlank()) {
+                    ParentDisplayFormatters.formatDate(entry.rawDate, isHindi = isHindi)
+                } else {
+                    ScreenViewStateMappers.formatDaySheetDate(
+                        day = AttendanceDay(entry.dayOfMonth, AttendanceStatus.ABSENT),
+                        monthKey = entry.monthKey,
+                        monthFallback = monthFallback,
+                        isHindi = isHindi,
+                    )
+                }
+                ListItemRow(
+                    title = dateLabel,
+                    leadingIcon = Icons.Rounded.Cancel,
+                    leadingTint = MaterialTheme.colorScheme.error,
+                    trailing = {
+                        DesignStatusChip(
+                            text = stringResource(R.string.status_absent),
+                            tone = StatusTone.DANGER,
+                            icon = Icons.Rounded.Cancel,
+                        )
+                    },
+                    onClick = if (entry.dayOfMonth > 0) ({ onSelectAbsent(entry) }) else null,
+                    testTag = "attendance_absent_row_$idx",
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun AttendanceCalendarGrid(
     firstDayOffset: Int,
     days: List<AttendanceDay>,
+    cellTagPrefix: String,
+    onSelectDay: (AttendanceDay) -> Unit,
 ) {
     val totalSlots = firstDayOffset + days.size
     val rows = (totalSlots + 6) / 7
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
         for (rowIdx in 0 until rows) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
             ) {
                 for (colIdx in 0 until 7) {
                     val slot = rowIdx * 7 + colIdx
                     val dayIndex = slot - firstDayOffset
                     if (dayIndex in days.indices) {
+                        val day = days[dayIndex]
                         CalendarDayCell(
-                            day = days[dayIndex],
+                            day = day,
+                            testTag = "$cellTagPrefix${day.dayOfMonth}",
+                            onClick = { onSelectDay(day) },
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -554,48 +790,25 @@ private fun AttendanceCalendarGrid(
 @Composable
 private fun CalendarDayCell(
     day: AttendanceDay,
+    testTag: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (tone, code, statusLabel) = when (day.status) {
-        AttendanceStatus.PRESENT -> Triple(
-            StatusTone.SUCCESS,
-            stringResource(R.string.attendance_code_present),
-            stringResource(R.string.status_present),
-        )
-        AttendanceStatus.ABSENT -> Triple(
-            StatusTone.DANGER,
-            stringResource(R.string.attendance_code_absent),
-            stringResource(R.string.status_absent),
-        )
-        AttendanceStatus.LEAVE -> Triple(
-            StatusTone.WARNING,
-            stringResource(R.string.attendance_code_leave),
-            stringResource(R.string.status_leave),
-        )
-        AttendanceStatus.HOLIDAY -> Triple(
-            StatusTone.NEUTRAL,
-            stringResource(R.string.attendance_code_holiday),
-            stringResource(R.string.status_holiday),
-        )
-        AttendanceStatus.NO_DATA -> Triple(
-            StatusTone.NEUTRAL,
-            stringResource(R.string.attendance_code_no_data),
-            stringResource(R.string.status_no_data),
-        )
-    }
-
-    val toneColors = rememberStatusToneColors(tone)
-    val shape = RoundedCornerShape(10.dp)
+    val visual = rememberAttendanceStatusVisual(day.status)
+    val toneColors = rememberStatusToneColors(visual.tone)
+    val shape = RoundedCornerShape(DesignTokens.Radius.sm)
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = DesignTokens.Touch.minTarget)
             .clip(shape)
             .background(toneColors.containerColor)
             .border(1.dp, toneColors.borderColor, shape)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = "${day.dayOfMonth}: $statusLabel ($code)"
+                contentDescription = "${day.dayOfMonth}: ${visual.label} (${visual.code})"
             }
-            .padding(vertical = 4.dp, horizontal = 2.dp),
+            .testTag(testTag)
+            .padding(vertical = DesignTokens.Spacing.xxs, horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -608,14 +821,52 @@ private fun CalendarDayCell(
                 fontWeight = FontWeight.SemiBold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,
+                softWrap = false,
             )
             Text(
-                text = code,
+                text = visual.code,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,
+                softWrap = false,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberAttendanceStatusVisual(status: AttendanceStatus): AttendanceStatusVisual {
+    return when (status) {
+        AttendanceStatus.PRESENT -> AttendanceStatusVisual(
+            tone = StatusTone.SUCCESS,
+            code = stringResource(R.string.attendance_code_present),
+            label = stringResource(R.string.status_present),
+            icon = Icons.Rounded.CheckCircle,
+        )
+        AttendanceStatus.ABSENT -> AttendanceStatusVisual(
+            tone = StatusTone.DANGER,
+            code = stringResource(R.string.attendance_code_absent),
+            label = stringResource(R.string.status_absent),
+            icon = Icons.Rounded.Cancel,
+        )
+        AttendanceStatus.LEAVE -> AttendanceStatusVisual(
+            tone = StatusTone.WARNING,
+            code = stringResource(R.string.attendance_code_leave),
+            label = stringResource(R.string.status_leave),
+            icon = Icons.Rounded.Schedule,
+        )
+        AttendanceStatus.HOLIDAY -> AttendanceStatusVisual(
+            tone = StatusTone.NEUTRAL,
+            code = stringResource(R.string.attendance_code_holiday),
+            label = stringResource(R.string.status_holiday),
+            icon = Icons.Rounded.Event,
+        )
+        AttendanceStatus.NO_DATA -> AttendanceStatusVisual(
+            tone = StatusTone.NEUTRAL,
+            code = stringResource(R.string.attendance_code_no_data),
+            label = stringResource(R.string.status_no_data),
+            icon = Icons.Rounded.Event,
+        )
     }
 }

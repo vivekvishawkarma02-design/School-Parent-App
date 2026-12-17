@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -38,12 +37,10 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -77,18 +74,20 @@ import com.example.parent.bus.BusTrackingEngine
 import com.example.parent.bus.RouteCacheOrigin
 import com.example.parent.bus.StopProgressStatus
 import com.example.parent.bus.StopTimelineItem
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.OfflineBanner
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.state.BusTrackingUiState
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.LocalReduceMotion
 import com.example.parent.ui.theme.LocalSemanticColors
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
-import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.rememberStatusToneColors
-import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
-import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 import kotlin.math.max
 import kotlin.math.min
 
@@ -102,24 +101,21 @@ fun BusTrackingScreen(
     onTapToContinue: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenMapsOverride: ((BusLatLng, String) -> Unit)? = null,
+    isOffline: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
-    val scrollBottomPadding = rememberScrollBottomPadding()
     val listState = rememberLazyListState()
     val subtitle = listOf(uiState.busName, uiState.busNumber)
         .filter { it.isNotBlank() }
         .joinToString(" • ")
         .takeIf { it.isNotBlank() }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .systemHorizontalCutoutPaddingIfNotConsumed()
-            .systemBottomInsetPaddingIfNotConsumed()
-            .testTag("bus_tracking_screen"),
-    ) {
+    ScreenScaffold(
+        modifier = modifier.testTag("bus_tracking_screen"),
+    ) { scrollBottomPadding ->
+        Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             AppTopHeader(
                 title = stringResource(R.string.bus_screen_title),
@@ -173,6 +169,12 @@ fun BusTrackingScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (isOffline) {
+                        item(key = "offline_banner") {
+                            OfflineBanner(isOffline = true)
+                        }
+                    }
+
                     item(key = "status_headline") {
                         BusStatusHeadlineCard(
                             uiState = uiState,
@@ -202,11 +204,10 @@ fun BusTrackingScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             if (uiState.routeCacheOrigin == RouteCacheOrigin.CACHED_OFFLINE_SAVED) {
-                                StatusChip(
+                                DesignStatusChip(
                                     text = stringResource(R.string.bus_saved_route_chip),
                                     tone = StatusTone.INFO,
-                                    cornerRadius = 10.dp,
-                                    modifier = Modifier.testTag("bus_saved_route_chip"),
+                                    testTag = "bus_saved_route_chip",
                                 )
                             }
                         }
@@ -218,6 +219,7 @@ fun BusTrackingScreen(
                                 tone = StatusTone.INFO,
                                 message = stringResource(R.string.bus_route_fallback_note),
                                 icon = Icons.Rounded.Info,
+                                cornerRadius = DesignTokens.Radius.card,
                                 testTag = "bus_route_fallback_note",
                             )
                         }
@@ -238,12 +240,13 @@ fun BusTrackingScreen(
                             tone = StatusTone.NEUTRAL,
                             message = stringResource(R.string.bus_privacy_note),
                             icon = Icons.Rounded.Lock,
-                            cornerRadius = 18.dp,
+                            cornerRadius = DesignTokens.Radius.card,
                             testTag = "bus_privacy_note",
                         )
                     }
                 }
             }
+        }
         }
     }
 }
@@ -317,7 +320,7 @@ private fun BusRouteCanvasCard(
     val hasPolyline = uiState.polyline.size >= 2
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
         color = colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, colorScheme.outlineVariant),
         modifier = modifier.testTag("bus_route_map_card"),
@@ -357,7 +360,7 @@ private fun BusRouteCanvasCard(
                     }
 
                     val allPts = buildList {
-                        coordStops.forEach { add(it.stop.toLatLngOrNull()!!) }
+                        coordStops.forEach { it.stop.toLatLngOrNull()?.let { pt -> add(pt) } }
                         interpolatedBusPos?.let { add(it) }
                     }
                     if (allPts.isEmpty()) return@Canvas
@@ -421,7 +424,8 @@ private fun BusRouteCanvasCard(
                     }
 
                     coordStops.forEach { item ->
-                        val off = project(item.stop.toLatLngOrNull()!!)
+                        val pt = item.stop.toLatLngOrNull() ?: return@forEach
+                        val off = project(pt)
                         if (item.isChildStop) {
                             drawCircle(
                                 color = childHaloColor.copy(alpha = 0.24f),
@@ -508,42 +512,26 @@ private fun BusRouteCanvasCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                StatusChip(
+                DesignStatusChip(
                     text = if (uiState.activeShift == BusShift.EVENING) {
                         stringResource(R.string.bus_shift_evening)
                     } else {
                         stringResource(R.string.bus_shift_morning)
                     },
                     tone = StatusTone.INFO,
-                    cornerRadius = 10.dp,
                 )
 
                 val mapsTarget = uiState.googleMapsTarget
                 if (mapsTarget != null) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = stringResource(R.string.bus_open_in_maps_button),
                         onClick = {
                             val label = uiState.childStopName.ifBlank { uiState.busName }
                             onOpenMaps(mapsTarget, label)
                         },
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("bus_open_maps_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.bus_open_in_maps_button),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        testTag = "bus_open_maps_button",
+                    )
                 }
             }
         }
@@ -608,12 +596,10 @@ private fun BusStatusHeadlineCard(
 
     val toneColors = rememberStatusToneColors(tone)
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("bus_status_headline_card"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 22.dp,
+        testTag = "bus_status_headline_card",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -669,21 +655,17 @@ private fun BusStatusHeadlineCard(
                 tone = StatusTone.WARNING,
                 message = stringResource(R.string.bus_listen_timeout_note),
                 icon = Icons.Rounded.Schedule,
+                cornerRadius = DesignTokens.Radius.card,
                 testTag = "bus_timeout_banner",
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.bus_tap_to_continue_button),
                 onClick = onTapToContinue,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("bus_tap_continue_button"),
-            ) {
-                Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.bus_tap_to_continue_button))
-            }
+                icon = Icons.Rounded.PlayArrow,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "bus_tap_continue_button",
+            )
         }
     }
 }
@@ -695,11 +677,9 @@ private fun BusBoardingAndShiftCard(
     isHindi: Boolean,
     onSelectShift: (BusShift) -> Unit,
 ) {
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("bus_boarding_shift_card"),
-        cornerRadius = 20.dp,
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
+        testTag = "bus_boarding_shift_card",
     ) {
         Text(
             text = stringResource(R.string.bus_boarding_section_title),
@@ -735,7 +715,7 @@ private fun BusBoardingAndShiftCard(
                     selected = selected,
                     onClick = { onSelectShift(shift) },
                     label = { Text(label) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(DesignTokens.Radius.md),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = selected,
@@ -758,11 +738,10 @@ private fun BoardingMilestoneChip(
 ) {
     val label = if (isHindi) milestone.labelHi else milestone.labelEn
     val text = if (milestone.timeIst.isNotBlank()) "$label ${milestone.timeIst}" else label
-    StatusChip(
+    DesignStatusChip(
         text = text,
         tone = if (milestone.completed) StatusTone.SUCCESS else StatusTone.NEUTRAL,
-        cornerRadius = 10.dp,
-        modifier = Modifier.testTag("bus_boarding_milestone_$index"),
+        testTag = "bus_boarding_milestone_$index",
     )
 }
 
@@ -779,12 +758,10 @@ private fun BusStopStepperRow(
     }
     val toneColors = rememberStatusToneColors(tone)
 
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("bus_stop_row_${item.displayNumber}"),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = item.isChildStop || item.status == StopProgressStatus.CURRENT,
-        cornerRadius = 18.dp,
+        testTag = "bus_stop_row_${item.displayNumber}",
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -827,21 +804,15 @@ private fun BusStopStepperRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    StatusChip(
+                    DesignStatusChip(
                         text = stringResource(statusLabelRes),
                         tone = tone,
-                        cornerRadius = 8.dp,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        textStyle = MaterialTheme.typography.labelSmall,
                     )
                     if (item.isChildStop) {
-                        StatusChip(
+                        DesignStatusChip(
                             text = stringResource(R.string.bus_your_child_stop_badge),
                             tone = StatusTone.WARNING,
-                            cornerRadius = 8.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            textStyle = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.testTag("bus_child_stop_badge"),
+                            testTag = "bus_child_stop_badge",
                         )
                     }
                 }

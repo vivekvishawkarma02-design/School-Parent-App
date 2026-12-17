@@ -2,6 +2,22 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [UI-P2] — 2026-12-16
+
+### Added
+- `ui/design/DesignExtras.kt` (`DesignLoadingSkeletonList`, `DesignKeyValueRow`, `DesignSegmentButton`, `DesignDataErrorState`, `DesignUpdateRequiredCard`) and `ui/design/DesignTimeline.kt` (`DesignStatusTimelineItem`, `DesignStatusTimeline`), keeping all `ui/design/*.kt` files under 400 lines.
+- `ui/screens/ScreenViewStateMappers.kt` with pure view-state helpers (attendance absent-day extraction & date formatting, overflow-safe fee totals & installment status, capped diary filtering, exam results trend, and first-run tips visibility).
+- `ui/screens/FirstRunTipsCard.kt` (`HomeFirstRunTipsCard`) showing a one-time dismissible 3-tip onboarding card on Home (switch child, learning hub, notices) after the parent's first successful real child link, backed by local-only `PreferencesRepository` flags (`firstRunTipsDismissedFlow`, `hasCompletedFirstChildLinkFlow`) and `rememberFirstRunTipsState` in `ParentShellComponents.kt` with 0 net lines added to `ParentAppViewModel.kt`.
+- Matching Hindi and English string pairs in `values/strings.xml` and `values-en/strings.xml` (36 pairs) for UI-P2 labels, statuses, and first-run tips.
+- `UiBatch2UnitTest.kt`, `UiBatch2ScreensTest.kt`, and `UiBatch2GuardAndEntryTest.kt`.
+
+### Changed
+- Migrated all remaining screens to `ui/design/*` (`ScreenScaffold`, `InfoCard`, `StatCard`, `DesignStatusChip`, `FormField`, `PrimaryButton`/`SecondaryButton`/`AppTextButton`/`DestructiveButton`, `ShortDialog`, `FormModalSheet`, `OfflineBanner`, shared loading/empty/error states): Attendance, Fees, Notices & Diary, Notice/Diary Detail, Homework, Timetable, School Calendar, Curriculum, Library, Results, Bus Tracking, Splash & Sign-In, Two-Step Add Child, Legacy Link Child, Link Check, App Lock, About & Licenses, and Legal & Account Deletion.
+- Wired `isOffline` (and `nowMsProvider` for `FeesScreen`) from `MainPortalContent.kt` and `LearningSubScreensHost.kt`, and wired first-run tips completion (both two-step and legacy real-child linking) and dismissal from `SchoolParentApp.kt`.
+- Swept remaining hardcoded colors, radii, font sizes, `LiquidGlassCard(`, `GlassErrorStateCard`/`GlassAppUpdateRequiredCard`, `OutlinedTextField(`, and bare `StatusChip(` references outside `ui/theme/` and `ui/design/` (including `AppFeedbackHost.kt`, `FloatingGlassBottomBar.kt`, `HomeScreen.kt`, `HomeComponents.kt`, `CurriculumAndLibraryHomeCards.kt`, `LearningHomeCards.kt`, and `LearningHubScreen.kt`), and localized `"अभिभावक (Demo)"` in `ParentAppViewModel.kt` to `R.string.demo_parent_name`.
+- Updated `DesignTokens.kt` (added `Radius.xs/sm/md`, `TypeScale.badge/badgeLineHeight`, `Semantic.loadingScrimGlass/Opaque`), `DesignInputs.kt` (`supportingTextTestTag` on `FormField`), `docs/UI_DESIGN_SYSTEM.md`, `docs/UI_SCREEN_STATUS.md`, and `docs/INDEX.md`.
+- Kept Firestore call sites unchanged, manifest permissions unchanged (`INTERNET`, `ACCESS_NETWORK_STATE`, `AD_ID`), and `bus_live_enabled_parent` / ads policy / auth / repositories (outside local-only tips prefs) untouched.
+
 ## [UI-P1] — 2026-12-16
 
 ### Added

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,17 +23,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.model.CurriculumSubjectProgress
 import com.example.parent.model.LibrarySummary
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.theme.DemoBadge
-import com.example.parent.ui.theme.LiquidGlassCard
 import com.example.parent.ui.theme.ParentDisplayFormatters
-import com.example.parent.ui.theme.StatusChip
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
 
@@ -137,13 +136,11 @@ private fun CompactChapterHomeCard(
     badgeTestTag: String? = null,
 ) {
     val toneColors = rememberStatusToneColors(iconTone)
-    LiquidGlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag),
+    InfoCard(
+        modifier = Modifier.fillMaxWidth(),
         elevated = true,
-        cornerRadius = 24.dp,
         onClick = onClick,
+        testTag = testTag,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -151,7 +148,7 @@ private fun CompactChapterHomeCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(DesignTokens.Radius.card),
                 color = toneColors.containerColor,
                 border = BorderStroke(1.dp, toneColors.borderColor),
                 modifier = Modifier.size(48.dp),
@@ -185,14 +182,11 @@ private fun CompactChapterHomeCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (!badgeText.isNullOrBlank()) {
-                            StatusChip(
+                            DesignStatusChip(
                                 text = badgeText,
                                 tone = badgeTone,
                                 icon = badgeIcon,
-                                cornerRadius = 10.dp,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                textStyle = MaterialTheme.typography.labelSmall,
-                                modifier = if (badgeTestTag != null) Modifier.testTag(badgeTestTag) else Modifier,
+                                testTag = badgeTestTag,
                             )
                         }
                         if (showDemoBadge) {
