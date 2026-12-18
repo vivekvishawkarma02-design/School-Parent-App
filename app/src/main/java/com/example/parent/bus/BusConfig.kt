@@ -16,6 +16,7 @@ data class ParentBusConfig(
     val busLiveMaxListenMinutes: Long = DEFAULT_BUS_LIVE_MAX_LISTEN_MINUTES,
     val busStatusRefreshSec: Long = DEFAULT_BUS_STATUS_REFRESH_SEC,
     val busRouteCacheMinutes: Long = DEFAULT_BUS_ROUTE_CACHE_MINUTES,
+    val busContractV11EnabledParent: Boolean = DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT,
 ) {
     fun clamped(): ParentBusConfig = copy(
         busLiveStaleMinutes = busLiveStaleMinutes.coerceIn(MIN_STALE_MINUTES, MAX_STALE_MINUTES),
@@ -38,12 +39,14 @@ data class ParentBusConfig(
 
     companion object {
         const val KEY_BUS_LIVE_ENABLED_PARENT = "bus_live_enabled_parent"
+        const val KEY_BUS_CONTRACT_V11_ENABLED_PARENT = "bus_contract_v11_enabled_parent"
         const val KEY_BUS_LIVE_STALE_MINUTES = "bus_live_stale_minutes"
         const val KEY_BUS_LIVE_MAX_LISTEN_MINUTES = "bus_live_max_listen_minutes"
         const val KEY_BUS_STATUS_REFRESH_SEC = "bus_status_refresh_sec"
         const val KEY_BUS_ROUTE_CACHE_MINUTES = "bus_route_cache_minutes"
 
         const val DEFAULT_BUS_LIVE_ENABLED_PARENT = false
+        const val DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT = false
         const val DEFAULT_BUS_LIVE_STALE_MINUTES = 10L
         const val DEFAULT_BUS_LIVE_MAX_LISTEN_MINUTES = 30L
         const val DEFAULT_BUS_STATUS_REFRESH_SEC = 60L
@@ -63,6 +66,7 @@ data class ParentBusConfig(
 
         fun defaultMap(): Map<String, Any> = mapOf(
             KEY_BUS_LIVE_ENABLED_PARENT to DEFAULT_BUS_LIVE_ENABLED_PARENT,
+            KEY_BUS_CONTRACT_V11_ENABLED_PARENT to DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT,
             KEY_BUS_LIVE_STALE_MINUTES to DEFAULT_BUS_LIVE_STALE_MINUTES,
             KEY_BUS_LIVE_MAX_LISTEN_MINUTES to DEFAULT_BUS_LIVE_MAX_LISTEN_MINUTES,
             KEY_BUS_STATUS_REFRESH_SEC to DEFAULT_BUS_STATUS_REFRESH_SEC,
@@ -71,6 +75,7 @@ data class ParentBusConfig(
 
         fun fromMap(raw: Map<String, Any?>): ParentBusConfig {
             val enabled = parseStrictBooleanFalseDefault(raw[KEY_BUS_LIVE_ENABLED_PARENT])
+            val contractV11Enabled = parseStrictBooleanFalseDefault(raw[KEY_BUS_CONTRACT_V11_ENABLED_PARENT])
             val staleMin = parseLongOrDefault(raw[KEY_BUS_LIVE_STALE_MINUTES], DEFAULT_BUS_LIVE_STALE_MINUTES)
             val maxListenMin = parseLongOrDefault(
                 raw[KEY_BUS_LIVE_MAX_LISTEN_MINUTES],
@@ -84,18 +89,13 @@ data class ParentBusConfig(
                 busLiveMaxListenMinutes = maxListenMin,
                 busStatusRefreshSec = refreshSec,
                 busRouteCacheMinutes = routeCacheMin,
+                busContractV11EnabledParent = contractV11Enabled,
             ).clamped()
         }
 
         fun fromRemoteConfig(remoteConfig: FirebaseRemoteConfig): ParentBusConfig {
-            val enabled = runCatching {
-                val value = remoteConfig.getValue(KEY_BUS_LIVE_ENABLED_PARENT)
-                if (value.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) {
-                    false
-                } else {
-                    value.asString().trim().equals("true", ignoreCase = true)
-                }
-            }.getOrDefault(false)
+            val enabled = readStrictBooleanFlag(remoteConfig, KEY_BUS_LIVE_ENABLED_PARENT)
+            val contractV11Enabled = readStrictBooleanFlag(remoteConfig, KEY_BUS_CONTRACT_V11_ENABLED_PARENT)
 
             val staleMin = runCatching {
                 remoteConfig.getLong(KEY_BUS_LIVE_STALE_MINUTES)
@@ -119,7 +119,19 @@ data class ParentBusConfig(
                 busLiveMaxListenMinutes = maxListenMin,
                 busStatusRefreshSec = refreshSec,
                 busRouteCacheMinutes = routeCacheMin,
+                busContractV11EnabledParent = contractV11Enabled,
             ).clamped()
+        }
+
+        private fun readStrictBooleanFlag(remoteConfig: FirebaseRemoteConfig, key: String): Boolean {
+            return runCatching {
+                val value = remoteConfig.getValue(key)
+                if (value.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) {
+                    false
+                } else {
+                    value.asString().trim().equals("true", ignoreCase = true)
+                }
+            }.getOrDefault(false)
         }
 
         internal fun parseStrictBooleanFalseDefault(raw: Any?): Boolean {

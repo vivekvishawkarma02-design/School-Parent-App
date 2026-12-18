@@ -16,7 +16,16 @@ object BusParsers {
 
     const val MAX_ROUTE_STOPS = 40
     const val MAX_ROUTE_SHIFTS = 2
-    private val SENSITIVE_STRIPPED_KEYS = setOf("driverUid", "tripId")
+    private val SENSITIVE_STRIPPED_KEYS = setOf(
+        "driverUid",
+        "driverName",
+        "helperUid",
+        "helperName",
+        "markedBy",
+        "markedByUid",
+        "markedByName",
+        "tripId",
+    )
 
     fun parseBusLive(
         raw: Map<String, Any?>,
@@ -70,6 +79,12 @@ object BusParsers {
         val atStopOrder = asIntOrNull(sanitized["atStopOrder"])?.takeIf { it in 1..200 }
         val atStopId = asCleanString(sanitized["atStopId"])
         val atStopName = asCleanString(sanitized["atStopName"])
+        val statusCode = parseBusLiveStatusCode(sanitized["statusCode"])
+        val statusNoteCode = if (status == BusTripStatus.ENDED || statusCode == BusLiveStatusCode.ENDED) {
+            null
+        } else {
+            parseBusLiveStatusNoteCode(sanitized["statusNoteCode"])
+        }
 
         return BusLiveSnapshot(
             schemaVersion = schemaVersion,
@@ -86,6 +101,8 @@ object BusParsers {
             atStopId = atStopId,
             atStopName = atStopName,
             updatedAtMs = updatedAtMs,
+            statusCode = statusCode,
+            statusNoteCode = statusNoteCode,
         )
     }
 
@@ -202,6 +219,7 @@ object BusParsers {
         val status = when (rawStatus) {
             "DROPPED", "ALIGHTED" -> BusBoardingStatus.DROPPED
             "BOARDED", "PICKED_UP" -> BusBoardingStatus.BOARDED
+            "ABSENT", "NOT_COMING", "SKIPPED" -> BusBoardingStatus.ABSENT
             "WAITING", "NOT_BOARDED", "" -> when {
                 droppedAtMs != null && droppedAtMs > 0L -> BusBoardingStatus.DROPPED
                 boardedAtMs != null && boardedAtMs > 0L -> BusBoardingStatus.BOARDED
@@ -232,6 +250,29 @@ object BusParsers {
             dateKeyFallback = dateKeyFallback,
         )
         return parseChildBusStatus(jsonObjectToMap(obj), dateKeyFallback)
+    }
+
+    fun parseBusLiveStatusCode(raw: Any?): BusLiveStatusCode? {
+        val text = (raw as? String)?.trim()?.uppercase(Locale.US) ?: return null
+        return when (text) {
+            "RUNNING" -> BusLiveStatusCode.RUNNING
+            "DELAYED" -> BusLiveStatusCode.DELAYED
+            "BREAKDOWN" -> BusLiveStatusCode.BREAKDOWN
+            "ARRIVED" -> BusLiveStatusCode.ARRIVED
+            "ENDED" -> BusLiveStatusCode.ENDED
+            else -> null
+        }
+    }
+
+    fun parseBusLiveStatusNoteCode(raw: Any?): BusLiveStatusNoteCode? {
+        val text = (raw as? String)?.trim()?.uppercase(Locale.US) ?: return null
+        return when (text) {
+            "TRAFFIC" -> BusLiveStatusNoteCode.TRAFFIC
+            "TYRE" -> BusLiveStatusNoteCode.TYRE
+            "ENGINE" -> BusLiveStatusNoteCode.ENGINE
+            "OTHER" -> BusLiveStatusNoteCode.OTHER
+            else -> null
+        }
     }
 
     internal fun parseShift(raw: Any?): BusShift? {

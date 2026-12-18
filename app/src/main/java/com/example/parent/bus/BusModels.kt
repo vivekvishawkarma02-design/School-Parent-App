@@ -16,6 +16,30 @@ enum class BusBoardingStatus(val wireValue: String) {
     WAITING("WAITING"),
     BOARDED("BOARDED"),
     DROPPED("DROPPED"),
+    ABSENT("ABSENT"),
+}
+
+/**
+ * Optional operational status code from `busLive/{busKey}.statusCode` (Bus Contract v1.1).
+ * Unknown future values parse to `null` and must never crash or be rendered raw.
+ */
+enum class BusLiveStatusCode(val wireValue: String) {
+    RUNNING("RUNNING"),
+    DELAYED("DELAYED"),
+    BREAKDOWN("BREAKDOWN"),
+    ARRIVED("ARRIVED"),
+    ENDED("ENDED"),
+}
+
+/**
+ * Optional reason code paired with `statusCode` while running (Bus Contract v1.1).
+ * Unknown future values parse to `null` and must never be rendered raw.
+ */
+enum class BusLiveStatusNoteCode(val wireValue: String) {
+    TRAFFIC("TRAFFIC"),
+    TYRE("TYRE"),
+    ENGINE("ENGINE"),
+    OTHER("OTHER"),
 }
 
 enum class StopProgressStatus {
@@ -80,7 +104,7 @@ data class BusRoute(
 
 /**
  * Live telemetry snapshot parsed from `organisations/{orgId}/busLive/{busKey}`.
- * Privacy rule: `driverUid` and `tripId` are stripped on parse and MUST NEVER exist in this model.
+ * Privacy rule: driver/helper/trip/marker identifiers are stripped on parse and MUST NEVER exist in this model.
  */
 data class BusLiveSnapshot(
     val schemaVersion: Int = 1,
@@ -97,6 +121,8 @@ data class BusLiveSnapshot(
     val atStopId: String = "",
     val atStopName: String = "",
     val updatedAtMs: Long = 0L,
+    val statusCode: BusLiveStatusCode? = null,
+    val statusNoteCode: BusLiveStatusNoteCode? = null,
 ) {
     val hasCoordinates: Boolean
         get() = lat != null && lng != null &&

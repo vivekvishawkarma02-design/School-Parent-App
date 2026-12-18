@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -183,15 +182,7 @@ fun TopStatusBarScrim(
         modifier = modifier
             .fillMaxWidth()
             .height(totalHeight)
-            .background(
-                brush = Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to bgColor.copy(alpha = scrimAlpha),
-                        0.62f to bgColor.copy(alpha = scrimAlpha * 0.55f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-            )
+            .background(color = bgColor.copy(alpha = scrimAlpha))
             .clearAndSetSemantics { this.testTag = "top_status_bar_scrim" },
     )
 }

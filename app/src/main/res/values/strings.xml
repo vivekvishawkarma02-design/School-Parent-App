@@ -542,8 +542,8 @@
     <string name="link_check_ads_last_startup">अंतिम स्टार्टअप विज्ञापन, भारतीय समय</string>
     <string name="link_check_ads_last_error">अंतिम विज्ञापन त्रुटि</string>
     <string name="link_check_ads_id_mode">विज्ञापन ID मोड</string>
-    <string name="link_check_ads_id_mode_test">टेस्ट ID (Debug / Demo)</string>
-    <string name="link_check_ads_id_mode_real">रिलीज़ ID (Production)</string>
+    <string name="link_check_ads_id_mode_test">टेस्ट ID</string>
+    <string name="link_check_ads_id_mode_real">रिलीज़ ID</string>
     <string name="link_check_ads_enabled_yes">हाँ (चालू)</string>
     <string name="link_check_ads_enabled_no">नहीं (बंद)</string>
     <string name="link_check_ads_never">अभी तक नहीं</string>
@@ -740,4 +740,23 @@
     <string name="cd_clear_search">खोज साफ़ करें</string>
     <string name="cd_toggle_section">अनुभाग खोलें या बंद करें</string>
     <string name="add_child_sheet_title">बच्चा जोड़ें</string>
+
+    <!-- Bus Contract v1.1 -->
+    <string name="bus_shift_card_morning">सुबह पिकअप</string>
+    <string name="bus_shift_card_evening">शाम ड्रॉप</string>
+    <string name="bus_boarding_waiting_v11">बस की प्रतीक्षा</string>
+    <string name="bus_boarding_chip_boarded">बस में बैठे</string>
+    <string name="bus_boarding_chip_dropped">उतरे</string>
+    <string name="bus_boarding_chip_absent">अनुपस्थित</string>
+    <string name="bus_live_banner_delayed_title">बस देरी से चल रही है</string>
+    <string name="bus_live_banner_delayed_default">बस निर्धारित समय से थोड़ा पीछे है।</string>
+    <string name="bus_live_banner_breakdown_title">बस में तकनीकी समस्या</string>
+    <string name="bus_live_banner_breakdown_default">बस अस्थायी रूप से रुकी हुई है।</string>
+    <string name="bus_live_banner_arrived_title">बस पहुँच गई है</string>
+    <string name="bus_live_banner_arrived_subtitle">बस अपने गंतव्य पर पहुँच चुकी है।</string>
+    <string name="bus_live_ended_badge">यात्रा पूरी</string>
+    <string name="bus_live_note_traffic">कारण: रास्ते में ट्रैफ़िक जाम</string>
+    <string name="bus_live_note_tyre">कारण: टायर की समस्या</string>
+    <string name="bus_live_note_engine">कारण: इंजन की समस्या</string>
+    <string name="bus_live_note_other">कारण: अन्य मार्ग स्थिति</string>
 </resources>

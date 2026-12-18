@@ -2,6 +2,24 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P-bus] — 2026-12-17
+
+### Added
+- Remote Config flag `bus_contract_v11_enabled_parent` (strict default `false`) in `ParentBusConfig` (`bus/BusConfig.kt`), keeping flag-OFF behaviour identical to P18-v2.
+- `BusBoardingStatus.ABSENT`, `BusLiveStatusCode` (`RUNNING`, `DELAYED`, `BREAKDOWN`, `ARRIVED`, `ENDED`), `BusLiveStatusNoteCode` (`TRAFFIC`, `TYRE`, `ENGINE`, `OTHER`), and optional `statusCode`/`statusNoteCode` fields on `BusLiveSnapshot` (`bus/BusModels.kt`).
+- Canonical `childBusStatusDocId(childKey, dateKeyIst, shift)` helper and shift-aware `ChildBusStatusReader.getTodayStatus` (`_M`, `_E`, legacy fallback once per 5 minutes only when all needed shift docs are missing, hard cap 3 gets per refresh, `morning`/`evening` fields on `ChildBusStatusReadResult`).
+- `ui/screens/BusContractV11Components.kt` (`BusLiveContractStatusSection`, `BusShiftBoardingCards`) built on existing `InfoCard`, `DesignStatusChip`, `StatusMessageBox`, `DesignTokens`, and `LocalReduceMotion`.
+- 17 matching Hindi/English string pairs in `values/strings.xml` and `values-en/strings.xml` for shift cards, boarding chips, `busLive` operational banners, reason notes, and the `ENDED` badge.
+- `BusContractV11UnitTest.kt` and `BusContractV11UiTest.kt` covering the flag, ID builder + source scan, shift-aware reader/cache/coalescing, parser safety, `ENDED` coordinate dropping, UI cards/banners (Hindi `320 dp` / `1.3x` font scale & English), and raw-enum / `Brush.` / string parity guards.
+
+### Changed
+- `BusParsers.kt`: added defensive string-only parsers for `statusCode` and `statusNoteCode` (clearing `statusNoteCode` on `ENDED`), added `ABSENT`/`NOT_COMING`/`SKIPPED` boarding parsing, and expanded `SENSITIVE_STRIPPED_KEYS` to strip `markedBy*`, `helper*`, and `driver*` identity fields.
+- `BusTrackingEngine.kt` & `BusTrackingViewModel.kt`: gated `statusCode == ENDED` transition (dropping live coordinates/kinematics) and shift-aware boarding caching/selection behind `bus_contract_v11_enabled_parent`, keeping `ParentAppViewModel.kt` unchanged.
+- `BusTrackingScreen.kt` & `HomeComponents.kt`: wired v1.1 status banners/badge (suppressed for `RUNNING`, `null`, and stale telemetry), `ENDED` coordinate suppression, shift boarding cards, and `ABSENT` warning chip tone.
+- `ui/theme/SystemInsetsHeader.kt`: replaced `Brush.verticalGradient` in `TopStatusBarScrim` with a flat translucent tonal background (`bgColor.copy(alpha = scrimAlpha)`), bringing `Brush.` usage in `app/src/main` to 0.
+- `values/strings.xml` & `values-en/strings.xml`: removed parenthetical suffixes from `link_check_ads_id_mode_test` and `link_check_ads_id_mode_real` (single language each).
+- Updated `docs/PARENT_BUS_FEATURE.md` (flag, read/fallback rules, rollout order) and `docs/UI_SCREEN_STATUS.md`.
+
 ## [UI-P2] — 2026-12-16
 
 ### Added

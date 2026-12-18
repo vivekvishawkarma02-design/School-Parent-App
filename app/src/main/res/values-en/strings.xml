@@ -542,8 +542,8 @@
     <string name="link_check_ads_last_startup">Last startup ad (IST)</string>
     <string name="link_check_ads_last_error">Last ad error</string>
     <string name="link_check_ads_id_mode">Ad ID mode</string>
-    <string name="link_check_ads_id_mode_test">Test IDs (Debug / Demo)</string>
-    <string name="link_check_ads_id_mode_real">Release IDs (Production)</string>
+    <string name="link_check_ads_id_mode_test">Test IDs</string>
+    <string name="link_check_ads_id_mode_real">Release IDs</string>
     <string name="link_check_ads_enabled_yes">Enabled</string>
     <string name="link_check_ads_enabled_no">Disabled</string>
     <string name="link_check_ads_never">Never</string>
@@ -740,4 +740,23 @@
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_toggle_section">Expand or collapse section</string>
     <string name="add_child_sheet_title">Add child</string>
+
+    <!-- Bus Contract v1.1 -->
+    <string name="bus_shift_card_morning">Morning pickup</string>
+    <string name="bus_shift_card_evening">Evening drop</string>
+    <string name="bus_boarding_waiting_v11">Waiting for bus</string>
+    <string name="bus_boarding_chip_boarded">Boarded</string>
+    <string name="bus_boarding_chip_dropped">Dropped</string>
+    <string name="bus_boarding_chip_absent">Absent</string>
+    <string name="bus_live_banner_delayed_title">Bus is delayed</string>
+    <string name="bus_live_banner_delayed_default">The bus is running behind schedule.</string>
+    <string name="bus_live_banner_breakdown_title">Bus breakdown reported</string>
+    <string name="bus_live_banner_breakdown_default">The bus is temporarily stopped.</string>
+    <string name="bus_live_banner_arrived_title">Bus has arrived</string>
+    <string name="bus_live_banner_arrived_subtitle">The bus has reached its destination.</string>
+    <string name="bus_live_ended_badge">Trip ended</string>
+    <string name="bus_live_note_traffic">Reason: Heavy traffic on route</string>
+    <string name="bus_live_note_tyre">Reason: Tyre issue</string>
+    <string name="bus_live_note_engine">Reason: Engine issue</string>
+    <string name="bus_live_note_other">Reason: Other route delay</string>
 </resources>

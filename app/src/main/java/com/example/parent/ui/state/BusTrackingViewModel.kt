@@ -16,11 +16,13 @@ import com.example.parent.bus.BusLiveDocSource
 import com.example.parent.bus.BusLiveReader
 import com.example.parent.bus.BusLiveReaderStatus
 import com.example.parent.bus.BusLiveState
+import com.example.parent.bus.BusParsers
 import com.example.parent.bus.BusRoute
 import com.example.parent.bus.BusRouteDocSource
 import com.example.parent.bus.BusRouteReader
 import com.example.parent.bus.BusShift
 import com.example.parent.bus.BusTrackingEngine
+import com.example.parent.bus.BusTripStatus
 import com.example.parent.bus.ChildBusStatus
 import com.example.parent.bus.ChildBusStatusDocSource
 import com.example.parent.bus.ChildBusStatusReader
@@ -80,6 +82,10 @@ data class BusTrackingUiState(
     val listenTimedOut: Boolean = false,
     val errorCodes: Set<BusErrorCode> = emptySet(),
     val googleMapsTarget: BusLatLng? = null,
+    val isContractV11Enabled: Boolean = false,
+    val childTransportShift: BusShift? = null,
+    val morningBoardingStatus: ChildBusStatus? = null,
+    val eveningBoardingStatus: ChildBusStatus? = null,
 ) {
     fun toHomeRowState(): HomeBusRowState {
         val eta = when (val s = liveState) {
@@ -149,7 +155,10 @@ class BusTrackingController(
     private var loadedRouteKey: String = ""
 
     private var cachedBoardingStatus: ChildBusStatus? = null
+    private var cachedBoardingMorning: ChildBusStatus? = null
+    private var cachedBoardingEvening: ChildBusStatus? = null
     private var boardingErrorCode: BusErrorCode? = null
+    private var lastContractV11Enabled: Boolean = configFlow.value.busContractV11EnabledParent
 
     private var statusRefreshJob: Job? = null
     private var demoLoopJob: Job? = null
@@ -159,8 +168,17 @@ class BusTrackingController(
 
     init {
         scope.launch {
-            configFlow.collect {
-                reconcileAll(triggerRouteFetch = false, triggerStatusFetch = false)
+            configFlow.collect { newCfg ->
+                val v11Changed = newCfg.busContractV11EnabledParent != lastContractV11Enabled
+                lastContractV11Enabled = newCfg.busContractV11EnabledParent
+                if (v11Changed) {
+                    cachedBoardingMorning = null
+                    cachedBoardingEvening = null
+                }
+                val shouldFetchOnV11Enable = v11Changed &&
+                    newCfg.busContractV11EnabledParent &&
+                    (currentHomeVisible || currentBusScreenVisible)
+                reconcileAll(triggerRouteFetch = false, triggerStatusFetch = shouldFetchOnV11Enable)
             }
         }
         scope.launch {
@@ -210,6 +228,8 @@ class BusTrackingController(
             routeErrorCode = null
             loadedRouteKey = ""
             cachedBoardingStatus = null
+            cachedBoardingMorning = null
+            cachedBoardingEvening = null
             boardingErrorCode = null
             demoTick = 0
             demoLatestFrame = null
@@ -219,10 +239,15 @@ class BusTrackingController(
             ((isBusScreenVisible && (!prevBusScreen || childOrBusChanged)) ||
                 (isOnline && !wasOnline && isBusScreenVisible))
 
+        val v11BusOpenNeedsStatus = configFlow.value.busContractV11EnabledParent &&
+            isBusScreenVisible &&
+            (!prevBusScreen || childOrBusChanged) &&
+            cachedBoardingMorning == null &&
+            cachedBoardingEvening == null
         val statusNeededNow = newChildKey.isNotBlank() &&
             newBusKey.isNotBlank() &&
-            isHomeVisible &&
-            (!prevHome || childOrBusChanged || (!wasOnline && isOnline))
+            ((isHomeVisible && (!prevHome || childOrBusChanged || (!wasOnline && isOnline))) ||
+                v11BusOpenNeedsStatus)
 
         reconcileAll(
             triggerRouteFetch = routeNeededNow,
@@ -246,13 +271,21 @@ class BusTrackingController(
         if (busKey.isBlank() || currentDemoSession || !currentUsingFirestore || !currentUnlocked) return
         val cfg = configFlow.value
         if (!cfg.busLiveEnabledParent) return
+        val targetChildId = child.child.id
+        val declaredShift = BusParsers.parseShift(child.child.transport?.shift)
+        val contractV11Enabled = cfg.busContractV11EnabledParent
         scope.launch {
             val res = childStatusReader.getTodayStatus(
                 orgId = orgId,
-                childKey = child.child.id,
+                childKey = targetChildId,
                 isOnline = currentOnline,
+                transportShift = declaredShift,
+                contractV11Enabled = contractV11Enabled,
             )
+            if (currentChildSummary?.child?.id != targetChildId) return@launch
             cachedBoardingStatus = res.status
+            cachedBoardingMorning = if (contractV11Enabled) res.morning else null
+            cachedBoardingEvening = if (contractV11Enabled) res.evening else null
             boardingErrorCode = res.errorCode
             publishUiState(busLiveReader.status.value)
         }
@@ -349,20 +382,22 @@ class BusTrackingController(
             stopAgeTicker()
         }
 
-        if (currentUsingFirestore &&
+        val canFetchStatus = currentUsingFirestore &&
             cfg.busLiveEnabledParent &&
             busKey.isNotBlank() &&
             orgId.isNotBlank() &&
-            currentHomeVisible &&
             foreground &&
             currentUnlocked
-        ) {
+        if (canFetchStatus && currentHomeVisible) {
             ensureStatusRefreshTimer(cfg.statusRefreshIntervalMs)
             if (triggerStatusFetch) {
                 refreshBoardingStatus()
             }
         } else {
             stopStatusRefreshTimer()
+            if (canFetchStatus && cfg.busContractV11EnabledParent && currentBusScreenVisible && triggerStatusFetch) {
+                refreshBoardingStatus()
+            }
         }
 
         val cacheCompound = "$orgId|$busKey"
@@ -520,6 +555,8 @@ class BusTrackingController(
 
         val isFreeDemoBus = currentDemoSession && busKey == DemoBusSimulator.DEMO_BUS_FREE_KEY
         val effectiveFlagForState = if (isFreeDemoBus) false else featureEnabled
+        val contractV11Enabled = !currentDemoSession && cfg.busContractV11EnabledParent
+        val childTransportShift = BusParsers.parseShift(transport?.shift)
 
         val liveState = BusTrackingEngine.resolveLiveState(
             busLiveEnabledParent = effectiveFlagForState,
@@ -532,27 +569,36 @@ class BusTrackingController(
             config = cfg,
             permissionDenied = !currentDemoSession && readerStatus.permissionDenied,
             nowMs = nowMs,
+            contractV11Enabled = contractV11Enabled,
         )
 
+        val waitingStatus = ChildBusStatus(
+            dateKeyIst = BusTrackingEngine.todayDateKeyIst(nowMs),
+            status = BusBoardingStatus.WAITING,
+        )
         val boardingStatus = when {
             currentDemoSession && busKey == DemoBusSimulator.DEMO_BUS_LIVE_KEY ->
-                demoLatestFrame?.boardingStatus ?: ChildBusStatus(
-                    dateKeyIst = BusTrackingEngine.todayDateKeyIst(nowMs),
-                    status = BusBoardingStatus.WAITING,
-                )
-            currentDemoSession ->
-                ChildBusStatus(
-                    dateKeyIst = BusTrackingEngine.todayDateKeyIst(nowMs),
-                    status = BusBoardingStatus.WAITING,
-                )
-            else ->
-                cachedBoardingStatus ?: ChildBusStatus(
-                    dateKeyIst = BusTrackingEngine.todayDateKeyIst(nowMs),
-                    status = BusBoardingStatus.WAITING,
-                )
+                demoLatestFrame?.boardingStatus ?: waitingStatus
+            currentDemoSession -> waitingStatus
+            contractV11Enabled -> when (activeShift) {
+                BusShift.EVENING -> cachedBoardingEvening
+                    ?: cachedBoardingMorning
+                    ?: cachedBoardingStatus
+                    ?: waitingStatus
+                BusShift.MORNING, BusShift.BOTH -> cachedBoardingMorning
+                    ?: cachedBoardingEvening
+                    ?: cachedBoardingStatus
+                    ?: waitingStatus
+            }
+            else -> cachedBoardingStatus ?: waitingStatus
         }
 
-        val timeline = BusTrackingEngine.buildStopTimeline(effectiveStops, liveSnapshot, childStopIdx)
+        val timelineSnapshot = if (contractV11Enabled && liveState is BusLiveState.Ended) {
+            liveState.snapshot.copy(status = BusTripStatus.ENDED)
+        } else {
+            liveSnapshot
+        }
+        val timeline = BusTrackingEngine.buildStopTimeline(effectiveStops, timelineSnapshot, childStopIdx)
         val polyline = BusTrackingEngine.extractPolyline(effectiveStops)
         val mapsTarget = when (liveState) {
             is BusLiveState.Live -> liveState.snapshot.toLatLngOrNull()
@@ -598,6 +644,10 @@ class BusTrackingController(
             listenTimedOut = !currentDemoSession && readerStatus.listenTimedOut,
             errorCodes = errors,
             googleMapsTarget = mapsTarget,
+            isContractV11Enabled = contractV11Enabled,
+            childTransportShift = childTransportShift,
+            morningBoardingStatus = if (contractV11Enabled) cachedBoardingMorning else null,
+            eveningBoardingStatus = if (contractV11Enabled) cachedBoardingEvening else null,
         )
 
         val updateAgeSec = liveSnapshot?.updatedAtMs

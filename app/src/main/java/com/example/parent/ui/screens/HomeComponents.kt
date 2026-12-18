@@ -367,6 +367,7 @@ internal fun HomeTransportSummaryCard(
                     val boardingTone = when (boarding?.status) {
                         BusBoardingStatus.BOARDED -> StatusTone.INFO
                         BusBoardingStatus.DROPPED -> StatusTone.SUCCESS
+                        BusBoardingStatus.ABSENT -> StatusTone.WARNING
                         else -> StatusTone.NEUTRAL
                     }
                     DesignStatusChip(

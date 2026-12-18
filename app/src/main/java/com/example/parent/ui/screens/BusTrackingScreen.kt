@@ -184,11 +184,21 @@ fun BusTrackingScreen(
                     }
 
                     item(key = "boarding_and_shift") {
-                        BusBoardingAndShiftCard(
-                            uiState = uiState,
-                            isHindi = isHindi,
-                            onSelectShift = onSelectShift,
-                        )
+                        if (uiState.isContractV11Enabled) {
+                            BusShiftBoardingCards(
+                                childTransportShift = uiState.childTransportShift,
+                                morningStatus = uiState.morningBoardingStatus,
+                                eveningStatus = uiState.eveningBoardingStatus,
+                                activeShift = uiState.activeShift,
+                                onSelectShift = onSelectShift,
+                            )
+                        } else {
+                            BusBoardingAndShiftCard(
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onSelectShift = onSelectShift,
+                            )
+                        }
                     }
 
                     item(key = "stops_header") {
@@ -263,10 +273,15 @@ private fun BusRouteCanvasCard(
     val colorScheme = MaterialTheme.colorScheme
     val semantics = LocalSemanticColors.current
 
-    val liveSnapshot = when (val state = uiState.liveState) {
-        is BusLiveState.Live -> state.snapshot
-        is BusLiveState.Stale -> state.snapshot
-        else -> null
+    val endedByContract = isLiveStateEndedByContract(uiState.liveState, uiState.isContractV11Enabled)
+    val liveSnapshot = if (endedByContract) {
+        null
+    } else {
+        when (val state = uiState.liveState) {
+            is BusLiveState.Live -> state.snapshot
+            is BusLiveState.Stale -> state.snapshot
+            else -> null
+        }
     }
     val targetLatLng = liveSnapshot?.toLatLngOrNull()
     val targetHeading = (liveSnapshot?.headingDeg ?: 0.0).toFloat()
@@ -521,7 +536,16 @@ private fun BusRouteCanvasCard(
                     tone = StatusTone.INFO,
                 )
 
-                val mapsTarget = uiState.googleMapsTarget
+                val rawLiveCoord = when (val state = uiState.liveState) {
+                    is BusLiveState.Live -> state.snapshot.toLatLngOrNull()
+                    is BusLiveState.Stale -> state.snapshot.toLatLngOrNull()
+                    else -> null
+                }
+                val mapsTarget = if (endedByContract && rawLiveCoord != null && uiState.googleMapsTarget == rawLiveCoord) {
+                    uiState.childStopIndex?.let { uiState.stops.getOrNull(it)?.stop?.toLatLngOrNull() }
+                } else {
+                    uiState.googleMapsTarget
+                }
                 if (mapsTarget != null) {
                     SecondaryButton(
                         text = stringResource(R.string.bus_open_in_maps_button),
@@ -545,8 +569,11 @@ private fun BusStatusHeadlineCard(
     isHindi: Boolean,
     onTapToContinue: () -> Unit,
 ) {
+    val endedByContract = isLiveStateEndedByContract(uiState.liveState, uiState.isContractV11Enabled)
     val (headline, subtitle, tone) = when (val state = uiState.liveState) {
-        is BusLiveState.Live -> {
+        is BusLiveState.Live -> if (endedByContract) {
+            Triple(stringResource(R.string.bus_status_ended_title), "", StatusTone.NEUTRAL)
+        } else {
             val etaLabel = BusTrackingEngine.formatEtaLabel(state.eta, isHindi)
             val distLabel = BusTrackingEngine.formatRemainingDistance(state.eta.remainingDistanceMeters, isHindi)
             val updatedLabel = BusTrackingEngine.formatUpdatedAgo(
@@ -559,7 +586,9 @@ private fun BusStatusHeadlineCard(
                 .joinToString(" • ")
             Triple(etaLabel, combinedSub, StatusTone.SUCCESS)
         }
-        is BusLiveState.Stale -> {
+        is BusLiveState.Stale -> if (endedByContract) {
+            Triple(stringResource(R.string.bus_status_ended_title), "", StatusTone.NEUTRAL)
+        } else {
             val etaLabel = BusTrackingEngine.formatEtaLabel(state.eta, isHindi)
             val staleSub = stringResource(R.string.bus_status_stale_subtitle, state.ageMinutes)
             Triple(
@@ -640,13 +669,17 @@ private fun BusStatusHeadlineCard(
             }
         }
 
-        if (uiState.liveState is BusLiveState.Live || uiState.liveState is BusLiveState.Stale) {
+        if (!endedByContract && (uiState.liveState is BusLiveState.Live || uiState.liveState is BusLiveState.Stale)) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.bus_eta_approximate_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        if (uiState.isContractV11Enabled) {
+            BusLiveContractStatusSection(liveState = uiState.liveState)
         }
 
         if (uiState.listenTimedOut) {

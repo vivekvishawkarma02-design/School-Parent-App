@@ -1,6 +1,6 @@
 # School Parent — Bus Tracking ("Where is my child's bus") Architecture & Guide
 
-> **Scope:** Task P18-v2 (`com.vivek.schoolparent`, namespace `com.example.parent`). Strictly **READ-ONLY** on Firestore named database `ai-studio-android-cpirepor-c096c7ab-e70c-4a6e-a857-45480b7c6954`.
+> **Scope:** Task P18-v2 & Task P-bus (`com.vivek.schoolparent`, namespace `com.example.parent`). Strictly **READ-ONLY** on Firestore named database `ai-studio-android-cpirepor-c096c7ab-e70c-4a6e-a857-45480b7c6954`.
 
 ---
 
@@ -30,6 +30,7 @@
 | Key | Default | Bounds | Purpose |
 |---|---|---|---|
 | `bus_live_enabled_parent` | `false` | Boolean | Master kill-switch for Bus UI & reads |
+| `bus_contract_v11_enabled_parent` | `false` | Boolean | Enables Bus Contract v1.1 shift-aware boarding reads, shift cards, and `busLive` operational status banners/ENDED handling |
 | `bus_live_stale_minutes` | `10` | `3..30` min | Threshold where `Live` transitions to `Stale` |
 | `bus_live_max_listen_minutes` | `30` | `5..120` min | Auto-stop timeout for `busLive` listener |
 | `bus_status_refresh_sec` | `60` | `30..300` sec | Home boarding status refresh cadence (`05:00–20:00 IST`) |
@@ -62,7 +63,7 @@
 
 ## 5. Privacy & Security Guarantees
 
-- `BusParsers` strips `driverUid` and `tripId` **at parse ingress** — they never exist in memory models, UI state, Link Check diagnostics, or Crashlytics.
+- `BusParsers` strips `driverUid`, `driverName`, `helperUid`, `helperName`, `markedBy`, `markedByUid`, `markedByName`, and `tripId` **at parse ingress** — they never exist in memory models, UI state, Link Check diagnostics, or Crashlytics.
 - `BusDiagnosticsSnapshot` records only last-4 masked tails (`childKeyTail`, `busKeyTail`) — **never GPS coordinates (`lat`/`lng`)**, names, or UIDs.
 - Banner ads are permitted at bottom of `BusTrackingScreen`; **Interstitial and Startup ads are blocked** on `BUS_TRACKING`.
 
@@ -76,3 +77,24 @@
 | `E-BUS-02` | `busLive` network / listener failure | Check internet and tap `"Tap to continue"` |
 | `E-BUS-03` | `childBusStatus` read error | Pull down to refresh on Home (`05:00–20:00 IST`) |
 | `E-BUS-04` | `busRoutes` doc missing or unreachable | Uses cached `"Saved route"` if present, else child's own stop |
+
+---
+
+## 7. Bus Contract v1.1 (`bus_contract_v11_enabled_parent`)
+
+- **Default OFF:** Keeps exact P18-v2 behaviour (single `get()` of legacy `{childKey}_{yyyyMMdd}`, legacy boarding milestone chips, no operational status banners).
+- **Canonical Document ID Builder:** All `childBusStatus` IDs are produced exclusively by `childBusStatusDocId(childKey, dateKeyIst, shift)` (`MORNING -> _M`, `EVENING -> _E`, `BOTH/null -> legacy`). Never run collection queries (`list` is denied).
+- **Shift-Aware Reads & Legacy Fallback (Flag ON):**
+  - `MORNING` -> `get` `_M`; `EVENING` -> `get` `_E`; `BOTH` or unknown/blank -> `get` `_M` and `_E` (2 gets).
+  - Only when all needed shift doc(s) are missing (`exists == false`) does `ChildBusStatusReader` perform one extra `get()` of the legacy ID, cached once per **5 minutes** per child per IST day (`LEGACY_FALLBACK_COOLDOWN_MS`).
+  - Hard cap: **at most 3 `get()` calls** per child per refresh. A found legacy doc is assigned strictly to the shift stored in `doc.shift`. Missing documents resolve to `WAITING` with `errorCode = null`.
+  - Caller guidance (`ChildBusStatusReadResult`): read `morning` / `evening` for shift cards when the flag is ON; read `status` when the flag is OFF or when displaying a single summary value (preferring `morning`/`evening` matching the active shift when ON).
+  - Existing `05:00–20:00 IST` window, 30-second per-child coalescing, offline handling, and `E-BUS-01` / `E-BUS-03` mappings remain unchanged.
+- **Operational Status Banners (`busLive`):**
+  - Optional `statusCode` (`RUNNING`, `DELAYED`, `BREAKDOWN`, `ARRIVED`, `ENDED`) and `statusNoteCode` (`TRAFFIC`, `TYRE`, `ENGINE`, `OTHER`) are parsed strictly from strings; unknown, missing, or malformed values parse to `null`.
+  - Shown only while live (never on `Stale` or older-than-threshold telemetry): `DELAYED` (`WARNING`), `BREAKDOWN` (`DANGER`), `ARRIVED` (`SUCCESS`), `ENDED` (`यात्रा पूरी` / `Trip ended` badge; live coordinates are dropped immediately). `RUNNING` and `null` show no extra banner. Reason copy comes solely from fixed Hindi/English string resources (never raw enum names).
+- **Shift Boarding Cards:** Shows `"सुबह पिकअप"` / `"शाम ड्रॉप"` (`"Morning pickup"` / `"Evening drop"`) cards for `BOTH`/unknown shift, or only the assigned shift card for `MORNING`/`EVENING`, with `WAITING` (`"बस की प्रतीक्षा"`), `BOARDED`, `DROPPED`, and `ABSENT` chips plus IST time when present.
+- **Rollout Order:**
+  1. Deploy updated `firestore.rules` allowing single-doc `get` on `_M`, `_E`, and legacy IDs.
+  2. Turn ON the Transport app `T9` flag so drivers publish shift-suffixed docs and `statusCode`/`statusNoteCode`.
+  3. Turn ON `bus_contract_v11_enabled_parent` in Firebase Remote Config (alongside `bus_live_enabled_parent`).

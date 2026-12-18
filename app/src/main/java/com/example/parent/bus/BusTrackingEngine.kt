@@ -332,6 +332,7 @@ object BusTrackingEngine {
         config: ParentBusConfig,
         permissionDenied: Boolean,
         nowMs: Long,
+        contractV11Enabled: Boolean = false,
     ): BusLiveState {
         if (!busLiveEnabledParent || busKey.isBlank()) {
             return BusLiveState.NotAvailable
@@ -351,6 +352,19 @@ object BusTrackingEngine {
         }
         val ageMinutes = (resolvedAgeMs / 60_000L).toInt().coerceAtLeast(0)
         val futureSkew = snapshot.updatedAtMs > nowMs + FUTURE_SKEW_TOLERANCE_MS
+
+        if (contractV11Enabled && snapshot.statusCode == BusLiveStatusCode.ENDED) {
+            val endedMins = if (snapshot.updatedAtMs > 0L && !futureSkew) ageMinutes else null
+            val sanitizedEnded = snapshot.copy(
+                lat = null,
+                lng = null,
+                speedMps = null,
+                headingDeg = null,
+                accuracyM = null,
+                statusNoteCode = null,
+            )
+            return BusLiveState.Ended(snapshot = sanitizedEnded, endedMinutesAgo = endedMins)
+        }
 
         return when (snapshot.status) {
             BusTripStatus.ENDED -> {
@@ -463,6 +477,7 @@ object BusTrackingEngine {
                     if (time.isNotEmpty()) "Dropped $time" else "Dropped"
                 }
             }
+            BusBoardingStatus.ABSENT -> if (isHindi) "अनुपस्थित" else "Absent"
         }
     }
 
