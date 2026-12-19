@@ -332,6 +332,7 @@ class FirestoreParentDataSource(
         pendingDetachJob?.cancel()
         pendingDetachJob = null
         detachListenerNow()
+        readMeter.reset()
         latestSummariesById = linkedMapOf()
         lastListFromCache = false
         selectedChildPath = null

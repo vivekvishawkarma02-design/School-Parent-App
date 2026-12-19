@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Policy
@@ -114,6 +115,7 @@ fun ProfileSettingsScreen(
     onSelectChild: ((Int) -> Unit)? = null,
     vibrationEnabled: Boolean = true,
     onVibrationToggle: (Boolean) -> Unit = {},
+    onOpenReportProblem: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val bottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
@@ -385,6 +387,17 @@ fun ProfileSettingsScreen(
                 title = stringResource(R.string.profile_help_section),
                 testTag = "profile_help_heading",
             )
+        }
+        item(key = "profile_report_problem_card") {
+            InfoCard(testTag = "profile_report_problem_card") {
+                ListItemRow(
+                    title = stringResource(R.string.report_problem_title),
+                    subtitle = stringResource(R.string.report_problem_subtitle),
+                    leadingIcon = Icons.Rounded.Feedback,
+                    onClick = onOpenReportProblem,
+                    testTag = "profile_report_problem_button",
+                )
+            }
         }
         item(key = "profile_help_card") {
             InfoCard(testTag = "profile_help_card") {

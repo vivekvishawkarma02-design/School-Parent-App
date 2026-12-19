@@ -9,10 +9,15 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.data.FeatureFlagsGateway
 import com.example.parent.data.LinkChildOutcome
 import com.example.parent.data.ParentAppCheckManager
+import com.example.parent.data.ParentDataSource
 import com.example.parent.data.PrepareLinkOutcome
+import com.example.parent.data.SwitchableParentDataSource
 import com.example.parent.diagnostics.CrashReporter
+import com.example.parent.diagnostics.LastSyncTracker
+import com.example.parent.diagnostics.MaskedErrorLogRegistry
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
 import java.util.Locale
 
@@ -57,12 +62,16 @@ internal fun ParentUiState.withAllSectionsLoading(): ParentUiState = copy(
     diaryState = ScreenDataState.Loading,
 )
 
-internal fun ParentUiState.withChildrenErrorState(kind: DataErrorKind): ParentUiState = copy(
+internal fun ParentUiState.withChildrenErrorState(
+    kind: DataErrorKind,
+    isUnlinked: Boolean = false,
+): ParentUiState = copy(
     children = emptyList(),
     requiresAppUpdate = false,
     isFromCache = false,
     isFirstLoadPending = false,
     dataErrorKind = kind,
+    hasUnlinkedChildNotice = isUnlinked,
     childrenState = ScreenDataState.Error,
     attendanceByMonth = null,
     attendanceState = ScreenDataState.Error,
@@ -82,6 +91,7 @@ internal fun ParentUiState.withRequiresUpdateState(isFromCache: Boolean): Parent
     isFromCache = isFromCache,
     isFirstLoadPending = false,
     dataErrorKind = DataErrorKind.GENERIC,
+    hasUnlinkedChildNotice = false,
     attendanceByMonth = null,
     fees = null,
     results = emptyList(),
@@ -89,13 +99,17 @@ internal fun ParentUiState.withRequiresUpdateState(isFromCache: Boolean): Parent
     diaryEntries = emptyList(),
 )
 
-internal fun ParentUiState.withEmptyChildrenState(isFromCache: Boolean): ParentUiState = copy(
+internal fun ParentUiState.withEmptyChildrenState(
+    isFromCache: Boolean,
+    isUnlinked: Boolean = false,
+): ParentUiState = copy(
     children = emptyList(),
     selectedChildIndex = 0,
     requiresAppUpdate = false,
     isFromCache = isFromCache,
     isFirstLoadPending = false,
     dataErrorKind = DataErrorKind.GENERIC,
+    hasUnlinkedChildNotice = isUnlinked,
     childrenState = ScreenDataState.Empty,
     attendanceByMonth = null,
     attendanceState = ScreenDataState.Empty,
@@ -131,6 +145,7 @@ internal fun ParentUiState.withAppliedChildSelection(
         isFromCache = isFromCache,
         isFirstLoadPending = false,
         dataErrorKind = DataErrorKind.GENERIC,
+        hasUnlinkedChildNotice = false,
         childrenState = ScreenDataState.Content(children),
         attendanceByMonth = attendance,
         attendanceState = if (!attendance.hasAnyData) {
@@ -188,6 +203,7 @@ internal fun ParentUiState.withSignedOutReset(isFirebaseConfigured: Boolean): Pa
     noticesState = ScreenDataState.Loading,
     diaryState = ScreenDataState.Loading,
     dataErrorKind = DataErrorKind.GENERIC,
+    hasUnlinkedChildNotice = false,
     requiresAppUpdate = false,
     isFromCache = false,
     isRefreshing = false,
@@ -253,4 +269,45 @@ internal suspend fun loadAttendanceStateForChild(
         onFailure = { ScreenDataState.Error },
     )
     return result.getOrNull() to state
+}
+
+internal fun resolveTargetUseFirestore(
+    dataSource: ParentDataSource,
+    isDemoUser: Boolean,
+    isDebugBuild: Boolean,
+    remoteUseFirestoreFlag: Boolean,
+    debugOverride: DebugDataSourceOverride,
+): Boolean {
+    if (isDemoUser) return false
+    if (dataSource !is SwitchableParentDataSource) return dataSource.isFirestoreBacked
+    val base = BuildConfig.USE_FIRESTORE_DATA_SOURCE || remoteUseFirestoreFlag
+    if (!isDebugBuild) return base
+    return when (debugOverride) {
+        DebugDataSourceOverride.AUTO -> base
+        DebugDataSourceOverride.FAKE -> false
+        DebugDataSourceOverride.FIRESTORE -> true
+    }
+}
+
+internal fun ParentUiState.hasLinkedChildHistory(persistedChildId: String?): Boolean =
+    children.isNotEmpty() || !persistedChildId.isNullOrBlank() || hasUnlinkedChildNotice
+
+internal fun ParentUiState.recordLoadErrorAndMapState(
+    kind: DataErrorKind,
+    persistedChildId: String?,
+): ParentUiState {
+    val errCode = MaskedErrorLogRegistry.dataErrorCode(kind)
+    MaskedErrorLogRegistry.record(errCode, "data", kind.name.lowercase().replace('_', ' '))
+    val isUnlinked = kind == DataErrorKind.PERMISSION_DENIED && hasLinkedChildHistory(persistedChildId)
+    return withChildrenErrorState(kind, isUnlinked)
+}
+
+internal fun ParentUiState.recordFreshServerSyncIfEligible(
+    hasChildren: Boolean,
+    isFromCache: Boolean,
+    nowMs: Long,
+) {
+    if (hasChildren && !isFromCache && !isDemoSession && isUsingFirestore) {
+        LastSyncTracker.record(nowMs)
+    }
 }

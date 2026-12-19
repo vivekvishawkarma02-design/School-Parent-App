@@ -76,6 +76,7 @@ data class ParentUiState(
     val noticesState: ScreenDataState<List<NoticeItem>> = ScreenDataState.Loading,
     val diaryState: ScreenDataState<List<DiaryEntry>> = ScreenDataState.Loading,
     val dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
+    val hasUnlinkedChildNotice: Boolean = false,
     val requiresAppUpdate: Boolean = false,
     val isUsingFirestore: Boolean = false,
     val isFromCache: Boolean = false,

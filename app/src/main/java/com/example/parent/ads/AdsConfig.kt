@@ -102,7 +102,7 @@ object ParentAdUnitResolver {
 
         val cleanAppId = sanitizeReleaseId(releaseAppId)
         if (cleanAppId.isBlank()) {
-            if (logWarnings) {
+            if (BuildConfig.DEBUG && logWarnings) {
                 runCatching {
                     Log.w(LOG_TAG, "Release ads disabled: ADMOB_APP_ID_PARENT secret is empty or invalid.")
                 }
@@ -123,7 +123,7 @@ object ParentAdUnitResolver {
         val cleanAppOpen = sanitizeReleaseId(releaseAppOpenId)
 
         val allFormatsEmpty = cleanBanner.isBlank() && cleanInterstitial.isBlank() && cleanAppOpen.isBlank()
-        if (allFormatsEmpty && logWarnings) {
+        if (BuildConfig.DEBUG && allFormatsEmpty && logWarnings) {
             runCatching {
                 Log.w(LOG_TAG, "Release ads disabled: all ad unit secrets (banner/interstitial/appopen) are empty.")
             }

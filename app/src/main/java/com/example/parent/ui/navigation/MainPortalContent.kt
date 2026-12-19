@@ -9,14 +9,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import com.example.parent.R
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.EmptyState
 import com.example.parent.ui.screens.AttendanceScreen
 import com.example.parent.ui.screens.BusTrackingScreen
 import com.example.parent.ui.screens.CurriculumScreen
@@ -36,6 +44,7 @@ import com.example.parent.ui.screens.ProfileSettingsScreen
 import com.example.parent.ui.screens.ResultsScreen
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentUiState
+import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.LocalReduceMotion
 
 @Composable
@@ -245,6 +254,7 @@ internal fun MainPortalContent(
                 onSelectChild = callbacks.onSelectChild,
                 vibrationEnabled = env.vibrationEnabled,
                 onVibrationToggle = callbacks.onVibrationToggle,
+                onOpenReportProblem = callbacks.onOpenReportProblem,
                 modifier = contentModifier,
             )
 
@@ -261,6 +271,7 @@ internal fun MainPortalContent(
                 selectedChildRichFields = env.selectedChildRichFields,
                 schoolLookupDiagnostic = env.schoolLookupDiagnostic,
                 adDiagnostics = env.adDiagnostics,
+                onOpenReportProblem = callbacks.onOpenReportProblem,
                 modifier = contentModifier,
             )
 
@@ -372,6 +383,7 @@ private fun PrimaryTabDestination(
             doneHomeworkIds = env.homeworkLocalState.doneEntryIds,
             showFirstRunTips = env.showFirstRunTips,
             onDismissFirstRunTips = callbacks.onDismissFirstRunTips,
+            isChildUnlinked = uiState.hasUnlinkedChildNotice,
             modifier = contentModifier,
         )
 
@@ -399,9 +411,33 @@ private fun PrimaryTabDestination(
             onOpenLibrary = callbacks.onOpenLibrary,
             onOpenAddChild = callbacks.onOpenAddChildDialog,
             modifier = contentModifier,
+            isChildUnlinked = uiState.hasUnlinkedChildNotice,
         )
 
-        MainTab.ATTENDANCE -> {
+        else -> {
+            val showUnlinked = uiState.hasUnlinkedChildNotice &&
+                uiState.children.isEmpty() &&
+                !uiState.requiresAppUpdate &&
+                uiState.childrenState !is ScreenDataState.Loading
+            if (showUnlinked) {
+                Box(
+                    modifier = contentModifier.padding(DesignTokens.Spacing.screenMargin),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.LinkOff,
+                        title = stringResource(R.string.child_unlinked_title),
+                        subtitle = stringResource(R.string.child_unlinked_subtitle),
+                        actionLabel = stringResource(R.string.child_unlinked_relink_button),
+                        onActionClick = callbacks.onOpenAddChildDialog,
+                        actionTestTag = "child_unlinked_relink_button",
+                        testTag = "child_unlinked_state",
+                    )
+                }
+                return
+            }
+            when (tab) {
+                MainTab.ATTENDANCE -> {
             val months = uiState.availableAttendanceMonths
             val monthIdx = months.indexOf(uiState.selectedAttendanceMonth)
             AttendanceScreen(
@@ -475,5 +511,8 @@ private fun PrimaryTabDestination(
             isOffline = isOffline,
             modifier = contentModifier,
         )
+                MainTab.HOME, MainTab.LEARNING -> Unit
+            }
+        }
     }
 }

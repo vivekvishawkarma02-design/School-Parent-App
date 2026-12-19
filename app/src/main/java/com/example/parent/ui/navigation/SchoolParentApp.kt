@@ -44,8 +44,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parent.R
 import com.example.parent.ads.AdManager
 import com.example.parent.ads.LiquidGlassAdBannerSlot
+import com.example.parent.bus.BusConfigRegistry
 import com.example.parent.data.NoticeUnreadStore
 import com.example.parent.data.SchoolLookupDiagnosticsStore
+import com.example.parent.diagnostics.LastSyncTracker
+import com.example.parent.diagnostics.MaskedErrorLogRegistry
 import com.example.parent.diagnostics.RichFieldsInspector
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.DemoDataMode
@@ -54,8 +57,10 @@ import com.example.parent.ui.design.LocalVibrationEnabled
 import com.example.parent.ui.design.rememberDesignFeedbackController
 import com.example.parent.ui.screens.AppLockScreen
 import com.example.parent.ui.screens.DetailPayload
+import com.example.parent.ui.screens.ReportProblemSheet
 import com.example.parent.ui.screens.SignInScreen
 import com.example.parent.ui.screens.SplashScreen
+import com.example.parent.ui.screens.buildSupportReportInput
 import com.example.parent.ui.state.AddChildFlowViewModel
 import com.example.parent.ui.state.AppScreen
 import com.example.parent.ui.state.BusTrackingViewModel
@@ -104,6 +109,7 @@ fun SchoolParentApp(
     var pendingAddedChildId by remember { mutableStateOf<String?>(null) }
     var pendingSignOutNotice by remember { mutableStateOf(false) }
     var pendingDeleteNotice by remember { mutableStateOf(false) }
+    var showReportProblemSheet by remember { mutableStateOf(false) }
 
     val unreadStore = remember(context) { NoticeUnreadStore(context) }
     val unreadRevision by unreadStore.revision.collectAsStateWithLifecycle()
@@ -137,7 +143,8 @@ fun SchoolParentApp(
             !uiState.showAddChildDialog &&
             uiState.pendingLinkConfirmation == null &&
             !addChildUiState.showDialog &&
-            addChildUiState.pendingSchoolConfirmation == null
+            addChildUiState.pendingSchoolConfirmation == null &&
+            !showReportProblemSheet
 
     val signOutTitle = stringResource(R.string.feedback_sign_out_title)
     val signOutMessage = stringResource(R.string.feedback_sign_out_message)
@@ -173,7 +180,8 @@ fun SchoolParentApp(
         uiState.pendingLinkConfirmation != null ||
         addChildUiState.showDialog ||
         addChildUiState.pendingSchoolConfirmation != null ||
-        uiState.accountDeletion.isBusy
+        uiState.accountDeletion.isBusy ||
+        showReportProblemSheet
 
     val currentAdScreenName = resolveAdScreenName(uiState, addChildUiState, subScreen)
     LaunchedEffect(currentAdScreenName, uiState.isOnline, uiState.isDemoSession, isTypingOrDialogForAds, activity) {
@@ -231,6 +239,7 @@ fun SchoolParentApp(
             subScreen = SubScreen.None
             detailReturnSubScreen = SubScreen.None
             requestedNoticesSegment = 0
+            showReportProblemSheet = false
         }
         if (uiState.currentScreen == AppScreen.SIGN_IN) {
             if (pendingDeleteNotice) {
@@ -449,6 +458,7 @@ fun SchoolParentApp(
         onDebugDataSourceOverrideChange = viewModel::setDebugDataSourceOverride,
         onSignOut = confirmSignOut,
         onDismissFirstRunTips = firstRunTipsState.dismiss,
+        onOpenReportProblem = { showReportProblemSheet = true },
     )
 
     CompositionLocalProvider(LocalVibrationEnabled provides vibrationEnabled) {
@@ -526,6 +536,29 @@ fun SchoolParentApp(
                 viewModel = viewModel,
                 addChildViewModel = addChildViewModel,
             )
+
+            if (showReportProblemSheet && uiState.currentScreen == AppScreen.MAIN && !uiState.appLock.isLocked) {
+                val maskedEntries by MaskedErrorLogRegistry.entries.collectAsStateWithLifecycle()
+                val busConfig by BusConfigRegistry.config.collectAsStateWithLifecycle()
+                val reportNowMs = remember(showReportProblemSheet) { viewModel.currentTimeMs() }
+                val baseInput = remember(uiState, busConfig, maskedEntries, reportNowMs) {
+                    buildSupportReportInput(
+                        uiState = uiState,
+                        busConfig = busConfig,
+                        lastSyncAtMs = LastSyncTracker.current(),
+                        nowMs = reportNowMs,
+                        entries = maskedEntries,
+                    )
+                }
+                ReportProblemSheet(
+                    baseInput = baseInput,
+                    supportEmail = uiState.legalSupportConfig.supportEmail,
+                    onClearDiagnostics = MaskedErrorLogRegistry::clear,
+                    onShowSuccess = { designFeedback.showSuccess(it) },
+                    onShowInfo = { designFeedback.showInfo(it) },
+                    onDismiss = { showReportProblemSheet = false },
+                )
+            }
 
             FeedbackHost(
                 controller = viewModel.feedbackController,

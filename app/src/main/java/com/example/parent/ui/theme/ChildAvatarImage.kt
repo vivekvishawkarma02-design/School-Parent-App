@@ -48,6 +48,14 @@ private object InMemoryAvatarCache {
     fun put(url: String, image: ImageBitmap) {
         map[url] = image
     }
+
+    fun clear() {
+        map.clear()
+    }
+}
+
+internal fun clearChildAvatarCache() {
+    InMemoryAvatarCache.clear()
 }
 
 /**

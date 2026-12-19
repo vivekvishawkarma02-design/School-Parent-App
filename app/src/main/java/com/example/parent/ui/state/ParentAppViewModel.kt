@@ -175,6 +175,7 @@ class ParentAppViewModel(
                 linkCoordinator?.removeMyAccess(path, uid, _uiState.value.isOnline) ?: UnlinkWriteResult.Success
             },
             crashReporter = crashReporter,
+            clearDiagnostics = { com.example.parent.diagnostics.LocalStateWiper.clearDiagnosticsAndCaches() },
         )
     }
 
@@ -608,6 +609,7 @@ class ParentAppViewModel(
         resetLocalSessionState()
         viewModelScope.launch {
             preferences?.clearSelectedChildId()
+            preferences?.clearAllPreferences()
             authGateway.signOut()
             finalizeSignedOutState()
         }
@@ -649,6 +651,7 @@ class ParentAppViewModel(
         appLockStateMachine.onSignedOut()
         savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
         savedStateHandle.remove<String>(KEY_LAST_TAB)
+        com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
     }
 
     private fun finalizeSignedOutState() {
@@ -1226,26 +1229,13 @@ class ParentAppViewModel(
 
     private fun reconcileDataSource() {
         val user = _uiState.value.currentUser
-        val isDemoUser = user?.isDemoMode == true
-        val targetUseFirestore = if (isDemoUser) {
-            false
-        } else {
-            when (dataSource) {
-                is SwitchableParentDataSource -> {
-                    val base = BuildConfig.USE_FIRESTORE_DATA_SOURCE || remoteUseFirestoreFlag
-                    if (isDebugBuild) {
-                        when (debugOverride) {
-                            DebugDataSourceOverride.AUTO -> base
-                            DebugDataSourceOverride.FAKE -> false
-                            DebugDataSourceOverride.FIRESTORE -> true
-                        }
-                    } else {
-                        base
-                    }
-                }
-                else -> dataSource.isFirestoreBacked
-            }
-        }
+        val targetUseFirestore = resolveTargetUseFirestore(
+            dataSource = dataSource,
+            isDemoUser = user?.isDemoMode == true,
+            isDebugBuild = isDebugBuild,
+            remoteUseFirestoreFlag = remoteUseFirestoreFlag,
+            debugOverride = debugOverride,
+        )
         (dataSource as? SwitchableParentDataSource)?.setUseFirestore(targetUseFirestore)
         _uiState.update {
             it.copy(
@@ -1292,11 +1282,13 @@ class ParentAppViewModel(
 
             is ParentChildrenLoadState.Error -> {
                 dataSource.setSelectedChildPath(null)
-                _uiState.update { it.withChildrenErrorState(loadState.kind) }
+                _uiState.update { it.recordLoadErrorAndMapState(loadState.kind, persistedChildId) }
             }
 
             is ParentChildrenLoadState.Success -> {
                 val list = loadState.children
+                val hadLinkedBefore = _uiState.value.hasLinkedChildHistory(persistedChildId)
+                _uiState.value.recordFreshServerSyncIfEligible(list.isNotEmpty(), loadState.isFromCache, nowProvider())
                 if (loadState.removedChildCount > 0) {
                     if (persistedChildId != null && list.none { it.child.id == persistedChildId }) {
                         persistedChildId = null
@@ -1311,8 +1303,9 @@ class ParentAppViewModel(
                     return
                 }
                 if (list.isEmpty()) {
+                    val isUnlinked = loadState.removedChildCount > 0 || (!loadState.isFromCache && hadLinkedBefore)
                     dataSource.setSelectedChildPath(null)
-                    _uiState.update { it.withEmptyChildrenState(loadState.isFromCache) }
+                    _uiState.update { it.withEmptyChildrenState(loadState.isFromCache, isUnlinked) }
                     return
                 }
 

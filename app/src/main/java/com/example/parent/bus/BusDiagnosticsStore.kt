@@ -1,5 +1,7 @@
 package com.example.parent.bus
 
+import com.example.parent.diagnostics.MaskedErrorLogRegistry
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +60,24 @@ object BusDiagnosticsStore {
     }
 
     fun replace(newSnapshot: BusDiagnosticsSnapshot) {
+        val previous = _snapshot.value
         _snapshot.value = newSnapshot
+        val addedCodes = newSnapshot.errorCodes - previous.errorCodes
+        if (addedCodes.isNotEmpty()) {
+            val stateHint = newSnapshot.liveStateName.lowercase(Locale.US).replace('_', ' ')
+            for (code in addedCodes.sortedBy { it.code }) {
+                runCatching {
+                    MaskedErrorLogRegistry.record(
+                        errorCode = code.code,
+                        areaTag = "bus",
+                        rawHint = stateHint,
+                    )
+                }
+            }
+        }
+    }
+
+    fun reset() {
+        _snapshot.value = BusDiagnosticsSnapshot()
     }
 }

@@ -32,6 +32,7 @@ import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
+import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 
@@ -142,6 +143,7 @@ fun ScreenScaffold(
 fun OfflineBanner(
     modifier: Modifier = Modifier,
     isOffline: Boolean = true,
+    onRetry: (() -> Unit)? = null,
     testTag: String = "offline_cached_banner",
 ) {
     val titleRes = if (isOffline) {
@@ -154,6 +156,7 @@ fun OfflineBanner(
     } else {
         R.string.cached_only_banner_subtitle
     }
+    val toneColors = rememberStatusToneColors(StatusTone.WARNING)
     StatusMessageBox(
         tone = StatusTone.WARNING,
         title = stringResource(titleRes),
@@ -165,6 +168,18 @@ fun OfflineBanner(
             horizontal = DesignTokens.Spacing.md,
             vertical = DesignTokens.Spacing.sm,
         ),
+        action = if (onRetry != null) {
+            {
+                AppTextButton(
+                    text = stringResource(R.string.offline_banner_retry_button),
+                    onClick = onRetry,
+                    contentColor = toneColors.onContainerColor,
+                    testTag = "${testTag}_retry",
+                )
+            }
+        } else {
+            null
+        },
         testTag = testTag,
         modifier = modifier
             .fillMaxWidth()

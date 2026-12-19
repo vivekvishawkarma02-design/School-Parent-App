@@ -2,6 +2,28 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P21] — 2026-12-18
+
+### Added
+- `diagnostics/MaskedErrorLog.kt` (`MaskedErrorEntry`, `MaskedErrorLog`, `MaskedErrorLogRegistry`): non-blocking, never-throwing FIFO ring buffer (max 20 entries) backed by `MODE_PRIVATE` `SharedPreferences` (`parent_masked_error_log`), storing only timestamp, normalized error code, area tag, and scrubbed single-line hint (`<= 120` chars) with no stack traces.
+- `diagnostics/SupportReportBuilder.kt` (`SupportReportInput`, `SupportReportBuilder`, `LastSyncTracker`): pure-Kotlin, API-24-safe builder emitting strictly non-PII device/app/flag/child-count/sync-age-bucket telemetry, scrubbed optional note (`<= 280` chars), and the last 20 masked error entries formatted in IST (`dd MMM yyyy, hh:mm a`).
+- `diagnostics/LocalStateWiper.kt`: central helper wiping `MaskedErrorLogRegistry`, `LastSyncTracker`, `BusDiagnosticsStore`, `SchoolLookupDiagnosticsStore`, `AdDiagnosticsRegistry`, `DemoJoinedChildrenRegistry`, `InMemoryAvatarCache`, and `NoticeUnreadStore` on sign-out and account deletion.
+- `ui/screens/ReportProblemSheet.kt`: `FormModalSheet`-based user-initiated report UI with privacy reassurance banner, optional scrubbed note with live counter, read-only monospace preview, **Copy**, **Share** (`mailto:` / `ACTION_SEND` with clipboard + calm info fallback on `ActivityNotFoundException`, zero network calls of our own), and **Clear diagnostics**, reporting status through `DesignFeedbackController` / `AppFeedbackHost`.
+- 20 matching single-language Hindi/English string pairs in `values/strings.xml` and `values-en/strings.xml`.
+- `docs/PARENT_RELIABILITY_AUDIT.md` covering C1–C6 audit results, verified store wipe matrix, listener inventory, and prioritized unfixed backlog.
+- Unit, Compose UI (`320 dp`, Hindi, `fontScale = 1.3f`), and source-scan tests covering `MaskedErrorLog`, `CrashLogScrubber`, `SupportReportBuilder`, `ReportProblemSheet`, unlinked-child recovery, sign-out wipe, and release-hygiene guards.
+
+### Changed
+- `diagnostics/CrashLogScrubber.kt`: strengthened scrubbing to also redact bare/malformed `@` emails, `<orgId>~<CODE>` link tokens (and stray `~`), Firestore document paths (`organisations/`, `childSummaries/`, etc.), and 20+ character alphanumeric IDs, plus added `scrubOneLine` and `scrubNote`.
+- `diagnostics/CrashReporter.kt`: hooked `recordNonFatal` to record locally in `MaskedErrorLogRegistry` before the `collectionEnabled` guard so local troubleshooting works even when "Share crash reports" is OFF.
+- `data/SchoolCodeLookup.kt`, `bus/BusDiagnosticsStore.kt`, `ui/state/ParentAppViewModel.kt`, and `ui/state/ParentViewModelHelpers.kt`: added single central hooks in `LinkFlowErrorMapper.formatWithCode`, `BusDiagnosticsStore.replace` (deduplicated per newly added error code), and `ParentAppViewModel.handleLoadState` (plus `LastSyncTracker.record` on fresh Firestore-backed non-demo syncs via `ParentViewModelHelpers`).
+- `MainActivity.kt`: initialized `MaskedErrorLogRegistry.init(applicationContext)` on launch (loads asynchronously on `Dispatchers.IO`).
+- `ui/screens/ProfileSettingsScreen.kt` & `ui/screens/LinkCheckScreen.kt`: added the **समस्या बताओ / Report a problem** entry in a dedicated card (`profile_report_problem_card`) directly under Help & Legal and in the bottom action row of Link Check (without changing Link Check measurements), hosted and ad-suppressed by `SchoolParentApp.kt`.
+- C1 wipe fixes: `ParentAppViewModel.signOut()` now also invokes `preferences?.clearAllPreferences()` and `LocalStateWiper.clearAllSessionStores`; `AccountDeletionCoordinator` invokes `clearDiagnostics`; `FirestoreParentDataSource.clearSession()` calls the new `ParentReadMeter.reset()`; `BusDiagnosticsStore.reset()` and `clearChildAvatarCache()` added.
+- C2 unlinked-child & C3 offline UX: added `hasUnlinkedChildNotice` on `ParentUiState` to show a calm `"यह बच्चा अब लिंक नहीं है"` / `"This child is no longer linked"` empty state with a single re-link action across Home, Learning, and secondary tabs; added optional `onRelink` on `DesignDataErrorState` and switched `LearningHubScreen` errors to it; added optional `onRetry` on `OfflineBanner` wired to `onRefresh` on all 5 primary tabs; updated `OfflineBlockingDialog` retry to call `retryLoad()` when reconnected in error state.
+- C6 release hygiene: guarded the 2 previously unguarded `Log.w` calls in `ads/AdsConfig.kt` with `BuildConfig.DEBUG &&` (ad resolution and policy unchanged).
+- Updated `docs/PLAY_DATA_SAFETY.md` and `docs/PRIVACY_AND_TERMS_DRAFT.md` with factual disclosures for **Crash logs**, **Diagnostics**, and **Device or other IDs** (including Crashlytics installation identifier, device info, local masked error log, and user-initiated report, marked `वकील/CA से पुष्टि`).
+
 ## [P-bus] — 2026-12-17
 
 ### Added

@@ -104,6 +104,18 @@ class ParentReadMeter(
         logJob = null
     }
 
+    fun reset() {
+        stopPeriodicLogging()
+        lastSnapshotDocCount = 0
+        totalSnapshots = 0
+        activeListeners = 0
+        cacheFetchCount = 0
+        serverFetchCount = 0
+        cacheDocsRead = 0
+        serverDocsRead = 0
+        writeOpsCount = 0
+    }
+
     companion object {
         const val TAG = "ParentReadMeter"
     }

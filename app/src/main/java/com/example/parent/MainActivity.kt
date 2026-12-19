@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.ads.AdManager
 import com.example.parent.bus.AppForegroundRegistry
+import com.example.parent.diagnostics.MaskedErrorLogRegistry
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.navigation.SchoolParentApp
@@ -36,6 +37,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MaskedErrorLogRegistry.init(applicationContext)
         enableEdgeToEdge()
         viewModel.requestAdConsentOnLaunch(this)
         adManager.initializeConsentAndConfig(this)

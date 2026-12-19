@@ -157,7 +157,7 @@ fun AttendanceScreen(
 
                 if (isOffline) {
                     item(key = "offline_banner") {
-                        OfflineBanner()
+                        OfflineBanner(onRetry = onRefresh)
                     }
                 }
 

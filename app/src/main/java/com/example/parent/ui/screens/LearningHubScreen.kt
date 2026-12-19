@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
@@ -34,10 +35,10 @@ import com.example.parent.model.ChildSummary
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
 import com.example.parent.ui.design.ActionCard
+import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.DesignUpdateRequiredCard
 import com.example.parent.ui.design.EmptyState
-import com.example.parent.ui.design.ErrorState
 import com.example.parent.ui.design.OfflineBanner
 import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.design.SkeletonCard
@@ -78,6 +79,7 @@ fun LearningHubScreen(
     onOpenLibrary: () -> Unit,
     onOpenAddChild: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    isChildUnlinked: Boolean = false,
 ) {
     val reduceMotion = LocalReduceMotion.current
 
@@ -118,7 +120,7 @@ fun LearningHubScreen(
                             bottomSpacing = 0.dp,
                         )
                         if ((!isOnline || isFromCache) && selectedChild != null) {
-                            OfflineBanner(isOffline = !isOnline)
+                            OfflineBanner(isOffline = !isOnline, onRetry = onRefresh)
                         }
                     }
                 }
@@ -144,24 +146,48 @@ fun LearningHubScreen(
                                 repeat(4) { SkeletonCard() }
                             }
 
-                            ScreenDataState.Error -> ErrorState(
-                                title = stringResource(R.string.error_loading_title),
-                                message = stringResource(R.string.error_loading_subtitle),
-                                errorCode = dataErrorKind.name,
-                                onRetry = onRetry,
-                                testTag = "learning_hub_error",
-                                retryTestTag = "learning_hub_retry_button",
-                            )
+                            ScreenDataState.Error -> if (isChildUnlinked && dataErrorKind == DataErrorKind.PERMISSION_DENIED) {
+                                EmptyState(
+                                    icon = Icons.Rounded.LinkOff,
+                                    title = stringResource(R.string.child_unlinked_title),
+                                    subtitle = stringResource(R.string.child_unlinked_subtitle),
+                                    actionLabel = stringResource(R.string.child_unlinked_relink_button),
+                                    onActionClick = onOpenAddChild ?: onRetry,
+                                    actionTestTag = "child_unlinked_relink_button",
+                                    testTag = "child_unlinked_state",
+                                )
+                            } else {
+                                DesignDataErrorState(
+                                    onRetry = onRetry,
+                                    cardTestTag = "learning_hub_error",
+                                    retryTestTag = "learning_hub_retry_button",
+                                    errorKind = dataErrorKind,
+                                    errorCode = dataErrorKind.name,
+                                    onRelink = onOpenAddChild,
+                                )
+                            }
 
-                            ScreenDataState.Empty -> EmptyState(
-                                icon = Icons.Rounded.FamilyRestroom,
-                                title = stringResource(R.string.empty_children_title),
-                                subtitle = stringResource(R.string.empty_children_subtitle),
-                                actionLabel = if (onOpenAddChild != null) stringResource(R.string.add_child_button) else null,
-                                onActionClick = onOpenAddChild,
-                                actionTestTag = "learning_hub_add_child_button",
-                                testTag = "learning_hub_empty",
-                            )
+                            ScreenDataState.Empty -> if (isChildUnlinked) {
+                                EmptyState(
+                                    icon = Icons.Rounded.LinkOff,
+                                    title = stringResource(R.string.child_unlinked_title),
+                                    subtitle = stringResource(R.string.child_unlinked_subtitle),
+                                    actionLabel = stringResource(R.string.child_unlinked_relink_button),
+                                    onActionClick = onOpenAddChild ?: onRetry,
+                                    actionTestTag = "child_unlinked_relink_button",
+                                    testTag = "child_unlinked_state",
+                                )
+                            } else {
+                                EmptyState(
+                                    icon = Icons.Rounded.FamilyRestroom,
+                                    title = stringResource(R.string.empty_children_title),
+                                    subtitle = stringResource(R.string.empty_children_subtitle),
+                                    actionLabel = if (onOpenAddChild != null) stringResource(R.string.add_child_button) else null,
+                                    onActionClick = onOpenAddChild,
+                                    actionTestTag = "learning_hub_add_child_button",
+                                    testTag = "learning_hub_empty",
+                                )
+                            }
 
                             is ScreenDataState.Content -> {
                                 val child = selectedChild ?: state.data.firstOrNull()

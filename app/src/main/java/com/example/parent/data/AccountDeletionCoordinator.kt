@@ -63,6 +63,7 @@ class AccountDeletionCoordinator(
     private val clearSelectedChildPath: () -> Unit,
     private val unlinkChild: suspend (documentPath: String, uid: String) -> UnlinkWriteResult,
     private val crashReporter: CrashReporter? = null,
+    private val clearDiagnostics: () -> Unit = {},
 ) {
     private val _state = MutableStateFlow(AccountDeletionUiState())
     val state: StateFlow<AccountDeletionUiState> = _state.asStateFlow()
@@ -260,6 +261,7 @@ class AccountDeletionCoordinator(
             ),
         )
         runCatching { clearUnreadStore() }
+        runCatching { clearDiagnostics() }
         runCatching { preferences?.clearAllPreferences() }
         runCatching { clearSelectedChildPath() }
         runCatching { authGateway.signOut() }

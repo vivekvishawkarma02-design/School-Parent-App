@@ -397,6 +397,13 @@ object LinkFlowErrorMapper {
         errorCode: LinkErrorCode,
         vararg formatArgs: Any,
     ): MappedLinkError {
+        runCatching {
+            com.example.parent.diagnostics.MaskedErrorLogRegistry.record(
+                errorCode = errorCode.code,
+                areaTag = "link",
+                rawHint = errorCode.name.lowercase(Locale.US).replace('_', ' '),
+            )
+        }
         val base = localized(context, language, errorCode.messageRes, *formatArgs)
         return MappedLinkError(
             errorCode = errorCode,

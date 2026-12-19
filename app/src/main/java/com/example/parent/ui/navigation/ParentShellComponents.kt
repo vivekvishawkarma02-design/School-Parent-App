@@ -49,6 +49,7 @@ import com.example.parent.ui.state.BusTrackingUiState
 import com.example.parent.ui.state.MainTab
 import com.example.parent.ui.state.ParentAppViewModel
 import com.example.parent.ui.state.ParentUiState
+import com.example.parent.ui.state.ScreenDataState
 import kotlinx.coroutines.launch
 
 internal data class TwoStepAddChildCallbacks(
@@ -133,6 +134,7 @@ internal data class MainPortalCallbacks(
     val onDebugDataSourceOverrideChange: (DebugDataSourceOverride) -> Unit,
     val onSignOut: () -> Unit,
     val onDismissFirstRunTips: () -> Unit = {},
+    val onOpenReportProblem: () -> Unit = {},
 )
 
 internal fun resolveAdScreenName(
@@ -384,7 +386,12 @@ internal fun ParentShellDialogs(
     val canBrowseCachedOffline = isUnlockedMain && uiState.children.isNotEmpty()
     if (!uiState.isOnline && !canBrowseCachedOffline) {
         OfflineBlockingDialog(
-            onRetry = { viewModel.refreshConnectivity() },
+            onRetry = {
+                val online = viewModel.refreshConnectivity()
+                if (online && uiState.currentUser != null && uiState.childrenState is ScreenDataState.Error) {
+                    viewModel.retryLoad()
+                }
+            },
         )
     }
 }

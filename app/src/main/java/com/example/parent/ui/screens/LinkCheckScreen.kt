@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -91,6 +92,7 @@ fun LinkCheckScreen(
     selectedChildRichFields: RichFieldsPresence? = null,
     schoolLookupDiagnostic: SchoolLookupDiagnosticSnapshot = SchoolLookupDiagnosticsStore.current(),
     adDiagnostics: AdDiagnosticsSnapshot? = null,
+    onOpenReportProblem: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -736,6 +738,14 @@ fun LinkCheckScreen(
                         icon = Icons.Rounded.Share,
                         modifier = Modifier.weight(1f, fill = false),
                         testTag = "link_check_share_button",
+                    )
+
+                    SecondaryButton(
+                        text = stringResource(R.string.report_problem_title),
+                        onClick = onOpenReportProblem,
+                        icon = Icons.Rounded.Feedback,
+                        modifier = Modifier.weight(1f, fill = false),
+                        testTag = "link_check_report_problem_button",
                     )
                 }
             }

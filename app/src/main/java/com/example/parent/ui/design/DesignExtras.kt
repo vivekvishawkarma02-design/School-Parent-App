@@ -221,6 +221,7 @@ fun DesignDataErrorState(
     errorKind: DataErrorKind = DataErrorKind.GENERIC,
     isPermissionDenied: Boolean = false,
     errorCode: String? = null,
+    onRelink: (() -> Unit)? = null,
 ) {
     val resolvedKind = if (isPermissionDenied && errorKind == DataErrorKind.GENERIC) {
         DataErrorKind.PERMISSION_DENIED
@@ -243,11 +244,17 @@ fun DesignDataErrorState(
             DataErrorKind.GENERIC -> R.string.error_loading_subtitle
         },
     )
+    val useRelinkAction = resolvedKind == DataErrorKind.PERMISSION_DENIED && onRelink != null
     ErrorState(
         title = title,
         message = message,
-        onRetry = onRetry,
+        onRetry = if (useRelinkAction) onRelink else onRetry,
         errorCode = errorCode,
+        retryLabel = if (useRelinkAction) {
+            stringResource(R.string.child_unlinked_relink_button)
+        } else {
+            stringResource(R.string.retry_button)
+        },
         testTag = cardTestTag,
         retryTestTag = retryTestTag,
         modifier = modifier,

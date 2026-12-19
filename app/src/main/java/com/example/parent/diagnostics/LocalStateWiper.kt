@@ -1,0 +1,31 @@
+package com.example.parent.diagnostics
+
+import android.content.Context
+import com.example.parent.ads.AdDiagnosticsRegistry
+import com.example.parent.ads.AdDiagnosticsSnapshot
+import com.example.parent.bus.BusDiagnosticsStore
+import com.example.parent.data.DemoJoinedChildrenRegistry
+import com.example.parent.data.NoticeUnreadStore
+import com.example.parent.data.SchoolLookupDiagnosticsStore
+import com.example.parent.ui.theme.clearChildAvatarCache
+
+/**
+ * Single helper clearing all app-managed local diagnostic stores, unread markers, and in-memory
+ * caches on sign-out and account deletion. Never throws.
+ */
+object LocalStateWiper {
+    fun clearDiagnosticsAndCaches() {
+        runCatching { MaskedErrorLogRegistry.clear() }
+        runCatching { DemoJoinedChildrenRegistry.clear() }
+        runCatching { LastSyncTracker.clear() }
+        runCatching { BusDiagnosticsStore.reset() }
+        runCatching { SchoolLookupDiagnosticsStore.reset() }
+        runCatching { AdDiagnosticsRegistry.replace(AdDiagnosticsSnapshot()) }
+        runCatching { clearChildAvatarCache() }
+    }
+
+    fun clearAllSessionStores(context: Context) {
+        clearDiagnosticsAndCaches()
+        runCatching { NoticeUnreadStore(context.applicationContext).clearAll() }
+    }
+}

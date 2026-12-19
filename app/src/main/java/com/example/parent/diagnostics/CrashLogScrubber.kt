@@ -18,16 +18,49 @@ enum class CrashCustomKey(val keyName: String) {
  * before any log or non-fatal exception leaves the device.
  */
 object CrashLogScrubber {
+    const val DEFAULT_MAX_LENGTH: Int = 240
+    const val ONE_LINE_MAX_LENGTH: Int = 120
+    const val NOTE_MAX_LENGTH: Int = 280
+
     private val EMAIL_REGEX = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
+    private val BARE_AT_REGEX = Regex("""[^\s@]*@[^\s@]*""")
+    private val LINK_TOKEN_REGEX = Regex("""[A-Za-z0-9._\-]+~[A-Za-z0-9._\-]+""")
+    private val ORG_PATH_REGEX = Regex(
+        """(?i)/?\b(?:organisations|childSummaries|parentLinkCodes|busLive|childBusStatus|busRoutes|busViewers|orgCodes)/[^\s,;)\]]+""",
+    )
+    private val LONG_ID_REGEX = Regex(
+        """(?<![A-Za-z0-9_\-\[])(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{20,}(?![A-Za-z0-9_\-\]])""",
+    )
     private val PHONE_LIKE_REGEX = Regex("""(?<!\w)(?:\+?\d[\d\s\-()]{6,}\d)(?!\w)""")
     private val LONG_DIGIT_RUN_REGEX = Regex("""\d{6,}""")
+    private val WHITESPACE_RUN_REGEX = Regex("""[\r\n\t]+|\s{2,}""")
 
-    fun scrub(raw: String?): String {
-        if (raw.isNullOrBlank()) return ""
+    fun scrub(raw: String?, maxLength: Int = DEFAULT_MAX_LENGTH): String {
+        if (raw.isNullOrBlank() || maxLength <= 0) return ""
         val noEmail = EMAIL_REGEX.replace(raw, "[EMAIL]")
-        val noPhone = PHONE_LIKE_REGEX.replace(noEmail, "[NUMBER]")
+        val noBareAt = BARE_AT_REGEX.replace(noEmail, "[EMAIL]")
+        val noLinkToken = LINK_TOKEN_REGEX.replace(noBareAt, "[TOKEN]")
+        val noOrgPath = ORG_PATH_REGEX.replace(noLinkToken, "[PATH]")
+        val noLongId = LONG_ID_REGEX.replace(noOrgPath, "[ID]")
+        val noPhone = PHONE_LIKE_REGEX.replace(noLongId, "[NUMBER]")
         val noDigits = LONG_DIGIT_RUN_REGEX.replace(noPhone, "[NUMBER]")
-        return noDigits.trim().take(240)
+        val noTilde = noDigits.replace("~", "[TOKEN]")
+        return noTilde.trim().take(maxLength)
+    }
+
+    fun scrubOneLine(raw: String?, maxLength: Int = ONE_LINE_MAX_LENGTH): String {
+        if (raw.isNullOrBlank() || maxLength <= 0) return ""
+        val flattened = WHITESPACE_RUN_REGEX.replace(raw, " ")
+        return scrub(flattened, maxLength)
+    }
+
+    fun scrubNote(raw: String?, maxLength: Int = NOTE_MAX_LENGTH): String {
+        if (raw.isNullOrBlank() || maxLength <= 0) return ""
+        val normalized = raw
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .replace('\t', ' ')
+        return scrub(normalized, maxLength)
     }
 
     fun sanitizeKeyValue(key: CrashCustomKey, rawValue: String): String {

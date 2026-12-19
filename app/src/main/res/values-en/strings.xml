@@ -759,4 +759,26 @@
     <string name="bus_live_note_tyre">Reason: Tyre issue</string>
     <string name="bus_live_note_engine">Reason: Engine issue</string>
     <string name="bus_live_note_other">Reason: Other route delay</string>
+
+    <!-- Report a problem & reliability (P21) -->
+    <string name="report_problem_title">Report a problem</string>
+    <string name="report_problem_subtitle">Share a report without personal details</string>
+    <string name="report_problem_privacy_note">Child name, phone number, or fee details are never included</string>
+    <string name="report_problem_note_label">Short note (optional)</string>
+    <string name="report_problem_note_hint">Do not write personal information</string>
+    <string name="report_problem_note_counter">%1$d / %2$d</string>
+    <string name="report_problem_preview_title">Report preview</string>
+    <string name="report_problem_preview_subtitle">Only technical status and masked errors</string>
+    <string name="report_problem_copy_button">Copy</string>
+    <string name="report_problem_share_button">Share</string>
+    <string name="report_problem_clear_button">Clear diagnostics</string>
+    <string name="report_problem_copied_feedback">Report copied</string>
+    <string name="report_problem_share_fallback_feedback">No share app found, report copied to clipboard</string>
+    <string name="report_problem_cleared_feedback">Diagnostics log cleared</string>
+    <string name="report_problem_share_subject">School Parent problem report</string>
+    <string name="report_problem_chooser_title">Share report</string>
+    <string name="child_unlinked_title">This child is no longer linked</string>
+    <string name="child_unlinked_subtitle">If you received a new link code from the school, you can link again below.</string>
+    <string name="child_unlinked_relink_button">Link again</string>
+    <string name="offline_banner_retry_button">Retry</string>
 </resources>

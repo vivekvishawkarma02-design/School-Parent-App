@@ -22,6 +22,9 @@ class FirebaseCrashReporter(
     private val crashlyticsProvider: () -> FirebaseCrashlytics? = {
         runCatching { FirebaseCrashlytics.getInstance() }.getOrNull()
     },
+    private val localRecorder: (Throwable, String) -> Unit = { throwable, area ->
+        MaskedErrorLogRegistry.recordException(throwable, area)
+    },
 ) : CrashReporter {
 
     @Volatile
@@ -57,6 +60,7 @@ class FirebaseCrashReporter(
     }
 
     override fun recordNonFatal(throwable: Throwable, area: String) {
+        runCatching { localRecorder(throwable, area) }
         if (!collectionEnabled) return
         val sanitized = CrashLogScrubber.sanitizeException(throwable, area)
         crashlyticsProvider()?.recordException(sanitized)

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -116,6 +117,7 @@ fun HomeScreen(
     doneHomeworkIds: Set<String> = emptySet(),
     showFirstRunTips: Boolean = false,
     onDismissFirstRunTips: () -> Unit = {},
+    isChildUnlinked: Boolean = false,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val scrollBottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
@@ -214,7 +216,7 @@ fun HomeScreen(
                         )
                     }
                     if ((!isOnline || isFromCache) && children.isNotEmpty()) {
-                        OfflineBanner(isOffline = !isOnline)
+                        OfflineBanner(isOffline = !isOnline, onRetry = onRefresh)
                     }
                 }
             }
@@ -247,34 +249,59 @@ fun HomeScreen(
                             repeat(4) { SkeletonCard() }
                         }
 
-                        ScreenDataState.Empty -> HomeEmptyStateContent(
-                            isUsingFirestore = isUsingFirestore,
-                            isDemoSession = isDemoSession,
-                            twoStepAddChildState = twoStepAddChildState,
-                            onTwoStepSchoolCodeChange = onTwoStepSchoolCodeChange,
-                            onTwoStepFindSchool = onTwoStepFindSchool,
-                            onTwoStepChangeSchool = onTwoStepChangeSchool,
-                            onTwoStepChildCodeChange = onTwoStepChildCodeChange,
-                            onTwoStepSubmitChildCode = onTwoStepSubmitChildCode,
-                            onTwoStepAdvancedTokenChange = onTwoStepAdvancedTokenChange,
-                            onTwoStepSubmitAdvancedToken = onTwoStepSubmitAdvancedToken,
-                            onTwoStepOpenAdvancedToken = onTwoStepOpenAdvancedToken,
-                            onTwoStepBackToSteps = onTwoStepBackToSteps,
-                            resolvedCodeInput = resolvedCodeInput,
-                            resolvedCodeChange = resolvedCodeChange,
-                            onSubmitLinkCode = onSubmitLinkCode,
-                            isLinkingChild = isLinkingChild,
-                            linkCodeError = linkCodeError,
-                            linkCooldownRemainingMinutes = linkCooldownRemainingMinutes,
-                            onOpenAddChild = onOpenAddChild,
-                        )
+                        ScreenDataState.Empty -> if (isChildUnlinked) {
+                            EmptyState(
+                                icon = Icons.Rounded.LinkOff,
+                                title = stringResource(R.string.child_unlinked_title),
+                                subtitle = stringResource(R.string.child_unlinked_subtitle),
+                                actionLabel = stringResource(R.string.child_unlinked_relink_button),
+                                onActionClick = onOpenAddChild ?: onRetry,
+                                actionTestTag = "child_unlinked_relink_button",
+                                testTag = "child_unlinked_state",
+                            )
+                        } else {
+                            HomeEmptyStateContent(
+                                isUsingFirestore = isUsingFirestore,
+                                isDemoSession = isDemoSession,
+                                twoStepAddChildState = twoStepAddChildState,
+                                onTwoStepSchoolCodeChange = onTwoStepSchoolCodeChange,
+                                onTwoStepFindSchool = onTwoStepFindSchool,
+                                onTwoStepChangeSchool = onTwoStepChangeSchool,
+                                onTwoStepChildCodeChange = onTwoStepChildCodeChange,
+                                onTwoStepSubmitChildCode = onTwoStepSubmitChildCode,
+                                onTwoStepAdvancedTokenChange = onTwoStepAdvancedTokenChange,
+                                onTwoStepSubmitAdvancedToken = onTwoStepSubmitAdvancedToken,
+                                onTwoStepOpenAdvancedToken = onTwoStepOpenAdvancedToken,
+                                onTwoStepBackToSteps = onTwoStepBackToSteps,
+                                resolvedCodeInput = resolvedCodeInput,
+                                resolvedCodeChange = resolvedCodeChange,
+                                onSubmitLinkCode = onSubmitLinkCode,
+                                isLinkingChild = isLinkingChild,
+                                linkCodeError = linkCodeError,
+                                linkCooldownRemainingMinutes = linkCooldownRemainingMinutes,
+                                onOpenAddChild = onOpenAddChild,
+                            )
+                        }
 
-                        ScreenDataState.Error -> DesignDataErrorState(
-                            onRetry = onRetry,
-                            cardTestTag = "home_error_state",
-                            retryTestTag = "home_retry_button",
-                            errorKind = dataErrorKind,
-                        )
+                        ScreenDataState.Error -> if (isChildUnlinked && dataErrorKind == DataErrorKind.PERMISSION_DENIED) {
+                            EmptyState(
+                                icon = Icons.Rounded.LinkOff,
+                                title = stringResource(R.string.child_unlinked_title),
+                                subtitle = stringResource(R.string.child_unlinked_subtitle),
+                                actionLabel = stringResource(R.string.child_unlinked_relink_button),
+                                onActionClick = onOpenAddChild ?: onRetry,
+                                actionTestTag = "child_unlinked_relink_button",
+                                testTag = "child_unlinked_state",
+                            )
+                        } else {
+                            DesignDataErrorState(
+                                onRetry = onRetry,
+                                cardTestTag = "home_error_state",
+                                retryTestTag = "home_retry_button",
+                                errorKind = dataErrorKind,
+                                onRelink = onOpenAddChild,
+                            )
+                        }
 
                         is ScreenDataState.Content -> {
                             val loadedChildren = state.data

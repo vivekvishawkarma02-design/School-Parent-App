@@ -759,4 +759,26 @@
     <string name="bus_live_note_tyre">कारण: टायर की समस्या</string>
     <string name="bus_live_note_engine">कारण: इंजन की समस्या</string>
     <string name="bus_live_note_other">कारण: अन्य मार्ग स्थिति</string>
+
+    <!-- Report a problem & reliability (P21) -->
+    <string name="report_problem_title">समस्या बताओ</string>
+    <string name="report_problem_subtitle">बिना निजी जानकारी के रिपोर्ट साझा करें</string>
+    <string name="report_problem_privacy_note">इसमें बच्चे का नाम, फ़ोन या फ़ीस की जानकारी नहीं जाती</string>
+    <string name="report_problem_note_label">संक्षिप्त टिप्पणी (वैकल्पिक)</string>
+    <string name="report_problem_note_hint">व्यक्तिगत जानकारी न लिखें</string>
+    <string name="report_problem_note_counter">%1$d / %2$d</string>
+    <string name="report_problem_preview_title">साझा की जाने वाली रिपोर्ट</string>
+    <string name="report_problem_preview_subtitle">केवल तकनीकी स्थिति और मास्क की गई त्रुटियाँ</string>
+    <string name="report_problem_copy_button">कॉपी करें</string>
+    <string name="report_problem_share_button">साझा करें</string>
+    <string name="report_problem_clear_button">डायग्नोस्टिक्स साफ़ करें</string>
+    <string name="report_problem_copied_feedback">रिपोर्ट कॉपी हो गई</string>
+    <string name="report_problem_share_fallback_feedback">कोई शेयर ऐप नहीं मिला, रिपोर्ट कॉपी कर दी गई</string>
+    <string name="report_problem_cleared_feedback">डायग्नोस्टिक्स लॉग साफ़ हो गया</string>
+    <string name="report_problem_share_subject">स्कूल पैरेंट समस्या रिपोर्ट</string>
+    <string name="report_problem_chooser_title">रिपोर्ट साझा करें</string>
+    <string name="child_unlinked_title">यह बच्चा अब लिंक नहीं है</string>
+    <string name="child_unlinked_subtitle">यदि स्कूल से नया लिंक कोड मिला हो, तो आप नीचे से फिर जोड़ सकते हैं।</string>
+    <string name="child_unlinked_relink_button">दोबारा लिंक करें</string>
+    <string name="offline_banner_retry_button">फिर कोशिश करें</string>
 </resources>
