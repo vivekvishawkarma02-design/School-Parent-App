@@ -179,6 +179,7 @@ internal fun MainPortalContent(
                 onSelectShift = callbacks.onBusSelectShift,
                 onTapToContinue = callbacks.onBusTapToContinue,
                 isOffline = isOffline,
+                onRetry = callbacks.onBusTapToContinue,
                 modifier = contentModifier,
             )
 

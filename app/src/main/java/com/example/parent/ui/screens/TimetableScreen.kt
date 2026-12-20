@@ -181,7 +181,7 @@ fun TimetableScreen(
                 }
 
                 if (isOffline) {
-                    item(key = "offline_banner") { OfflineBanner() }
+                    item(key = "offline_banner") { OfflineBanner(onRetry = onRefresh) }
                 }
 
                 if (childStatus == ChildEnrollmentStatus.LEFT) {

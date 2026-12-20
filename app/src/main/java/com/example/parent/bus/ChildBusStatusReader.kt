@@ -2,6 +2,7 @@ package com.example.parent.bus
 
 import android.content.Context
 import com.example.parent.data.ParentFirestoreProvider
+import com.example.parent.data.ParentReadMeter
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlin.coroutines.resume
@@ -26,6 +27,7 @@ interface ChildBusStatusDocSource {
 
 class FirebaseChildBusStatusDocSource(
     private val context: Context?,
+    private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : ChildBusStatusDocSource {
 
     override suspend fun getStatusDocument(
@@ -54,6 +56,7 @@ class FirebaseChildBusStatusDocSource(
                 ref.get().addOnCompleteListener { task ->
                     if (!cont.isActive) return@addOnCompleteListener
                     if (!task.isSuccessful) {
+                        readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.BUS_STATUS, docCount = 0)
                         val ex = task.exception as? FirebaseFirestoreException
                         val denied = ex?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
                         cont.resume(
@@ -66,6 +69,7 @@ class FirebaseChildBusStatusDocSource(
                     }
                     val snap = task.result
                     val docExists = snap != null && snap.exists()
+                    readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.BUS_STATUS, docCount = if (docExists) 1 else 0)
                     val status = if (snap == null || !snap.exists()) {
                         ChildBusStatus(dateKeyIst = dateKeyIst, status = BusBoardingStatus.WAITING)
                     } else {

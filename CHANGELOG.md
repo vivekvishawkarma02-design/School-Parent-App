@@ -2,6 +2,24 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P22] — 2026-12-19
+
+### Added
+- `data/ParentFirestoreProvider.kt`: `ActiveFirestoreListenerRegistry`, testable `FirestoreCacheLifecycleController`, and a `MODE_PRIVATE` pending-wipe retry flag (`prepareOnAppStart`, `retryPendingWipeIfNeeded`, `wipeOfflineCacheAndReset`) preserving the existing named database ID and `PersistentCacheSettings`.
+- `ui/navigation/ParentNavigationStateSaver.kt`: `ParentTransientNavCodec` and `ParentNavigationStateViewModel` persisting `subScreen`, `detailReturnSubScreen`, and `requestedNoticesSegment` across process death (`SubScreen.Detail` never serialized to Bundle, falls back to `detailReturnSubScreen`).
+- `P22ReliabilityAndWipeTest.kt`: unit and Robolectric tests for wipe ordering, failed-wipe retry flag, `clearCredentialStateSafely`, process-death navigation and attendance month restore, foreground listener cap, auxiliary `ParentReadMeter`, and source/string hygiene checks.
+
+### Changed
+- Sign-out (`ParentAppViewModel.signOut` via `executeSignOutSequence`) and account deletion (`AccountDeletionCoordinator`) now detach active Firestore listeners, `terminate()`, `clearPersistence()`, and discard the old Firestore instance; failures set a retry flag retried on next cold launch before Firestore access.
+- `AuthManager.kt`: extracted `clearCredentialStateSafely` around `CredentialManager.clearCredentialState` on sign-out so failures are ignored cleanly without affecting sign-in.
+- `ParentAppViewModel.kt` / `ParentViewModelHelpers.kt`: persisted `selectedAttendanceMonth` via `SavedStateHandle[KEY_SELECTED_ATTENDANCE_MONTH]` (cleared on sign-out) without touching `KEY_LAST_TAB` or `KEY_SELECTED_CHILD_ID`.
+- `FirestoreParentDataSource.kt`: added defensive `.limit(50)` (`MAX_CHILD_SUMMARIES_LIMIT`), `30 min` foreground listener cap (`DEFAULT_MAX_FOREGROUND_LISTEN_MS`), and pending-wipe retry before server queries.
+- `ParentReadMeter.kt` + bus/lookup/link-check readers + `LocalStateWiper.kt`: added `busReads`, `lookupReads`, and `linkCheckReads` counters via `onAuxiliaryServerRead(...)` and reset shared meter on sign-out/deletion.
+- Wired `onRetry` on `OfflineBanner` across all 7 secondary sub-screens (`HomeworkScreen`, `CurriculumScreen`, `LibraryScreen`, `ResultsScreen`, `TimetableScreen`, `SchoolCalendarScreen`, `BusTrackingScreen` via `MainPortalContent.kt`).
+- Removed all 3 `!!` lines (5 operators) in `DisplayFormatters.kt` and `BusModels.kt` (0 remaining in `app/src/main`).
+- Split `permission_denied_title`/`body` into pure single-language Hindi/English strings (test updated) and corrected `docs/RELEASE_CHECKLIST.md:22` from `MAX_AD_CONTENT_RATING_PG` to `MAX_AD_CONTENT_RATING_G`.
+- Updated `docs/PARENT_RELIABILITY_AUDIT.md`.
+
 ## [P21] — 2026-12-18
 
 ### Added

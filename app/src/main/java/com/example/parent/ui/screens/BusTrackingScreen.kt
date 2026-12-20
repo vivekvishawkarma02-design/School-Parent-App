@@ -102,6 +102,7 @@ fun BusTrackingScreen(
     modifier: Modifier = Modifier,
     onOpenMapsOverride: ((BusLatLng, String) -> Unit)? = null,
     isOffline: Boolean = false,
+    onRetry: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
 
@@ -171,7 +172,7 @@ fun BusTrackingScreen(
                 ) {
                     if (isOffline) {
                         item(key = "offline_banner") {
-                            OfflineBanner(isOffline = true)
+                            OfflineBanner(isOffline = true, onRetry = onRetry)
                         }
                     }
 

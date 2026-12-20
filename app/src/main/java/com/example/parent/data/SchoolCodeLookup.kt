@@ -146,6 +146,7 @@ class FirebaseSchoolLookupClient(
     private val firestoreProvider: () -> FirebaseFirestore = {
         ParentFirestoreProvider.getFirestore(context)
     },
+    private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : SchoolLookupClient {
 
     override suspend fun lookupSchoolByCode(code: String): SchoolLookupResult {
@@ -161,6 +162,7 @@ class FirebaseSchoolLookupClient(
                 .awaitResultWithTimeout()
         }.fold(
             onSuccess = { doc ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = if (doc.exists()) 1 else 0)
                 OrgCodeDocumentParser.parse(
                     requestedCode = cleanCode,
                     exists = doc.exists(),
@@ -168,6 +170,7 @@ class FirebaseSchoolLookupClient(
                 )
             },
             onFailure = { err ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = 0)
                 if (err is SchoolLookupTimeoutException) {
                     SchoolLookupResult.Offline
                 } else {

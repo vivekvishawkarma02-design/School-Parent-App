@@ -64,6 +64,7 @@ class AccountDeletionCoordinator(
     private val unlinkChild: suspend (documentPath: String, uid: String) -> UnlinkWriteResult,
     private val crashReporter: CrashReporter? = null,
     private val clearDiagnostics: () -> Unit = {},
+    private val wipeFirestoreCache: suspend () -> Unit = {},
 ) {
     private val _state = MutableStateFlow(AccountDeletionUiState())
     val state: StateFlow<AccountDeletionUiState> = _state.asStateFlow()
@@ -264,6 +265,7 @@ class AccountDeletionCoordinator(
         runCatching { clearDiagnostics() }
         runCatching { preferences?.clearAllPreferences() }
         runCatching { clearSelectedChildPath() }
+        runCatching { wipeFirestoreCache() }
         runCatching { authGateway.signOut() }
         return setState(
             AccountDeletionUiState(

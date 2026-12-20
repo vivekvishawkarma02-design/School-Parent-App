@@ -19,7 +19,7 @@
 ## C. Ads, Remote Config & UMP Consent / विज्ञापन और सहमति
 - [x] Firebase Remote Config integrated (`ads_enabled`, `banner_enabled`, `interstitial_enabled`, `banner_refresh_seconds` min 30s default 60s, `interstitial_min_gap_seconds` min 120s default 300s, 12h fetch interval, safe default fallback)
 - [x] Google UMP SDK integrated (`UserMessagingPlatform`), blocks all ad requests until `canRequestAds == true`, skips form when not required (e.g., India), exposes Profile → `विज्ञापन गोपनीयता विकल्प` / `Ad privacy options` when `PRIVACY_OPTIONS_REQUIRED`
-- [x] Parent app content rating set via `RequestConfiguration.MAX_AD_CONTENT_RATING_PG` with zero child-directed tagging
+- [x] Parent app content rating set via `RequestConfiguration.MAX_AD_CONTENT_RATING_G` with zero child-directed tagging
 - [x] Debug-only UMP test geography toggle (`EEA (Test)` / `Non-EEA (Test)`); zero hardcoded test device IDs
 
 ## D. App Lock & Privacy-Safe Crashlytics / ऐप लॉक और क्रैशलिटीक्स

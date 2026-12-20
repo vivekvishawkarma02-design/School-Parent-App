@@ -3,10 +3,13 @@ package com.example.parent.ui.state
 import android.app.Application
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import com.example.parent.BuildConfig
 import com.example.parent.R
+import com.example.parent.auth.AuthGateway
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.FeatureFlagsGateway
+import com.example.parent.data.ParentPreferences
 import com.example.parent.data.LinkChildOutcome
 import com.example.parent.data.ParentAppCheckManager
 import com.example.parent.data.ParentDataSource
@@ -311,3 +314,24 @@ internal fun ParentUiState.recordFreshServerSyncIfEligible(
         LastSyncTracker.record(nowMs)
     }
 }
+
+internal const val KEY_SELECTED_ATTENDANCE_MONTH = "parent_selected_attendance_month"
+
+internal fun restoreSavedAttendanceMonth(savedStateHandle: SavedStateHandle): String =
+    savedStateHandle.get<String>(KEY_SELECTED_ATTENDANCE_MONTH)
+        ?.takeIf { it in ParentUiState.AVAILABLE_MONTHS || Regex("""\d{4}-\d{2}""").matches(it) }
+        ?: ParentUiState.AVAILABLE_MONTHS.last()
+
+internal suspend fun executeSignOutSequence(
+    preferences: ParentPreferences?,
+    authGateway: AuthGateway,
+    wipeFirestoreCache: suspend () -> Unit,
+    onFinalize: () -> Unit,
+) {
+    runCatching { preferences?.clearSelectedChildId() }
+    runCatching { preferences?.clearAllPreferences() }
+    runCatching { wipeFirestoreCache() }
+    runCatching { authGateway.signOut() }
+    onFinalize()
+}
+

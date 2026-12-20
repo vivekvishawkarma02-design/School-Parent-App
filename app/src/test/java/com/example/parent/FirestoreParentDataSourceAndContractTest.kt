@@ -391,7 +391,7 @@ class FirestoreParentDataSourceAndContractTest {
         composeRule.runOnUiThread { state = ScreenDataState.Error }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_error_state").assertIsDisplayed()
-        composeRule.onNodeWithText("Account Not Linked • अकाउंट जुड़ा नहीं है").assertIsDisplayed()
+        composeRule.onNodeWithText("Account Not Linked").assertIsDisplayed()
     }
 
     @Test

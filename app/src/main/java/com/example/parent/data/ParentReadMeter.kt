@@ -48,6 +48,18 @@ class ParentReadMeter(
     var writeOpsCount: Int = 0
         private set
 
+    @Volatile
+    var busReads: Int = 0
+        private set
+
+    @Volatile
+    var lookupReads: Int = 0
+        private set
+
+    @Volatile
+    var linkCheckReads: Int = 0
+        private set
+
     private var logJob: Job? = null
 
     fun onListenerAttached() {
@@ -73,6 +85,21 @@ class ParentReadMeter(
         serverDocsRead += docCount.coerceAtLeast(0)
     }
 
+    fun onAuxiliaryServerRead(area: ReadSourceArea, docCount: Int = 1) {
+        val safeCount = docCount.coerceAtLeast(0)
+        serverFetchCount += 1
+        serverDocsRead += safeCount
+        when (area) {
+            ReadSourceArea.BUS_LIVE,
+            ReadSourceArea.BUS_STATUS,
+            ReadSourceArea.BUS_ROUTE,
+            -> busReads += 1
+            ReadSourceArea.SCHOOL_LOOKUP -> lookupReads += 1
+            ReadSourceArea.LINK_CHECK -> linkCheckReads += 1
+            ReadSourceArea.CHILD_SUMMARIES -> Unit
+        }
+    }
+
     fun onWriteOp() {
         writeOpsCount += 1
     }
@@ -91,7 +118,8 @@ class ParentReadMeter(
                             TAG,
                             "activeListeners=$activeListeners snapshotDocs=$lastSnapshotDocCount totalSnapshots=$totalSnapshots " +
                                 "cacheFetches=$cacheFetchCount cacheDocs=$cacheDocsRead " +
-                                "serverFetches=$serverFetchCount serverDocs=$serverDocsRead writes=$writeOpsCount",
+                                "serverFetches=$serverFetchCount serverDocs=$serverDocsRead " +
+                                "busReads=$busReads lookupReads=$lookupReads linkCheckReads=$linkCheckReads writes=$writeOpsCount",
                         )
                     }
                 }
@@ -114,9 +142,23 @@ class ParentReadMeter(
         cacheDocsRead = 0
         serverDocsRead = 0
         writeOpsCount = 0
+        busReads = 0
+        lookupReads = 0
+        linkCheckReads = 0
+    }
+
+    enum class ReadSourceArea {
+        CHILD_SUMMARIES,
+        BUS_LIVE,
+        BUS_STATUS,
+        BUS_ROUTE,
+        SCHOOL_LOOKUP,
+        LINK_CHECK,
     }
 
     companion object {
         const val TAG = "ParentReadMeter"
+        val shared: ParentReadMeter = ParentReadMeter()
     }
 }
+

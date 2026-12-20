@@ -1,7 +1,9 @@
 package com.example.parent.bus
 
 import android.content.Context
+import com.example.parent.data.ActiveFirestoreListenerRegistry
 import com.example.parent.data.ParentFirestoreProvider
+import com.example.parent.data.ParentReadMeter
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +35,7 @@ interface BusLiveDocSource {
 
 class FirebaseBusLiveDocSource(
     private val context: Context?,
+    private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : BusLiveDocSource {
 
     override fun listenDocument(
@@ -58,6 +61,7 @@ class FirebaseBusLiveDocSource(
                 .document(cleanOrg)
                 .collection("busLive")
                 .document(cleanBus)
+            readMeter.onListenerAttached()
             val registration = docRef.addSnapshotListener { snap, error ->
                 if (error != null) {
                     val denied = error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -69,18 +73,31 @@ class FirebaseBusLiveDocSource(
                     )
                     return@addSnapshotListener
                 }
-                if (snap == null || !snap.exists()) {
+                val exists = snap != null && snap.exists()
+                readMeter.onSnapshotReceived(if (exists) 1 else 0)
+                if (!exists) {
                     onEvent(BusLiveDocEvent.Data(null))
                 } else {
                     val parsed = BusParsers.parseBusLive(
-                        raw = snap.data.orEmpty(),
+                        raw = snap?.data.orEmpty(),
                         orgIdFallback = cleanOrg,
                         busKeyFallback = cleanBus,
                     )
                     onEvent(BusLiveDocEvent.Data(parsed))
                 }
             }
-            val detach: () -> Unit = { registration.remove() }
+            var unregisterHook: (() -> Unit)? = null
+            var detached = false
+            val detach: () -> Unit = {
+                if (!detached) {
+                    detached = true
+                    unregisterHook?.invoke()
+                    unregisterHook = null
+                    runCatching { registration.remove() }
+                    readMeter.onListenerDetached()
+                }
+            }
+            unregisterHook = ActiveFirestoreListenerRegistry.register(detach)
             detach
         }.getOrElse {
             onEvent(BusLiveDocEvent.Failure(isPermissionDenied = false, errorCode = BusErrorCode.E_BUS_02))

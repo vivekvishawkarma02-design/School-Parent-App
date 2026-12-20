@@ -8,6 +8,7 @@ import com.example.parent.data.FeatureFlagsGateway
 import com.example.parent.data.LinkCodeValidator
 import com.example.parent.data.ParentAppCheckManager
 import com.example.parent.data.ParentFirestoreProvider
+import com.example.parent.data.ParentReadMeter
 import com.example.parent.model.RichFieldsPresence
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
@@ -144,6 +145,7 @@ class FirebaseLinkCheckGateway(
     private val firestoreProvider: () -> FirebaseFirestore = {
         ParentFirestoreProvider.getFirestore(context)
     },
+    private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : LinkCheckGateway {
 
     override fun resolveDatabaseId(): String {
@@ -171,9 +173,11 @@ class FirebaseLinkCheckGateway(
                 .awaitTaskResult()
         }.fold(
             onSuccess = { snapshot ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = snapshot.size())
                 LinkCheckChildQueryOutcome(count = snapshot.size())
             },
             onFailure = { err ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = 0)
                 val ffe = err as? FirebaseFirestoreException
                 LinkCheckChildQueryOutcome(
                     count = 0,
@@ -190,6 +194,7 @@ class FirebaseLinkCheckGateway(
             db.document(documentPath).get(Source.SERVER).awaitTaskResult()
         }.fold(
             onSuccess = { doc ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = if (doc.exists()) 1 else 0)
                 val rawStatus = doc.getString("status")?.trim().orEmpty()
                 val schema = (doc.get("schemaVersion") as? Number)?.toInt()
                 val updatedAtMs = (doc.get("updatedAtMs") as? Number)?.toLong()
@@ -202,6 +207,7 @@ class FirebaseLinkCheckGateway(
                 )
             },
             onFailure = { err ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = 0)
                 val ffe = err as? FirebaseFirestoreException
                 LinkCheckDocGetOutcome(
                     exists = false,
@@ -226,6 +232,7 @@ class FirebaseLinkCheckGateway(
                 .awaitTaskResult()
         }.fold(
             onSuccess = { doc ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = if (doc.exists()) 1 else 0)
                 LinkCheckCodeGetOutcome(
                     exists = doc.exists(),
                     usesLeft = (doc.get("usesLeft") as? Number)?.toInt(),
@@ -234,6 +241,7 @@ class FirebaseLinkCheckGateway(
                 )
             },
             onFailure = { err ->
+                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.LINK_CHECK, docCount = 0)
                 val ffe = err as? FirebaseFirestoreException
                 LinkCheckCodeGetOutcome(
                     exists = false,

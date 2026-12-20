@@ -37,6 +37,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.example.parent.data.ParentFirestoreProvider.prepareOnAppStart(applicationContext)
         MaskedErrorLogRegistry.init(applicationContext)
         enableEdgeToEdge()
         viewModel.requestAdConsentOnLaunch(this)

@@ -195,8 +195,8 @@ object ParentDisplayFormatters {
         MONTH_KEY_REGEX.matchEntire(trimmed)?.let { match ->
             val year = match.groupValues[1]
             val month = match.groupValues[2].toIntOrNull()
-            if (month in 1..12) {
-                val idx = month!! - 1
+            if (month != null && month in 1..12) {
+                val idx = month - 1
                 val name = if (isHindi) HI_MONTHS_FULL[idx] else EN_MONTHS_FULL[idx]
                 return "$name $year"
             }

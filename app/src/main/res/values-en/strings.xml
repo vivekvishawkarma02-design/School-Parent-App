@@ -207,8 +207,8 @@
     <string name="status_no_data">No data</string>
     <string name="app_update_required_title">Please Update App • ऐप अपडेट करें</string>
     <string name="app_update_required_body">A newer data version was detected. Please update the app to view this child\'s records safely.\n\nयह डेटा नए संस्करण का है। कृपया ऐप अपडेट करें।</string>
-    <string name="permission_denied_title">Account Not Linked • अकाउंट जुड़ा नहीं है</string>
-    <string name="permission_denied_body">Your account is not linked to this child. Please contact the school office.\n\nआपका अकाउंट इस बच्चे से जुड़ा नहीं है।</string>
+    <string name="permission_denied_title">Account Not Linked</string>
+    <string name="permission_denied_body">Your account is not linked to this child. Please contact the school office.</string>
     <string name="child_left_banner_title">This child is no longer enrolled at this school</string>
     <string name="child_left_date_format">Left on: %1$s</string>
     <string name="child_left_view_only_until_format">Student has left — view only until %1$s</string>

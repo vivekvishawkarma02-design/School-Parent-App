@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.parent.data.CachedBusRouteRecord
 import com.example.parent.data.ParentFirestoreProvider
 import com.example.parent.data.ParentPreferences
+import com.example.parent.data.ParentReadMeter
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlin.coroutines.resume
@@ -24,6 +25,7 @@ interface BusRouteDocSource {
 
 class FirebaseBusRouteDocSource(
     private val context: Context?,
+    private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : BusRouteDocSource {
 
     override suspend fun getRouteDocument(orgId: String, busKey: String): BusRouteDocFetchResult {
@@ -48,6 +50,7 @@ class FirebaseBusRouteDocSource(
                 ref.get().addOnCompleteListener { task ->
                     if (!cont.isActive) return@addOnCompleteListener
                     if (!task.isSuccessful) {
+                        readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.BUS_ROUTE, docCount = 0)
                         val ex = task.exception as? FirebaseFirestoreException
                         val denied = ex?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
                         cont.resume(
@@ -59,6 +62,8 @@ class FirebaseBusRouteDocSource(
                         return@addOnCompleteListener
                     }
                     val snap = task.result
+                    val exists = snap != null && snap.exists()
+                    readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.BUS_ROUTE, docCount = if (exists) 1 else 0)
                     if (snap == null || !snap.exists()) {
                         cont.resume(BusRouteDocFetchResult.NotFound)
                     } else {

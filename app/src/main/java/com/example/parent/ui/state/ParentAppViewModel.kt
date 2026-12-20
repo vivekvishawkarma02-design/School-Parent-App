@@ -89,6 +89,8 @@ class ParentAppViewModel(
     private val featureFlagsGateway: FeatureFlagsGateway? = null,
     private val linkCodeClient: ParentLinkCodeClient? = null,
     private val nowProvider: () -> Long = System::currentTimeMillis,
+    private val firestoreCacheWiper: (suspend () -> Unit)? = null,
+    private val pendingWipeRetryAction: (suspend () -> Unit)? = null,
 ) : AndroidViewModel(application) {
 
     constructor(
@@ -120,10 +122,7 @@ class ParentAppViewModel(
         linkCodeClient = FirebaseParentLinkCodeClient(context = application),
     )
 
-    constructor(application: Application) : this(
-        application = application,
-        savedStateHandle = SavedStateHandle(),
-    )
+    constructor(application: Application) : this(application, SavedStateHandle())
 
     private val restoredTabFromSavedState: MainTab? = savedStateHandle
         .get<String>(KEY_LAST_TAB)
@@ -132,6 +131,7 @@ class ParentAppViewModel(
     private val _uiState = MutableStateFlow(
         ParentUiState(
             currentTab = restoredTabFromSavedState ?: MainTab.HOME,
+            selectedAttendanceMonth = restoreSavedAttendanceMonth(savedStateHandle),
             isOnline = connectivityMonitor.isOnline.value,
             isFirebaseConfigured = authGateway.isFirebaseConfigured(),
             isUsingFirestore = dataSource.isFirestoreBacked,
@@ -176,6 +176,7 @@ class ParentAppViewModel(
             },
             crashReporter = crashReporter,
             clearDiagnostics = { com.example.parent.diagnostics.LocalStateWiper.clearDiagnosticsAndCaches() },
+            wipeFirestoreCache = { invokeFirestoreWipe() },
         )
     }
 
@@ -414,6 +415,7 @@ class ParentAppViewModel(
                 }
                 reconcileDataSource()
                 if (!lockAfterReady.isLocked) {
+                    (pendingWipeRetryAction ?: { com.example.parent.data.ParentFirestoreProvider.retryPendingWipeIfNeeded(getApplication()) }).invoke()
                     startObservingChildren(existingUser.uid)
                 } else {
                     dataSource.setSelectedChildPath(null)
@@ -608,11 +610,20 @@ class ParentAppViewModel(
     fun signOut() {
         resetLocalSessionState()
         viewModelScope.launch {
-            preferences?.clearSelectedChildId()
-            preferences?.clearAllPreferences()
-            authGateway.signOut()
-            finalizeSignedOutState()
+            executeSignOutSequence(
+                preferences = preferences,
+                authGateway = authGateway,
+                wipeFirestoreCache = { invokeFirestoreWipe() },
+                onFinalize = ::finalizeSignedOutState,
+            )
         }
+    }
+
+    private suspend fun invokeFirestoreWipe() {
+        firestoreCacheWiper?.invoke() ?: com.example.parent.data.ParentFirestoreProvider.wipeOfflineCacheAndReset(
+            context = getApplication(),
+            onlyIfActiveOrPending = true,
+        )
     }
 
     fun deleteAccount(activityContext: Context?) {
@@ -651,6 +662,7 @@ class ParentAppViewModel(
         appLockStateMachine.onSignedOut()
         savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
         savedStateHandle.remove<String>(KEY_LAST_TAB)
+        savedStateHandle.remove<String>(KEY_SELECTED_ATTENDANCE_MONTH)
         com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
     }
 
@@ -707,6 +719,7 @@ class ParentAppViewModel(
         val nextIdx = (currentIdx + delta).coerceIn(0, (months.size - 1).coerceAtLeast(0))
         if (nextIdx == currentIdx || months.isEmpty()) return
         val nextMonth = months[nextIdx]
+        savedStateHandle[KEY_SELECTED_ATTENDANCE_MONTH] = nextMonth
         _uiState.update { it.copy(selectedAttendanceMonth = nextMonth) }
         if (_uiState.value.demoDataMode == DemoDataMode.LOADING) {
             _uiState.update { it.copy(attendanceState = ScreenDataState.Loading) }
@@ -1383,10 +1396,7 @@ class ParentAppViewModel(
     }
 
     fun createLinkCheckRunner(): LinkCheckRunner = LinkCheckRunner(
-        gateway = FirebaseLinkCheckGateway(
-            context = getApplication(),
-            featureFlagsGateway = featureFlagsGateway,
-        ),
+        gateway = FirebaseLinkCheckGateway(getApplication(), featureFlagsGateway),
         crashReporter = crashReporter,
         nowProvider = nowProvider,
     )

@@ -6,6 +6,7 @@ import com.example.parent.ads.AdDiagnosticsSnapshot
 import com.example.parent.bus.BusDiagnosticsStore
 import com.example.parent.data.DemoJoinedChildrenRegistry
 import com.example.parent.data.NoticeUnreadStore
+import com.example.parent.data.ParentReadMeter
 import com.example.parent.data.SchoolLookupDiagnosticsStore
 import com.example.parent.ui.theme.clearChildAvatarCache
 
@@ -22,6 +23,7 @@ object LocalStateWiper {
         runCatching { SchoolLookupDiagnosticsStore.reset() }
         runCatching { AdDiagnosticsRegistry.replace(AdDiagnosticsSnapshot()) }
         runCatching { clearChildAvatarCache() }
+        runCatching { ParentReadMeter.shared.reset() }
     }
 
     fun clearAllSessionStores(context: Context) {

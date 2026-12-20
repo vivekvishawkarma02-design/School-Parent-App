@@ -80,7 +80,11 @@ data class BusRouteStop(
             lat.isFinite() && lng.isFinite() &&
             lat in -90.0..90.0 && lng in -180.0..180.0
 
-    fun toLatLngOrNull(): BusLatLng? = if (hasCoordinates) BusLatLng(lat!!, lng!!) else null
+    fun toLatLngOrNull(): BusLatLng? {
+        val latValue = lat ?: return null
+        val lngValue = lng ?: return null
+        return if (hasCoordinates) BusLatLng(latValue, lngValue) else null
+    }
 }
 
 data class BusRoute(
@@ -129,7 +133,11 @@ data class BusLiveSnapshot(
             lat.isFinite() && lng.isFinite() &&
             lat in -90.0..90.0 && lng in -180.0..180.0
 
-    fun toLatLngOrNull(): BusLatLng? = if (hasCoordinates) BusLatLng(lat!!, lng!!) else null
+    fun toLatLngOrNull(): BusLatLng? {
+        val latValue = lat ?: return null
+        val lngValue = lng ?: return null
+        return if (hasCoordinates) BusLatLng(latValue, lngValue) else null
+    }
 }
 
 data class ChildBusStatus(

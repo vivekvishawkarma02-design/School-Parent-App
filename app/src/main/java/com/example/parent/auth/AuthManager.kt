@@ -266,10 +266,17 @@ class AuthManager(private val context: Context) : AuthGateway {
         if (runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)) {
             runCatching { FirebaseAuth.getInstance().signOut() }
         }
-        runCatching {
-            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
-        }
+        clearCredentialStateSafely(context = context)
     }
+
+    internal suspend fun clearCredentialStateSafely(
+        context: Context,
+        clearAction: suspend () -> Unit = {
+            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        },
+    ): Boolean = runCatching {
+        clearAction()
+    }.isSuccess
 
     internal fun classifySignInError(t: Throwable): SignInResult {
         val message = t.message.orEmpty()

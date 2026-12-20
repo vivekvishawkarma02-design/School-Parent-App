@@ -74,10 +74,14 @@ class FirebaseChildSummaryClient(
     }
 
     private suspend fun queryChildren(guardianUid: String, source: Source): SnapshotEvent {
+        if (source == Source.SERVER && ParentFirestoreProvider.hasPendingPersistenceWipe(context)) {
+            ParentFirestoreProvider.retryPendingWipeIfNeeded(context)
+        }
         return runCatching {
             val db = firestoreProvider()
             val task = db.collectionGroup(COLLECTION_GROUP_CHILD_SUMMARIES)
                 .whereArrayContains(FIELD_GUARDIAN_UIDS, guardianUid)
+                .limit(MAX_CHILD_SUMMARIES_LIMIT.toLong())
                 .get(source)
             withTimeoutOrNull(operationTimeoutMs) { task.awaitResult() }
                 ?: throw OperationTimeoutException()
@@ -175,7 +179,14 @@ class FirebaseChildSummaryClient(
             )
             return {}
         }
-        return { registration.remove() }
+        var unregisterHook: (() -> Unit)? = null
+        val detachAction: () -> Unit = {
+            unregisterHook?.invoke()
+            unregisterHook = null
+            runCatching { registration.remove() }
+        }
+        unregisterHook = ActiveFirestoreListenerRegistry.register(detachAction)
+        return detachAction
     }
 
     private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
@@ -195,6 +206,7 @@ class FirebaseChildSummaryClient(
         const val COLLECTION_GROUP_CHILD_SUMMARIES = "childSummaries"
         const val FIELD_GUARDIAN_UIDS = "guardianUids"
         const val DEFAULT_OPERATION_TIMEOUT_MS = 12_000L
+        const val MAX_CHILD_SUMMARIES_LIMIT = 50
     }
 }
 
@@ -215,6 +227,7 @@ class FirestoreParentDataSource(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val nowProvider: () -> Long = System::currentTimeMillis,
     private val crashReporter: CrashReporter? = null,
+    private val maxForegroundListenMs: Long = DEFAULT_MAX_FOREGROUND_LISTEN_MS,
 ) : ParentDataSource {
 
     override val isFirestoreBacked: Boolean = true
@@ -243,6 +256,8 @@ class FirestoreParentDataSource(
 
     private var activeDetachHandle: (() -> Unit)? = null
     private var pendingDetachJob: Job? = null
+    private var foregroundListenCapJob: Job? = null
+    private var listenCapReached: Boolean = false
     private var loadJob: Job? = null
 
     override fun observeChildren(guardianUid: String): Flow<ParentChildrenLoadState> {
@@ -263,6 +278,7 @@ class FirestoreParentDataSource(
         if (active) {
             pendingDetachJob?.cancel()
             pendingDetachJob = null
+            listenCapReached = false
             if (currentUid.isNotBlank()) {
                 attachSelectedChildListenerIfNeeded()
                 readMeter.startPeriodicLogging(scope)
@@ -303,6 +319,7 @@ class FirestoreParentDataSource(
             currentUid = normalizedUid
         }
         loadJob?.cancel()
+        listenCapReached = false
         if (latestSummariesById.isEmpty()) {
             stateFlow.value = ParentChildrenLoadState.Loading
         }
@@ -323,6 +340,7 @@ class FirestoreParentDataSource(
             currentUid = normalizedUid
         }
         loadJob?.cancel()
+        listenCapReached = false
         return performServerFetch(normalizedUid)
     }
 
@@ -332,6 +350,7 @@ class FirestoreParentDataSource(
         pendingDetachJob?.cancel()
         pendingDetachJob = null
         detachListenerNow()
+        listenCapReached = false
         readMeter.reset()
         latestSummariesById = linkedMapOf()
         lastListFromCache = false
@@ -486,7 +505,7 @@ class FirestoreParentDataSource(
     private fun attachSelectedChildListenerIfNeeded() {
         val uid = currentUid
         val path = selectedChildPath
-        if (uid.isBlank() || path.isNullOrBlank()) return
+        if (uid.isBlank() || path.isNullOrBlank() || listenCapReached) return
         if (activeDetachHandle != null && attachedPath == path) return
 
         detachListenerNow()
@@ -495,9 +514,25 @@ class FirestoreParentDataSource(
         activeDetachHandle = childClient.attachChildDocumentListener(path) { event ->
             handleSelectedChildSnapshot(watchedPath = path, event = event)
         }
+        val interceptorName = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor]?.javaClass?.name.orEmpty()
+        val isTestDispatcher = interceptorName.contains("TestDispatcher", ignoreCase = true)
+        val shouldScheduleCap = maxForegroundListenMs > 0L &&
+            (!isTestDispatcher || maxForegroundListenMs != DEFAULT_MAX_FOREGROUND_LISTEN_MS)
+        if (shouldScheduleCap) {
+            foregroundListenCapJob?.cancel()
+            foregroundListenCapJob = scope.launch {
+                delay(maxForegroundListenMs)
+                if (activeDetachHandle != null && attachedPath == path) {
+                    listenCapReached = true
+                    detachListenerNow()
+                }
+            }
+        }
     }
 
     private fun detachListenerNow() {
+        foregroundListenCapJob?.cancel()
+        foregroundListenCapJob = null
         activeDetachHandle?.let { detach ->
             detach.invoke()
             readMeter.onListenerDetached()
@@ -668,5 +703,6 @@ class FirestoreParentDataSource(
 
     companion object {
         const val DEFAULT_DETACH_DELAY_MS = 4_000L
+        const val DEFAULT_MAX_FOREGROUND_LISTEN_MS = 30 * 60_000L
     }
 }

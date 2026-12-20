@@ -87,6 +87,7 @@ fun SchoolParentApp(
     addChildViewModel: AddChildFlowViewModel = viewModel(),
     busViewModel: BusTrackingViewModel = viewModel(),
 ) {
+    val navStateViewModel: ParentNavigationStateViewModel = viewModel()
     val context = LocalContext.current
     val activity = context as? Activity
     val fragmentActivity = context as? FragmentActivity
@@ -103,9 +104,9 @@ fun SchoolParentApp(
     val addChildUiState by addChildViewModel.uiState.collectAsStateWithLifecycle()
     val busUiState by busViewModel.uiState.collectAsStateWithLifecycle()
     val schoolLookupDiagnostic by SchoolLookupDiagnosticsStore.snapshot.collectAsStateWithLifecycle()
-    var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
-    var detailReturnSubScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
-    var requestedNoticesSegment by remember { mutableIntStateOf(0) }
+    val subScreen = navStateViewModel.subScreen
+    val detailReturnSubScreen = navStateViewModel.detailReturnSubScreen
+    val requestedNoticesSegment = navStateViewModel.requestedNoticesSegment
     var pendingAddedChildId by remember { mutableStateOf<String?>(null) }
     var pendingSignOutNotice by remember { mutableStateOf(false) }
     var pendingDeleteNotice by remember { mutableStateOf(false) }
@@ -198,7 +199,7 @@ fun SchoolParentApp(
         val event = addChildUiState.completedEvent ?: return@LaunchedEffect
         pendingAddedChildId = event.childId
         addChildViewModel.consumeCompletedEvent()
-        subScreen = SubScreen.None
+        navStateViewModel.navigateTo(SubScreen.None)
         viewModel.selectTab(MainTab.HOME)
         if (!event.isDemo) {
             firstRunTipsState.markFirstChildLinked()
@@ -236,9 +237,7 @@ fun SchoolParentApp(
 
     LaunchedEffect(uiState.currentScreen) {
         if (uiState.currentScreen != AppScreen.MAIN) {
-            subScreen = SubScreen.None
-            detailReturnSubScreen = SubScreen.None
-            requestedNoticesSegment = 0
+            navStateViewModel.reset()
             showReportProblemSheet = false
         }
         if (uiState.currentScreen == AppScreen.SIGN_IN) {
@@ -262,7 +261,7 @@ fun SchoolParentApp(
             isDestructive = true,
             onConfirm = {
                 pendingSignOutNotice = true
-                subScreen = SubScreen.None
+                navStateViewModel.reset()
                 addChildViewModel.onSignedOut()
                 viewModel.signOut()
             },
@@ -311,26 +310,26 @@ fun SchoolParentApp(
 
     val portalCallbacks = MainPortalCallbacks(
         onSelectTab = { tab ->
-            requestedNoticesSegment = 0
-            detailReturnSubScreen = SubScreen.None
-            subScreen = SubScreen.None
+            navStateViewModel.updateNoticesSegment(0)
+            navStateViewModel.updateDetailReturn(SubScreen.None)
+            navStateViewModel.navigateTo(SubScreen.None)
             viewModel.selectTab(tab)
         },
-        onOpenHomework = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Homework },
+        onOpenHomework = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Homework) },
         onCloseHomework = {
-            detailReturnSubScreen = SubScreen.None
-            subScreen = SubScreen.None
+            navStateViewModel.updateDetailReturn(SubScreen.None)
+            navStateViewModel.navigateTo(SubScreen.None)
             adManager.maybeShowInterstitialOnTransition(activity)
         },
-        onOpenCurriculum = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Curriculum },
-        onOpenLibrary = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Library },
-        onOpenTimetable = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Timetable },
-        onOpenCalendar = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Calendar },
-        onOpenResults = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.Results },
+        onOpenCurriculum = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Curriculum) },
+        onOpenLibrary = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Library) },
+        onOpenTimetable = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Timetable) },
+        onOpenCalendar = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Calendar) },
+        onOpenResults = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.Results) },
         onCalendarFeedback = designFeedback::showInfo,
         onCloseSubScreen = {
-            detailReturnSubScreen = SubScreen.None
-            subScreen = SubScreen.None
+            navStateViewModel.updateDetailReturn(SubScreen.None)
+            navStateViewModel.navigateTo(SubScreen.None)
             adManager.maybeShowInterstitialOnTransition(activity)
         },
         onMarkAllNoticesRead = {
@@ -338,9 +337,9 @@ fun SchoolParentApp(
                 unreadStore.markAllRead(activeUid, activeChildId, uiState.notices.map { it.id })
             }
         },
-        onOpenProfile = { subScreen = SubScreen.Profile },
-        onOpenLinkCheck = { subScreen = SubScreen.LinkCheck },
-        onCloseLinkCheck = { subScreen = SubScreen.Profile },
+        onOpenProfile = { navStateViewModel.navigateTo(SubScreen.Profile) },
+        onOpenLinkCheck = { navStateViewModel.navigateTo(SubScreen.LinkCheck) },
+        onCloseLinkCheck = { navStateViewModel.navigateTo(SubScreen.Profile) },
         onRunLinkDiagnostics = { optionalCode ->
             viewModel.createLinkCheckRunner().runDiagnostics(
                 uid = uiState.currentUser?.uid,
@@ -353,31 +352,31 @@ fun SchoolParentApp(
         },
         onLinkCheckCopied = { designFeedback.showInfo(linkCheckCopiedMsg) },
         onOpenDetail = { payload ->
-            detailReturnSubScreen = if (subScreen is SubScreen.Homework) SubScreen.Homework else SubScreen.None
+            navStateViewModel.updateDetailReturn(if (subScreen is SubScreen.Homework) SubScreen.Homework else SubScreen.None)
             if (payload is DetailPayload.Notice && activeChildId.isNotBlank()) {
                 unreadStore.markRead(activeUid, activeChildId, payload.item.id)
             } else if (payload is DetailPayload.Diary && activeChildId.isNotBlank()) {
                 unreadStore.markDiaryRead(activeUid, activeChildId, payload.item.id)
             }
-            subScreen = SubScreen.Detail(payload)
+            navStateViewModel.navigateTo(SubScreen.Detail(payload))
         },
         onCloseDetail = {
-            subScreen = detailReturnSubScreen
-            detailReturnSubScreen = SubScreen.None
+            navStateViewModel.navigateTo(detailReturnSubScreen)
+            navStateViewModel.updateDetailReturn(SubScreen.None)
             adManager.maybeShowInterstitialOnTransition(activity)
         },
-        onCloseProfile = { subScreen = SubScreen.None },
-        onOpenLicenses = { subScreen = SubScreen.OpenSourceLicenses },
-        onCloseLicenses = { subScreen = SubScreen.Profile },
+        onCloseProfile = { navStateViewModel.navigateTo(SubScreen.None) },
+        onOpenLicenses = { navStateViewModel.navigateTo(SubScreen.OpenSourceLicenses) },
+        onCloseLicenses = { navStateViewModel.navigateTo(SubScreen.Profile) },
         onShowExternalLinkError = {
             designFeedback.showInfo(context.getString(R.string.legal_open_link_failed))
         },
-        onOpenPlaceholder = { subScreen = SubScreen.InfoPlaceholder(it) },
-        onClosePlaceholder = { subScreen = SubScreen.Profile },
+        onOpenPlaceholder = { navStateViewModel.navigateTo(SubScreen.InfoPlaceholder(it)) },
+        onClosePlaceholder = { navStateViewModel.navigateTo(SubScreen.Profile) },
         onDeleteAccountConfirm = { viewModel.deleteAccount(activity ?: context) },
         onFinishDeletion = {
             pendingDeleteNotice = true
-            subScreen = SubScreen.None
+            navStateViewModel.reset()
             addChildViewModel.onSignedOut()
             viewModel.completeAccountDeletion()
         },
@@ -417,8 +416,8 @@ fun SchoolParentApp(
             viewModel.retryLoad()
         },
         onTaskCompleted = { adManager.maybeShowInterstitialOnTransition(activity) },
-        onOpenBusTracking = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.BusTracking },
-        onCloseBusTracking = { detailReturnSubScreen = SubScreen.None; subScreen = SubScreen.None },
+        onOpenBusTracking = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.BusTracking) },
+        onCloseBusTracking = { navStateViewModel.updateDetailReturn(SubScreen.None); navStateViewModel.navigateTo(SubScreen.None) },
         onBusSelectShift = busViewModel::selectShift,
         onBusTapToContinue = busViewModel::retryRouteAndResume,
         onLanguageChange = { newLang ->
