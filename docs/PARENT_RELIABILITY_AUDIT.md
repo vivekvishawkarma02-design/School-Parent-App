@@ -102,3 +102,29 @@
 ## P22 Additional Hygiene Notes
 - Removed all 3 `!!` lines (5 operators) from `app/src/main` (`DisplayFormatters.kt:199`, `BusModels.kt:83`, `BusModels.kt:132`). Remaining `!!` count (excluding `!!=`) is **0**.
 - `ParentReadMeter.shared.reset()` is now invoked in `LocalStateWiper.clearDiagnosticsAndCaches()`.
+
+---
+
+## P23: `orgCodes` Doc ID Alignment & External Audit Verification
+
+### Findings & Fix (Parts 1 & 2)
+- **Confirmed bugs before P23:**
+  1. `SchoolCodeNormalizer.MAX_LENGTH` (`SchoolCodeLookup.kt:34`) was `16`, rejecting valid longer school codes up to Main's `30`-char rule.
+  2. `FirebaseSchoolLookupClient.lookupSchoolByCode` (`SchoolCodeLookup.kt:159-161`) read `db.collection("orgCodes").document(cleanCode)` with an **UPPERCASE** doc id, while Firestore doc ids are case-sensitive and Main's `orgCodes/{I}` rule (`n2`) expects lowercase `[a-z0-9][a-z0-9-]{2,28}[a-z0-9]` (`4..30` chars).
+- **Flow dependency on `orgCodes` (`docs/PARENT_JOIN_FLOW_V2.md`):**
+  - Step 1 (**School code** lookup) performs one `get(Source.SERVER)` on `orgCodes/{docId}`.
+  - Full token (**`<orgId>~<CODE>`** via Step 2 paste or **Advanced / I have a full link code**) bypasses `orgCodes` completely.
+- **Changes applied:**
+  - `SchoolCodeNormalizer.MAX_LENGTH`: `16` → `30` (`MIN_LENGTH = 4`, uppercase `[A-Z0-9]` display preserved).
+  - Added `orgCodeDocId(normalized)` (`Locale.US` lowercase) and used it directly before `.document(docId)` in `FirebaseSchoolLookupClient` (Firestore call-site count unchanged at `44`).
+  - Updated `16` → `30` in `school_code_helper`, `add_child_faq_body`, and `link_error_school_invalid_format` (`values/strings.xml`, `values-en/strings.xml`) and `docs/PARENT_JOIN_FLOW_V2.md`.
+  - Added rule-mismatch diagnostic hint (`link_check_school_permission_rule_hint`) in `LinkCheckScreen` and `SchoolLookupDiagnosticSnapshot.toShareableSummary()` when `PERMISSION_DENIED` / `E-LINK-02` occurs (zero new reads).
+- **Known limitation (Main-side):** Because `SchoolCodeNormalizer.normalize` strips hyphens (`-`), any hyphenated `orgCodes` doc id on Main cannot be resolved via Step 1 school-code lookup.
+
+### External Audit Claims (Part 3 — Read-Only Check, No Code Changed)
+
+| # | Claim | Verdict | Code Evidence | Recommendation (Not Applied) |
+|---|---|---|---|---|
+| 1 | `busRoutes` / `busLive` / `childBusStatus` parsers match Main's contract | **आंशिक (Partial)** | `docs/PARENT_DATA_CONTRACT_V1.md` is absent; this repo has `docs/PARENT_DATA_CONTRACT.md:180-195` and `docs/PARENT_BUS_FEATURE.md:83-101`. `BusParsers.kt:30-107` (`busLive`), `:118-175` (`busRoutes`), `:202-242` (`childBusStatus`), and `ChildBusStatusReader.kt:93-106` match the documented fields plus v1.1 (`statusCode`, `statusNoteCode`, `ABSENT`, `_M`/`_E`) and strip sensitive keys (`BusParsers.kt:19-28`), while also accepting extra legacy aliases and falling back to `morningStops` when `eveningStops` is empty. Main's repo is not in this workspace for direct producer comparison. | Update `docs/PARENT_DATA_CONTRACT.md:190-194` to match `PARENT_BUS_FEATURE.md` v1.1 fields (`statusCode`, `statusNoteCode`, `ABSENT`, `_M`/`_E`). |
+| 2 | When is `FLAG_SECURE` applied (with App Lock or always)? | **केवल App Lock लॉक होने पर (Only while locked)** | `MainActivity.kt:70-80`: `shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isLocked`. Cleared whenever unlocked or disposed (matches `docs/RELEASE_CHECKLIST.md:26`). | Explicitly record whether unlocked receipts/timetable should remain screenshot-able, or extend `FLAG_SECURE` if stricter privacy is desired. |
+| 3 | `USE_FIRESTORE_DATA_SOURCE` fallback in release when Remote Config is missing | **सही (False / Demo fallback)** | `app/build.gradle.kts:152` sets `USE_FIRESTORE_DATA_SOURCE = false` in `release`. `ParentFeatureFlags.kt:22,122,129-140,176-188` falls back to `BuildConfig.USE_FIRESTORE_DATA_SOURCE` (`false`), and `ParentViewModelHelpers.kt:286` evaluates `BuildConfig.USE_FIRESTORE_DATA_SOURCE \|\| remoteUseFirestoreFlag`. | Persist last-known Remote Config value or switch release default to `true` once live rollout is confirmed, so transient RC failures don't fall back to Demo mode. |

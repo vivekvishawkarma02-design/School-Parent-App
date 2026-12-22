@@ -7,9 +7,10 @@
 ## 1. Two-Step Flow Overview (No Approval Wait)
 
 1. **Step 1 — Find your school (`Find your school / अपना स्कूल खोजें`):**
-   - Parent enters a **4–16 character school code** provided by the school office (e.g., `SCH01` or `DEMO01` in Demo Mode).
-   - Input normalisation (`SchoolCodeNormalizer`): trims whitespace, strips zero-width characters, folds full-width ASCII (`\uFF01..\uFF5E`, `\u3000`) and Devanagari/Hindi digits (`०`–`९` → `0`–`9`), uppercases (`Locale.US`), tolerates spaces/hyphens, and keeps `[A-Z0-9]` only (length `4..16`).
-   - App performs a single Firestore document `get(Source.SERVER)` on `orgCodes/{CODE}` (named database `ai-studio-android-cpirepor-c096c7ab-e70c-4a6e-a857-45480b7c6954`, `12s` timeout). It **never** queries or lists `orgCodes`.
+   - Parent enters a **4–30 character school code** provided by the school office (e.g., `SCH01` or `DEMO01` in Demo Mode).
+   - Input normalisation (`SchoolCodeNormalizer`): trims whitespace, strips zero-width characters, folds full-width ASCII (`\uFF01..\uFF5E`, `\u3000`) and Devanagari/Hindi digits (`०`–`९` → `0`–`9`), uppercases (`Locale.US`) for display, strips non-`[A-Z0-9]` separators (spaces/hyphens), and enforces length `4..30`.
+   - App converts the normalized code to lowercase (`Locale.US`) via `orgCodeDocId(cleanCode)` and performs a single Firestore document `get(Source.SERVER)` on `orgCodes/{docId}` (named database `ai-studio-android-cpirepor-c096c7ab-e70c-4a6e-a857-45480b7c6954`, `12s` timeout). It **never** queries or lists `orgCodes`.
+   - **Hyphen Limitation (Main-side):** Because `SchoolCodeNormalizer` strips `-`, any school whose `orgCodes` doc id contains a hyphen (`-`) cannot be matched by the Parent lookup step; those families must use the full `orgId~CODE` token path.
 2. **Middle Confirmation Popup (`Confirm your school / क्या यही आपका स्कूल है?`):**
    - Shows the resolved school's `name` and normalised `code`.
    - Buttons: **Yes, this is my school (`हाँ, यही मेरा स्कूल है`)** or **No, search again (`नहीं, फिर से खोजें`)**.
@@ -25,9 +26,9 @@
 
 ---
 
-## 2. `orgCodes/{CODE}` Firestore Document Contract
+## 2. `orgCodes/{docId}` Firestore Document Contract
 
-- **Collection:** Top-level `orgCodes/{CODE}` (`CODE` uppercase `[A-Z0-9]`, length `4..16`).
+- **Collection:** Top-level `orgCodes/{docId}` (`docId` lowercase `[a-z0-9]`, length `4..30`, matching Main's `n2` rule; displayed uppercase in Parent UI).
 - **Expected Fields (tolerantly parsed by `OrgCodeDocumentParser`):**
   - `orgId`: non-blank `String` without `/` or whitespace (required).
   - `name`: non-blank `String` display name of the school (required).
@@ -53,7 +54,7 @@ Every error surfaced in Step 1, Step 2, or Advanced mode includes a stable brack
 | `E-LINK-01` | `orgCodes/{CODE}` not found or disabled | Bilingual school-office check message |
 | `E-LINK-02` | `orgCodes/{CODE}` permission denied | Offers **Use full link code instead** button |
 | `E-LINK-03` | Offline or lookup/link timeout | Shows **Retry** button |
-| `E-LINK-04` | Invalid school code format (`<4` or `>16`) | Inline / error box guidance |
+| `E-LINK-04` | Invalid school code format (`<4` or `>30`) | Inline / error box guidance |
 | `E-LINK-05` | Invalid child code format | Inline / error box guidance |
 | `E-LINK-06` | Ambiguous `I/L/O/U` characters in child code | Inline hint + error code |
 | `E-LINK-07` | Pasted `orgId~CODE` belongs to a different school | Suggests **Change school**; 0 Firestore calls |

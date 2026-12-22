@@ -25,13 +25,14 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - Trim and strip zero-width Unicode chars
  * - Fold full-width ASCII (`\uFF01..\uFF5E`, `\u3000`)
  * - Fold Devanagari / Hindi digits (`०`..`९`) to ASCII `0`..`9`
- * - Uppercase (`Locale.US`)
+ * - Uppercase (`Locale.US`) for display
  * - Tolerate spaces and hyphens by discarding non-`[A-Z0-9]` separators while keeping `[A-Z0-9]`
- * - Valid length: `4..16`
+ * - Valid length: `4..30` (matching Main `firestore.rules` `n2(I)`)
+ * - Firestore `orgCodes` doc id uses [orgCodeDocId] (`Locale.US` lowercase)
  */
 object SchoolCodeNormalizer {
     const val MIN_LENGTH = 4
-    const val MAX_LENGTH = 16
+    const val MAX_LENGTH = 30
     const val DEMO_SCHOOL_CODE = "DEMO01"
     const val DEMO_SCHOOL_ORG_ID = "demo_org_public"
     const val DEMO_SCHOOL_NAME = "Demo Public School"
@@ -81,6 +82,17 @@ object SchoolCodeNormalizer {
         }
     }
 }
+
+/**
+ * Converts a normalized (or raw) school code into the exact lowercase Firestore document ID
+ * expected by Main's `orgCodes/{I}` rule (`n2`: 4..30 chars, `^[a-z0-9][a-z0-9\-]{2,28}[a-z0-9]$`).
+ * Display strings continue to use the uppercase code from [SchoolCodeNormalizer.normalize].
+ *
+ * Note: [SchoolCodeNormalizer.normalize] strips hyphens (`-`), so hyphenated org codes on Main
+ * cannot be resolved through this lookup (Main-side limitation).
+ */
+fun orgCodeDocId(normalized: String): String =
+    SchoolCodeNormalizer.normalize(normalized).lowercase(Locale.US)
 
 data class SchoolOrgRecord(
     val code: String,
@@ -133,11 +145,16 @@ object OrgCodeDocumentParser {
 }
 
 /**
- * Strictly single-document read-only client for `orgCodes/{CODE}`.
+ * Strictly single-document read-only client for `orgCodes/{docId}` (lowercase doc id).
  * Never queries or lists `orgCodes` and never performs any Firestore writes.
  */
 interface SchoolLookupClient {
     suspend fun lookupSchoolByCode(code: String): SchoolLookupResult
+}
+
+internal sealed interface OrgCodeDocReadResult {
+    data class Success(val exists: Boolean, val data: Map<String, Any?>?) : OrgCodeDocReadResult
+    data class Failure(val error: Throwable) : OrgCodeDocReadResult
 }
 
 class FirebaseSchoolLookupClient(
@@ -149,27 +166,46 @@ class FirebaseSchoolLookupClient(
     private val readMeter: ParentReadMeter = ParentReadMeter.shared,
 ) : SchoolLookupClient {
 
+    private var docFetcher: (suspend (docId: String) -> OrgCodeDocReadResult)? = null
+
+    internal constructor(
+        readMeter: ParentReadMeter,
+        docFetcher: suspend (docId: String) -> OrgCodeDocReadResult,
+    ) : this(readMeter = readMeter) {
+        this.docFetcher = docFetcher
+    }
+
     override suspend fun lookupSchoolByCode(code: String): SchoolLookupResult {
         val cleanCode = SchoolCodeNormalizer.normalize(code)
         if (cleanCode.length !in SchoolCodeNormalizer.MIN_LENGTH..SchoolCodeNormalizer.MAX_LENGTH) {
             return SchoolLookupResult.NotFound
         }
-        return runCatching {
+        val docId = orgCodeDocId(cleanCode)
+        val readResult = docFetcher?.let { fetcher ->
+            runCatching { fetcher(docId) }.getOrElse { OrgCodeDocReadResult.Failure(it) }
+        } ?: runCatching {
             val db = firestoreProvider()
-            db.collection(COLLECTION_ORG_CODES)
-                .document(cleanCode)
+            val doc = db.collection(COLLECTION_ORG_CODES)
+                .document(docId)
                 .get(Source.SERVER)
                 .awaitResultWithTimeout()
-        }.fold(
-            onSuccess = { doc ->
-                readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = if (doc.exists()) 1 else 0)
+            OrgCodeDocReadResult.Success(exists = doc.exists(), data = doc.data)
+        }.getOrElse { OrgCodeDocReadResult.Failure(it) }
+
+        return when (readResult) {
+            is OrgCodeDocReadResult.Success -> {
+                readMeter.onAuxiliaryServerRead(
+                    ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP,
+                    docCount = if (readResult.exists) 1 else 0,
+                )
                 OrgCodeDocumentParser.parse(
                     requestedCode = cleanCode,
-                    exists = doc.exists(),
-                    data = doc.data,
+                    exists = readResult.exists,
+                    data = readResult.data,
                 )
-            },
-            onFailure = { err ->
+            }
+            is OrgCodeDocReadResult.Failure -> {
+                val err = readResult.error
                 readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = 0)
                 if (err is SchoolLookupTimeoutException) {
                     SchoolLookupResult.Offline
@@ -183,8 +219,8 @@ class FirebaseSchoolLookupClient(
                         else -> SchoolLookupResult.Error
                     }
                 }
-            },
-        )
+            }
+        }
     }
 
     private class SchoolLookupTimeoutException : RuntimeException("school_lookup_timeout")
@@ -495,7 +531,15 @@ data class SchoolLookupDiagnosticSnapshot(
         val codePart = schoolCodeEntered.ifBlank { "none" }
         val tailPart = orgIdTail.ifBlank { "none" }
         val errPart = lastErrorCode.ifBlank { "none" }
-        return "code=$codePart, orgIdTail=$tailPart, result=$lookupResultLabel, err=$errPart"
+        val hintPart = if (
+            lookupResultLabel == "PERMISSION_DENIED" ||
+            lastErrorCode == LinkErrorCode.SCHOOL_PERMISSION_DENIED.code
+        ) {
+            ", hint=code_format_rule_mismatch"
+        } else {
+            ""
+        }
+        return "code=$codePart, orgIdTail=$tailPart, result=$lookupResultLabel, err=$errPart$hintPart"
     }
 }
 

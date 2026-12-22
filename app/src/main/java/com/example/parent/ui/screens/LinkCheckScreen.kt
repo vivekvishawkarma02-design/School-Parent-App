@@ -326,6 +326,18 @@ fun LinkCheckScreen(
                     },
                     modifier = Modifier.testTag("link_check_school_last_error_text"),
                 )
+                if (
+                    schoolLookupDiagnostic.lookupResultLabel == "PERMISSION_DENIED" ||
+                    schoolLookupDiagnostic.lastErrorCode == "E-LINK-02"
+                ) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.link_check_school_permission_rule_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("link_check_school_rule_hint_text"),
+                    )
+                }
             }
         }
 

@@ -2,6 +2,9 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P23] — 2026-12-21
+- Aligned `orgCodes` lookup with Main rules: raised `SchoolCodeNormalizer.MAX_LENGTH` from `16` to `30`, added `orgCodeDocId(normalized)` (`Locale.US` lowercase) for Firestore `orgCodes/{docId}` reads while keeping UI display uppercase, updated strings/docs (`4–30`) and LinkCheck `PERMISSION_DENIED` rule-mismatch hint, added `P23SchoolCodeLookupTest`, and documented Part 3 read-only audit verdicts in `docs/PARENT_RELIABILITY_AUDIT.md`.
+
 ## [P22] — 2026-12-19
 
 ### Added

@@ -503,7 +503,7 @@
     <string name="find_school_title">अपना स्कूल खोजें</string>
     <string name="find_school_subtitle">स्कूल कार्यालय से मिला स्कूल कोड दर्ज करें। एक बार चुनने के बाद यह फोन पर सहेजा रहेगा।</string>
     <string name="school_code_label">स्कूल का कोड</string>
-    <string name="school_code_helper">4 से 16 अक्षर या अंक (जैसे SCH01)</string>
+    <string name="school_code_helper">4 से 30 अक्षर या अंक (जैसे SCH01)</string>
     <string name="find_school_button">स्कूल खोजें</string>
     <string name="finding_school_loading">स्कूल खोजा जा रहा है…</string>
     <string name="school_confirm_title">क्या यही आपका स्कूल है?</string>
@@ -523,10 +523,10 @@
     <string name="add_child_retry_button">पुनः प्रयास करें</string>
     <string name="add_child_use_full_code_cta">पूरा लिंक कोड उपयोग करें</string>
     <string name="add_child_faq_title">बच्चा कैसे जोड़ें?</string>
-    <string name="add_child_faq_body">1. पहले स्कूल से मिला 4–16 अक्षरों का स्कूल कोड डालें और अपने स्कूल के नाम की पुष्टि करें।\n2. फिर बच्चे का एक बार वाला कोड डालें — बच्चा तुरंत आपके खाते से जुड़ जाएगा।\n3. यदि स्कूल ने पूरा कोड, जैसे orgId~CODE, दिया है, तो \"मेरे पास पूरा लिंक कोड है\" चुनें या सीधे चरण 2 में पेस्ट करें।</string>
+    <string name="add_child_faq_body">1. पहले स्कूल से मिला 4–30 अक्षरों का स्कूल कोड डालें और अपने स्कूल के नाम की पुष्टि करें।\n2. फिर बच्चे का एक बार वाला कोड डालें — बच्चा तुरंत आपके खाते से जुड़ जाएगा।\n3. यदि स्कूल ने पूरा कोड, जैसे orgId~CODE, दिया है, तो \"मेरे पास पूरा लिंक कोड है\" चुनें या सीधे चरण 2 में पेस्ट करें।</string>
     <string name="link_error_school_not_found">स्कूल का कोड नहीं मिला। कृपया स्कूल कार्यालय से जाँच करें।</string>
     <string name="link_error_school_permission_denied">स्कूल कोड खोज अभी उपलब्ध नहीं है। कृपया नीचे \"उन्नत / मेरे पास पूरा लिंक कोड है\" से पूरा कोड दर्ज करें।</string>
-    <string name="link_error_school_invalid_format">कृपया 4 से 16 अक्षरों/अंकों का सही स्कूल कोड दर्ज करें।</string>
+    <string name="link_error_school_invalid_format">कृपया 4 से 30 अक्षरों/अंकों का सही स्कूल कोड दर्ज करें।</string>
     <string name="link_error_child_invalid_format">कृपया 6 से 8 अक्षरों का सही बच्चे का कोड (या पूरा कोड) दर्ज करें।</string>
     <string name="link_error_school_mismatch">यह कोड किसी दूसरे स्कूल का है। स्कूल बदलने के लिए \"स्कूल बदलें\" दबाएँ।</string>
     <string name="link_check_school_lookup_title">स्कूल खोज स्थिति</string>
@@ -534,6 +534,7 @@
     <string name="link_check_school_org_tail">Org ID भाग</string>
     <string name="link_check_school_result">खोज परिणाम</string>
     <string name="link_check_school_last_error">अंतिम त्रुटि कोड</string>
+    <string name="link_check_school_permission_rule_hint">code का रूप Main के नियम से मेल नहीं खाता</string>
     <string name="link_check_value_none">कोई नहीं</string>
     <string name="link_check_ads_title">विज्ञापन स्थिति</string>
     <string name="link_check_ads_rc_enabled">Remote Config विज्ञापन चालू</string>

@@ -236,11 +236,11 @@ class TwoStepAddChildFlowTest {
         assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("AB-3"))
         assertTrue(SchoolCodeNormalizer.validate("SCH1") is SchoolCodeNormalizer.ValidationResult.Valid)
         assertTrue(
-            SchoolCodeNormalizer.validate("1234567890ABCDEF") is SchoolCodeNormalizer.ValidationResult.Valid,
+            SchoolCodeNormalizer.validate("1234567890ABCDEF1234567890ABCD") is SchoolCodeNormalizer.ValidationResult.Valid,
         )
         assertEquals(
             SchoolCodeNormalizer.ValidationResult.TooLong,
-            SchoolCodeNormalizer.validate("1234567890ABCDEFG"),
+            SchoolCodeNormalizer.validate("1234567890ABCDEF1234567890ABCDE"),
         )
     }
 
@@ -357,7 +357,7 @@ class TwoStepAddChildFlowTest {
 
             val valResult = SchoolCodeNormalizer.validate(raw)
             if (valResult is SchoolCodeNormalizer.ValidationResult.Valid) {
-                assertTrue(valResult.normalizedCode.length in 4..16)
+                assertTrue(valResult.normalizedCode.length in 4..30)
             }
 
             val parsed = OrgCodeDocumentParser.parse(
@@ -834,7 +834,8 @@ class TwoStepAddChildFlowTest {
 
         val lookupSrc = schoolLookupFile.readText()
         assertTrue(lookupSrc.contains(".collection(COLLECTION_ORG_CODES)"))
-        assertTrue(lookupSrc.contains(".document(cleanCode)"))
+        assertTrue(lookupSrc.contains("val docId = orgCodeDocId(cleanCode)"))
+        assertTrue(lookupSrc.contains(".document(docId)"))
         assertTrue(lookupSrc.contains(".get(Source.SERVER)"))
     }
 
