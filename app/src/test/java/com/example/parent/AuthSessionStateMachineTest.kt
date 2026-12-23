@@ -87,7 +87,7 @@ class AuthSessionStateMachineTest {
         var configured: Boolean = true,
         var restoredUser: AuthUser? = null,
         var nextResult: SignInResult = SignInResult.Success(
-            AuthUser("uid_1", "Vivek Parent", "vivek.parent@gmail.com", isDemoMode = false),
+            AuthUser("uid_1", "Vivek Parent", "parent.default@example.com", isDemoMode = false),
         ),
         var deferredResult: CompletableDeferred<SignInResult>? = null,
     ) : AuthGateway {
@@ -314,7 +314,7 @@ class AuthSessionStateMachineTest {
         val user = AuthUser(
             uid = "u_7",
             displayName = "Vivek Vishwakarma",
-            email = "vivekvishwakarma0050@gmail.com",
+            email = "parent.profile@example.com",
             isDemoMode = false,
         )
         composeRule.setContent {
@@ -338,6 +338,6 @@ class AuthSessionStateMachineTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("profile_user_name").assertTextEquals("Vivek Vishwakarma")
-        composeRule.onNodeWithTag("profile_user_email").assertTextEquals("vivekvishwakarma0050@gmail.com")
+        composeRule.onNodeWithTag("profile_user_email").assertTextEquals("parent.profile@example.com")
     }
 }

@@ -339,6 +339,7 @@ class P25LinkCodeExperienceTest {
             assertEquals(expectedCode, hi?.errorCode)
             assertEquals(expectedCode, en?.errorCode)
         }
+        assertEquals("E-CFG-01", LinkErrorCode.SCHOOL_SETUP_INCOMPLETE.code)
         val logText = MaskedErrorLogRegistry.snapshot().joinToString(" ") { it.hint }
         assertFalse(logText.contains("ABCD"))
         assertFalse(logText.contains("fake_org"))

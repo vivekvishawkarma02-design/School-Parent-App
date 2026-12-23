@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_crash_title">पिछली बार ऐप बंद हुआ था</string>
+    <string name="debug_crash_subtitle">जाँच के लिए सिर्फ़ तकनीकी त्रुटि जानकारी स्थानीय फ़ाइल में सहेजी गई है। इसमें कोई व्यक्तिगत या स्कूल डेटा नहीं है।</string>
+    <string name="debug_crash_summary_heading">तकनीकी विवरण</string>
+    <string name="debug_crash_share_button">शेयर करें</string>
+    <string name="debug_crash_delete_button">हटाएँ</string>
+    <string name="debug_crash_share_chooser_title">क्रैश रिपोर्ट शेयर करें</string>
+    <string name="debug_crash_icon_desc">तकनीकी त्रुटि चेतावनी</string>
+    <string name="debug_crash_share_failed">शेयर करने के लिए कोई ऐप नहीं मिला।</string>
+</resources>

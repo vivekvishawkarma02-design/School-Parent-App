@@ -45,3 +45,8 @@
 - [ ] Successful link displays only the child's first name (`"<FirstName> जुड़ गया"` / `"<FirstName> linked"`), and `"बच्चा जोड़ें"` in Profile/switcher links a second child cleanly.
 - [ ] Turning off internet and submitting a link code shows the offline message with an explicit Retry button (no queued background write).
 
+## G. Startup Hardening, Real-Phone Link QA & Play Prep Docs (P26) / शुरुआत, फ़ोन QA और Play तैयारी
+- [x] `MainActivity` startup verified via Robolectric `ActivityScenario` on SDK 36 (both without `FirebaseApp` and with fake `FirebaseOptions`), plus debug-only `app/src/debug/` uncaught crash capture + next-launch recovery UI (0% included in release).
+- [x] Created `docs/QA_PARENT_LINK_REAL_PHONE.md` (11 plain-Hindi real-phone cases with `"deploy से पहले"` / `"deploy के बाद"` columns), `docs/PLAY_PERMISSIONS_PARENT.md`, and `docs/DATA_INVENTORY_PARENT.md`.
+- [ ] Owner runs all 11 cases in `docs/QA_PARENT_LINK_REAL_PHONE.md` before and after Main Firestore rules deploy and fills `"deploy से पहले"` / `"deploy के बाद"`.
+- [ ] `[OWNER TO CONFIRM]` Owner verifies Play Console Data Safety, Advertising ID, Target Audience (18+ / Minors policy), public HTTPS Privacy/Deletion URLs, and support email (`docs/PLAY_PERMISSIONS_PARENT.md`, `docs/DATA_INVENTORY_PARENT.md`) with legal counsel.

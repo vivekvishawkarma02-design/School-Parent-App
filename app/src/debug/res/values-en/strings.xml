@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_crash_title">The app closed unexpectedly last time</string>
+    <string name="debug_crash_subtitle">Only technical crash details were saved locally for debugging. No personal or school data is included.</string>
+    <string name="debug_crash_summary_heading">Technical summary</string>
+    <string name="debug_crash_share_button">Share</string>
+    <string name="debug_crash_delete_button">Delete</string>
+    <string name="debug_crash_share_chooser_title">Share crash report</string>
+    <string name="debug_crash_icon_desc">Technical error warning</string>
+    <string name="debug_crash_share_failed">No compatible app found to share report.</string>
+</resources>

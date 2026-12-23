@@ -436,7 +436,7 @@ enum class LinkErrorCode(val code: String, @StringRes val messageRes: Int) {
     CODE_PERMISSION_DENIED("E-LINK-16", R.string.link_child_error_code_permission),
     BATCH_PERMISSION_DENIED("E-LINK-17", R.string.link_child_error_batch_permission),
     UNKNOWN("E-LINK-18", R.string.link_child_error_permission),
-    SCHOOL_SETUP_INCOMPLETE("E-LINK-19", R.string.link_error_school_setup_incomplete),
+    SCHOOL_SETUP_INCOMPLETE("E-CFG-01", R.string.link_error_school_setup_incomplete),
 }
 
 data class MappedLinkError(

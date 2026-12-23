@@ -420,7 +420,7 @@ class ParentRealDataAndLinkFlowTest {
         assertEquals(0, linkClient.lookupCalls)
         assertEquals(enString(R.string.link_child_error_bare_legacy), vm.uiState.value.linkCodeError)
 
-        // 1. Expired code -> inline error + increments failure count
+        // 1. Expired code -> inline error, does NOT increment wrong-code cooldown
         linkClient.lookupResult = LinkCodeLookupResult.Found(
             LinkCodeRecord(code = "AB23CD45", orgId = "Org_Alpha", childKey = "ck_9", expiresAtMs = now - 5_000L, usesLeft = 1),
         )
@@ -430,25 +430,25 @@ class ParentRealDataAndLinkFlowTest {
         assertEquals("Org_Alpha", linkClient.lastOrgId)
         assertEquals("ABCD2345", linkClient.lastCode)
         assertEquals(enString(R.string.link_child_error_expired), vm.uiState.value.linkCodeError)
-        assertEquals(1, vm.uiState.value.linkWrongAttempts)
+        assertEquals(0, vm.uiState.value.linkWrongAttempts)
 
-        // 2. Revoked code -> inline error
+        // 2. Revoked code -> inline error, does NOT increment wrong-code cooldown
         linkClient.lookupResult = LinkCodeLookupResult.Found(
             LinkCodeRecord(code = "ABCD2345", orgId = "Org_Alpha", childKey = "ck_9", expiresAtMs = now + 60_000L, usesLeft = 1, revoked = true),
         )
         vm.submitLinkChildCode()
         advanceUntilIdle()
         assertEquals(enString(R.string.link_child_error_revoked), vm.uiState.value.linkCodeError)
-        assertEquals(2, vm.uiState.value.linkWrongAttempts)
+        assertEquals(0, vm.uiState.value.linkWrongAttempts)
 
-        // 3. Already used code -> inline error
+        // 3. Already used code -> inline error, does NOT increment wrong-code cooldown
         linkClient.lookupResult = LinkCodeLookupResult.Found(
             LinkCodeRecord(code = "ABCD2345", orgId = "Org_Alpha", childKey = "ck_9", expiresAtMs = now + 60_000L, usesLeft = 0),
         )
         vm.submitLinkChildCode()
         advanceUntilIdle()
         assertEquals(enString(R.string.link_child_error_used), vm.uiState.value.linkCodeError)
-        assertEquals(3, vm.uiState.value.linkWrongAttempts)
+        assertEquals(0, vm.uiState.value.linkWrongAttempts)
 
         // 4. Preview shows child has LEFT -> blocked with ChildLeftOrInactive, zero writes
         linkClient.lookupResult = LinkCodeLookupResult.Found(

@@ -876,16 +876,13 @@ class ParentLinkCoordinator(
             is LinkCodeLookupResult.Found -> {
                 val record = lookup.record
                 if (record.revoked) {
-                    return recordFailureAndCheckCooldown(currentAttempts, nowMs, onRateLimitStateChanged)
-                        ?: PrepareLinkOutcome.Revoked
+                    return PrepareLinkOutcome.Revoked
                 }
                 if (record.usesLeft <= 0) {
-                    return recordFailureAndCheckCooldown(currentAttempts, nowMs, onRateLimitStateChanged)
-                        ?: PrepareLinkOutcome.AlreadyUsed
+                    return PrepareLinkOutcome.AlreadyUsed
                 }
                 if (record.expiresAtMs != null && record.expiresAtMs > 0L && nowMs > record.expiresAtMs) {
-                    return recordFailureAndCheckCooldown(currentAttempts, nowMs, onRateLimitStateChanged)
-                        ?: PrepareLinkOutcome.Expired
+                    return PrepareLinkOutcome.Expired
                 }
                 if (record.childKey in alreadyLinkedChildKeys) {
                     return PrepareLinkOutcome.AlreadyLinked

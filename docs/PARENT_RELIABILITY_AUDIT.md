@@ -164,14 +164,16 @@
 - **School-code hyphen hint & setup-incomplete mapping (`SchoolCodeLookup.kt`, `TwoStepAddChildComponents.kt`):**
   - Kept `SchoolCodeNormalizer.MAX_LENGTH = 30` (supports 8-char new codes and up to 28-char older codes).
   - Added `SchoolCodeNormalizer.hasHyphen(raw)` and warning box (`school_code_hyphen_hint`) when a parent enters a hyphenated school code.
-  - Mapped missing `FirebaseApp` (`IllegalStateException`) in `FirebaseSchoolLookupClient` and `FirebaseParentLinkCodeClient` to `NotConfigured` → `LinkErrorCode.SCHOOL_SETUP_INCOMPLETE` (`E-LINK-19`) without logging any code values.
+  - Mapped missing `FirebaseApp` (`IllegalStateException`) in `FirebaseSchoolLookupClient` and `FirebaseParentLinkCodeClient` to `NotConfigured` → `LinkErrorCode.SCHOOL_SETUP_INCOMPLETE` (`E-CFG-01`, reusing P24's setup-incomplete code) without logging any code values.
 - **Client-side escalating cooldown — mistake prevention only (`LinkCodeRateLimiter`, `PreferencesRepository.kt`, `AddChildFlowViewModel.kt`):**
   - **Important:** This cooldown is a client-side mistake-prevention helper only; real brute-force protection and code validation are enforced server-side in Firestore Security Rules / Main backend.
+  - **What counts vs. what does NOT count:** Only server-verified wrong codes (`LinkCodeLookupResult.NotFound` / missing summary `LinkSummaryPreview.NotFound`) increment the counter. **`Expired`, `AlreadyUsed`, `Revoked`, `Offline`, `NotConfigured` (`E-CFG-01`), permission errors, and pre-Firestore `0/1/I/O` or format typos do NOT increment the counter**, so a genuine parent holding an old/used/revoked slip or hitting connectivity/setup issues is never locked out.
   - After `5` consecutive wrong codes: `60s → 5 min → 30 min` (capped at `30 min`). Persisted atomically in DataStore (`link_wrong_attempts`, `link_cooldown_tier`, `link_cooldown_anchor_elapsed_ms`, `link_cooldown_duration_ms`). Reset to `0` on successful link.
   - **Monotonic clock (`SystemClock.elapsedRealtime()`):** Wall-clock (`System.currentTimeMillis()`) changes forward or backward have **zero** effect on active cooldowns.
   - **Reboot behavior:** If the device reboots during an active cooldown, `elapsedRealtime()` resets below `anchorElapsedMs`. `LinkCodeRateLimiter.needsRebootReanchor` detects this and re-anchors `anchorElapsedMs = elapsedNowMs` so remaining wait is bounded safely by the persisted tier duration (`<= 30 min`) — never stuck forever and never silently bypassed.
   - UI disables submit button during cooldown, ticks down live on screen only while visible, and exposes polite accessibility text (`"X सेकंड बाद दोबारा"` / `"Try again in X seconds"`).
-- **Success confirmation & offline retry:**
+- **Success confirmation, second-child linking & offline retry:**
   - Confirmation message shows **only the child's first name** via `LinkCodeValidator.extractFirstName(...)` (`"%1$s जुड़ गया"` / `"%1$s linked"`), never fees/marks/phone/other child info.
+  - Parents with 1+ linked children can add another child via **Profile → बच्चा जोड़ें / Add child** (`profile_add_child_button`) or **Home child switcher sheet → बच्चा जोड़ें** (`child_switcher_add_button`). Confirmed school is remembered for Step 2 with `"स्कूल बदलें"` / `"Change school"` available; on success the app navigates Home, refreshes, and auto-selects the new child.
   - Offline attempts never queue writes silently; Step 1, Step 2, and Advanced flows all display explicit offline Retry buttons.
 - **Unchanged (per scope):** `FLAG_SECURE` / `"Screen protection"` was NOT modified (read-only note in P24 remains authoritative). `ParentAppViewModel.kt` untouched (`1,408` lines); Firestore call-sites unchanged (`44` lines / `45` matches); permissions unchanged (`3`).
