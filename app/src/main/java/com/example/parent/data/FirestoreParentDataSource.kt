@@ -45,6 +45,7 @@ sealed interface SnapshotEvent {
         val isMissingIndex: Boolean = false,
         val isUnavailableOrOffline: Boolean = false,
         val message: String? = null,
+        val isNotConfigured: Boolean = false,
     ) : SnapshotEvent
 }
 
@@ -107,6 +108,14 @@ class FirebaseChildSummaryClient(
                         isUnavailableOrOffline = true,
                         message = "operation_timeout",
                     )
+                } else if (isFirebaseAppNotInitialized(err)) {
+                    SnapshotEvent.Failure(
+                        isPermissionDenied = false,
+                        isMissingIndex = false,
+                        isUnavailableOrOffline = false,
+                        message = err.localizedMessage ?: "firebase_app_missing",
+                        isNotConfigured = true,
+                    )
                 } else {
                     val ffe = err as? FirebaseFirestoreException
                     val code = ffe?.code
@@ -122,6 +131,14 @@ class FirebaseChildSummaryClient(
                 }
             },
         )
+    }
+
+    private fun isFirebaseAppNotInitialized(err: Throwable): Boolean {
+        if (err !is IllegalStateException) return false
+        val msg = err.message.orEmpty()
+        return msg.contains("FirebaseApp", ignoreCase = true) ||
+            msg.contains("not initialized", ignoreCase = true) ||
+            msg.contains("firebase_app_missing", ignoreCase = true)
     }
 
     private class OperationTimeoutException : RuntimeException("operation_timeout")
@@ -409,6 +426,12 @@ class FirestoreParentDataSource(
     }
 
     private fun handleServerFailure(failure: SnapshotEvent.Failure) {
+        if (failure.isNotConfigured) {
+            detachListenerNow()
+            latestSummariesById = linkedMapOf()
+            stateFlow.value = ParentChildrenLoadState.Error(DataErrorKind.NOT_CONFIGURED)
+            return
+        }
         if (failure.isPermissionDenied) {
             detachListenerNow()
             latestSummariesById = linkedMapOf()

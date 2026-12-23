@@ -2,6 +2,9 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P24] — 2026-12-22
+- Defaulted release builds to live Firestore (`USE_FIRESTORE_DATA_SOURCE = true`), added pure-Kotlin `resolveUseFirestoreFromRemoteConfig` preserving the SDK's last activated remote value and kill switch (`remote false`), surfaced `DataErrorKind.NOT_CONFIGURED` (`E-CFG-01`) setup-incomplete copy when FirebaseApp is missing (keeping `DEMO01` demo mode working), localized `demo_badge` (`डेमो डेटा` / `Demo data`) and removed the duplicate Profile card badge, synced `docs/PARENT_DATA_CONTRACT.md` (Bus v1.1) and `docs/RELEASE_CHECKLIST.md`, documented `FLAG_SECURE` trade-offs in `docs/PARENT_RELIABILITY_AUDIT.md`, and added `P24DataSourceDefaultTest`.
+
 ## [P23] — 2026-12-21
 - Aligned `orgCodes` lookup with Main rules: raised `SchoolCodeNormalizer.MAX_LENGTH` from `16` to `30`, added `orgCodeDocId(normalized)` (`Locale.US` lowercase) for Firestore `orgCodes/{docId}` reads while keeping UI display uppercase, updated strings/docs (`4–30`) and LinkCheck `PERMISSION_DENIED` rule-mismatch hint, added `P23SchoolCodeLookupTest`, and documented Part 3 read-only audit verdicts in `docs/PARENT_RELIABILITY_AUDIT.md`.
 

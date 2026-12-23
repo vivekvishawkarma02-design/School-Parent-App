@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">School Parent</string>
     <string name="app_tagline">A simple companion for every parent</string>
-    <string name="demo_badge">Demo</string>
+    <string name="demo_badge">Demo data</string>
     <string name="demo_mode_banner">Demo data active — live school sync connects later</string>
     <string name="demo_school_label">Demo School (Sample)</string>
 
@@ -173,6 +173,8 @@
     <string name="empty_diary_subtitle">Homework assigned by teachers will appear here.</string>
     <string name="error_loading_title">Could not load data</string>
     <string name="error_loading_subtitle">Something went wrong while fetching updates. Please try again.</string>
+    <string name="error_not_configured_title">App setup incomplete</string>
+    <string name="error_not_configured_body">App setup is incomplete. Please contact your school.</string>
     <string name="pull_to_refresh_hint">Pull down to refresh</string>
 
     <!-- Profile Enhancements -->

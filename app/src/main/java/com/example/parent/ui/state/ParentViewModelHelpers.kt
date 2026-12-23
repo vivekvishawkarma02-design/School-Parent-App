@@ -283,7 +283,7 @@ internal fun resolveTargetUseFirestore(
 ): Boolean {
     if (isDemoUser) return false
     if (dataSource !is SwitchableParentDataSource) return dataSource.isFirestoreBacked
-    val base = BuildConfig.USE_FIRESTORE_DATA_SOURCE || remoteUseFirestoreFlag
+    val base = remoteUseFirestoreFlag
     if (!isDebugBuild) return base
     return when (debugOverride) {
         DebugDataSourceOverride.AUTO -> base

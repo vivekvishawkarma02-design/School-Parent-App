@@ -186,11 +186,12 @@ This document defines the **Read-Only Firestore Data Contract (v1)** between the
    - नए वैकल्पिक फ़ील्ड: `busKey` (`String`), `stopId` (`String`), `pickupOrder` (`Int`), `dropOrder` (`Int`), `shift` (`"MORNING" | "EVENING" | "BOTH"`), `dropTime` (`String`)।
 2. **`organisations/{orgId}/busRoutes/{busKey}` (Single Document `get()` + DataStore Cache):**
    - Fields: `schemaVersion`, `orgId`, `busKey`, `busName`, `busNumber`, `shifts` (`<= 2`), `morningStops` / `eveningStops` (`<= 40` stops, प्रत्येक में `order`, `stopId`, `name`, `scheduledTime`, और optional both-or-none `lat`/`lng`), `updatedAtMs`।
-3. **`organisations/{orgId}/busLive/{busKey}` (Single Document Snapshot Listener — केवल Bus स्क्रीन खुले होने पर):**
-   - Fields: `schemaVersion`, `orgId`, `busKey`, `status` (`"WAITING" | "ACTIVE" | "ENDED"`), `shift`, optional `lat`/`lng` (`ENDED` पर साफ़), `speedMps`, `headingDeg`, `accuracyM`, `atStopOrder`, `atStopId`, `atStopName`, `updatedAtMs`।
-   - **Privacy Stripping:** यदि दस्तावेज़ में `driverUid` या `tripId` मौजूद भी हों, तो `BusParsers` उन्हें तुरंत हटा देता है और मेमोरी/लॉग/UI में कभी नहीं रखता।
-4. **`organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` (Single Document `get()`, `yyyyMMdd` IST में):**
-   - Fields: `dateKey`, `status` (`"WAITING" | "BOARDED" | "DROPPED"`), `shift`, `stopName`, `boardedAtMs`, `droppedAtMs`, `updatedAtMs`।
+3. **`organisations/{orgId}/busLive/{busKey}` (Single Document Snapshot Listener — केवल Bus स्क्रीन खुले होने पर, `MAX_MAX_LISTEN_MINUTES = 120L`, `MAX_ETA_MINUTES = 120`):**
+   - Fields: `schemaVersion`, `orgId`, `busKey`, `status` (`"WAITING" | "ACTIVE" | "ENDED"`), `shift`, optional `lat`/`lng` (`ENDED` पर साफ़), `speedMps`, `headingDeg`, `accuracyM`, `atStopOrder`, `atStopId`, `atStopName`, `updatedAtMs`, और Bus Contract v1.1 वैकल्पिक फ़ील्ड: `statusCode` (`"RUNNING" | "DELAYED" | "BREAKDOWN" | "ARRIVED" | "ENDED"`), `statusNoteCode` (`"TRAFFIC" | "TYRE" | "ENGINE" | "OTHER"`, केवल `ENDED` से पहले; अज्ञात मान `null`)।
+   - **Privacy Stripping:** यदि दस्तावेज़ में `driverUid`, `driverName`, `helperUid`, `helperName`, `markedBy`, `markedByUid`, `markedByName`, या `tripId` मौजूद भी हों, तो `BusParsers` उन्हें तुरंत हटा देता है और मेमोरी/लॉग/UI में कभी नहीं रखता।
+4. **`organisations/{orgId}/childBusStatus/{docId}` (Single Document `get()`, `yyyyMMdd` IST में; `list` अनुमत नहीं):**
+   - Canonical doc ID (`childBusStatusDocId`): `MORNING` → `{childKey}_{yyyyMMdd}_M`, `EVENING` → `{childKey}_{yyyyMMdd}_E`, `BOTH`/अज्ञात → `_M` और `_E`; दोनों अनुपस्थित होने पर ही 5 मिनट cooldown के साथ एक बार legacy `{childKey}_{yyyyMMdd}` fallback (प्रति refresh अधिकतम 3 `get()`)।
+   - Fields: `dateKey`, `status` (`"WAITING" | "BOARDED" | "DROPPED" | "ABSENT"`), `shift`, `stopName`, `boardedAtMs`, `droppedAtMs`, `updatedAtMs`।
    - दस्तावेज़ अनुपस्थित होने पर ऐप सुरक्षित रूप से `WAITING` मानता है।
 
 ---

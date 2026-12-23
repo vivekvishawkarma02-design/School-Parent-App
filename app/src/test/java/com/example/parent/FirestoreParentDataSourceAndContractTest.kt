@@ -298,7 +298,7 @@ class FirestoreParentDataSourceAndContractTest {
     }
 
     @Test
-    fun `USE_FIRESTORE_DATA_SOURCE defaults to false and release build always hardcodes false`() {
+    fun `USE_FIRESTORE_DATA_SOURCE defaults to false in debug and true in release`() {
         assertFalse(BuildConfig.USE_FIRESTORE_DATA_SOURCE)
         assertTrue(DataSourceProvider.create() is FakeParentDataSource)
         assertTrue(DataSourceProvider.create(useFirestore = true) is FirestoreParentDataSource)
@@ -306,8 +306,8 @@ class FirestoreParentDataSourceAndContractTest {
         val appGradleFile = locateProjectFile("app/build.gradle.kts", "build.gradle.kts")
         val content = appGradleFile.readText()
         assertTrue(
-            "Release buildType must hardcode USE_FIRESTORE_DATA_SOURCE to false",
-            content.contains("""buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")"""),
+            "Release buildType must default USE_FIRESTORE_DATA_SOURCE to true (P24)",
+            content.contains("""buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "true")"""),
         )
     }
 

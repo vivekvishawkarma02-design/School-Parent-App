@@ -197,7 +197,11 @@ fun SignInScreen(
                         SignInMessageType.NO_ACCOUNT -> R.string.sign_in_error_no_account
                         SignInMessageType.CONFIG_OR_SHA1 -> R.string.sign_in_error_config_sha1
                         SignInMessageType.UNKNOWN -> R.string.sign_in_error_unknown
-                        SignInMessageType.NOT_CONFIGURED, null -> R.string.firebase_not_configured_notice
+                        SignInMessageType.NOT_CONFIGURED, null -> if (!BuildConfig.DEBUG) {
+                            R.string.error_not_configured_body
+                        } else {
+                            R.string.firebase_not_configured_notice
+                        }
                     }
                     val statusTone = if (!isFirebaseConfigured ||
                         signInMessage == null ||

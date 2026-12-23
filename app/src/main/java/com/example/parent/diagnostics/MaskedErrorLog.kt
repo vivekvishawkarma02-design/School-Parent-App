@@ -293,6 +293,7 @@ object MaskedErrorLogRegistry {
         DataErrorKind.PERMISSION_DENIED -> "E-DATA-01"
         DataErrorKind.MISSING_INDEX -> "IDX-01"
         DataErrorKind.TIMEOUT_OR_OFFLINE -> "E-DATA-02"
+        DataErrorKind.NOT_CONFIGURED -> "E-CFG-01"
         DataErrorKind.GENERIC -> "E-DATA-03"
     }
 

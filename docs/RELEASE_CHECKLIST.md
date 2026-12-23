@@ -7,7 +7,7 @@
 - [x] `namespace`: `com.example.parent`
 - [x] Release build: `isMinifyEnabled = true`, `isShrinkResources = true`, targeted `app/proguard-rules.pro`
 - [x] Release signing reads strictly from Gradle properties / env vars (no hardcoded keystore paths or passwords in repo)
-- [x] `BuildConfig.USE_FIRESTORE_DATA_SOURCE` remains `false` in release build (demo-safe until live rollout phase)
+- [x] release में असली डेटा default; Remote Config न मिले तो अंतिम सक्रिय मान; Firebase न मिले तो सेटअप-अधूरा संदेश। (`BuildConfig.USE_FIRESTORE_DATA_SOURCE = true` in release; debug override untouched.)
 - [x] `-PversionCode` and `-PversionName` wired in `app/build.gradle.kts`
 - [x] Release build guard fails fast if `ADMOB_APP_ID` / `ADMOB_BANNER_ID` / `ADMOB_INTERSTITIAL_ID` are missing or Google test IDs
 

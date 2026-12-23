@@ -302,14 +302,14 @@ class PlayReleaseReadinessTest {
     }
 
     @Test
-    fun `release build config has R8 shrink, no hardcoded keystore or password, and firestore flag false`() {
+    fun `release build config has R8 shrink, no hardcoded keystore or password, and firestore flag true`() {
         val root = locateProjectRoot()
         val appGradle = File(root, "app/build.gradle.kts").readText()
         val proguard = File(root, "app/proguard-rules.pro").readText()
 
         assertTrue(appGradle.contains("isMinifyEnabled = true"))
         assertTrue(appGradle.contains("isShrinkResources = true"))
-        assertTrue(appGradle.contains("buildConfigField(\"boolean\", \"USE_FIRESTORE_DATA_SOURCE\", \"false\")"))
+        assertTrue(appGradle.contains("buildConfigField(\"boolean\", \"USE_FIRESTORE_DATA_SOURCE\", \"true\")"))
         assertFalse("Must not hardcode my-upload-key.jks", appGradle.contains("my-upload-key.jks"))
         assertTrue(appGradle.contains("KEYSTORE_PATH"))
         assertTrue(appGradle.contains("STORE_PASSWORD"))

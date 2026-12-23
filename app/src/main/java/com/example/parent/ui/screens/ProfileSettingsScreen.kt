@@ -64,7 +64,6 @@ import com.example.parent.ui.design.ListItemRow
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.SectionHeader
 import com.example.parent.ui.theme.AppTopHeader
-import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
@@ -191,9 +190,6 @@ fun ProfileSettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.testTag("profile_user_email"),
                             )
-                        }
-                        if (user.isDemoMode && isDemoSession) {
-                            DemoBadge()
                         }
                     }
                     if (children.isNotEmpty() || isUsingFirestore || isDemoSession) {

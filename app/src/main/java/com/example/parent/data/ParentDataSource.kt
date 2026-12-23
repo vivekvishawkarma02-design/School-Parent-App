@@ -12,6 +12,7 @@ enum class DataErrorKind {
     PERMISSION_DENIED,
     MISSING_INDEX,
     TIMEOUT_OR_OFFLINE,
+    NOT_CONFIGURED,
     GENERIC,
 }
 

@@ -128,3 +128,27 @@
 | 1 | `busRoutes` / `busLive` / `childBusStatus` parsers match Main's contract | **आंशिक (Partial)** | `docs/PARENT_DATA_CONTRACT_V1.md` is absent; this repo has `docs/PARENT_DATA_CONTRACT.md:180-195` and `docs/PARENT_BUS_FEATURE.md:83-101`. `BusParsers.kt:30-107` (`busLive`), `:118-175` (`busRoutes`), `:202-242` (`childBusStatus`), and `ChildBusStatusReader.kt:93-106` match the documented fields plus v1.1 (`statusCode`, `statusNoteCode`, `ABSENT`, `_M`/`_E`) and strip sensitive keys (`BusParsers.kt:19-28`), while also accepting extra legacy aliases and falling back to `morningStops` when `eveningStops` is empty. Main's repo is not in this workspace for direct producer comparison. | Update `docs/PARENT_DATA_CONTRACT.md:190-194` to match `PARENT_BUS_FEATURE.md` v1.1 fields (`statusCode`, `statusNoteCode`, `ABSENT`, `_M`/`_E`). |
 | 2 | When is `FLAG_SECURE` applied (with App Lock or always)? | **केवल App Lock लॉक होने पर (Only while locked)** | `MainActivity.kt:70-80`: `shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isLocked`. Cleared whenever unlocked or disposed (matches `docs/RELEASE_CHECKLIST.md:26`). | Explicitly record whether unlocked receipts/timetable should remain screenshot-able, or extend `FLAG_SECURE` if stricter privacy is desired. |
 | 3 | `USE_FIRESTORE_DATA_SOURCE` fallback in release when Remote Config is missing | **सही (False / Demo fallback)** | `app/build.gradle.kts:152` sets `USE_FIRESTORE_DATA_SOURCE = false` in `release`. `ParentFeatureFlags.kt:22,122,129-140,176-188` falls back to `BuildConfig.USE_FIRESTORE_DATA_SOURCE` (`false`), and `ParentViewModelHelpers.kt:286` evaluates `BuildConfig.USE_FIRESTORE_DATA_SOURCE \|\| remoteUseFirestoreFlag`. | Persist last-known Remote Config value or switch release default to `true` once live rollout is confirmed, so transient RC failures don't fall back to Demo mode. |
+
+---
+
+## P24: Release Default Data Source, Remote Config Fallback & Missing-Firebase Handling
+
+### Changes Applied (Parts 1–4)
+- `app/build.gradle.kts:152`: flipped release `USE_FIRESTORE_DATA_SOURCE` from `"false"` to `"true"` (debug line `:166` untouched).
+- `ParentFeatureFlags.kt`: added pure-Kotlin `resolveUseFirestoreFromRemoteConfig(...)`; `VALUE_SOURCE_REMOTE` (current fetch or SDK's last activated cached value) is authoritative so remote `false` works as a kill switch even when `BuildConfig.USE_FIRESTORE_DATA_SOURCE` is `true`, and never-fetched defaults fall back to `BuildConfig.USE_FIRESTORE_DATA_SOURCE`. Missing `FirebaseApp` sets `fetchSucceeded = false, firebaseAppMissing = true` without dropping release onto fake data.
+- `ParentViewModelHelpers.kt:286`: `resolveTargetUseFirestore` uses `remoteUseFirestoreFlag` directly (removing `BuildConfig || ...`) while keeping `if (isDemoUser) return false` and debug `AUTO/FAKE/FIRESTORE` override intact.
+- `ParentDataSource.kt` / `FirestoreParentDataSource.kt` / `MaskedErrorLog.kt` / `DesignExtras.kt` / `LiquidGlass.kt` / `SplashAndSignInScreen.kt`: added `DataErrorKind.NOT_CONFIGURED` (`E-CFG-01`) showing `"ऐप का सेटअप अधूरा है, कृपया स्कूल से संपर्क करें।"` / `"App setup is incomplete. Please contact your school."` without crashing or showing fake data; demo path (`DEMO01`, `demo_org_public`, `DEMO_CHILD_CODE`) stays working.
+- `values/strings.xml`, `values-en/strings.xml`, `ProfileSettingsScreen.kt`: localized `demo_badge` (`"डेमो डेटा"` / `"Demo data"`) and removed the duplicate second `DemoBadge()` inside the Profile user card row (top header already shows it).
+- `docs/PARENT_DATA_CONTRACT.md` & `docs/RELEASE_CHECKLIST.md`: aligned bus contract v1.1 (`statusCode`, `statusNoteCode`, `ABSENT`, `_M`/`_E`, 8 stripped keys, `120` caps) and updated release checklist line 10.
+- `ParentAppViewModel.kt` unchanged (`1,409` lines); Firestore call-site count unchanged (`44` lines / `45` matches).
+
+### Part 5 — `FLAG_SECURE` Analysis (Read-Only, No Code Changed)
+- **Current behavior (`MainActivity.kt:70-80`):** `FLAG_SECURE` is enabled only when `currentScreen == AppScreen.MAIN && appLock.isLocked`; cleared when unlocked and on dispose.
+- **Risks while unlocked:**
+  - Any user/app holding the phone while unlocked (or recent-apps preview thumbnail in Android OS switcher before App Lock re-engages) can capture fee receipts, marksheets, attendance, timetable, or bus stop details.
+  - Note: actual live screenshots require physical access to the unlocked device; remote apps still need user-granted MediaProjection/accessibility permission.
+- **Costs of always-on `FLAG_SECURE`:**
+  - Parents legitimately screenshot fee receipts, exam results, timetables, holiday calendars, or homework to share on family WhatsApp groups or print — blocking screenshots creates support friction and makes user-initiated bug-report screenshots impossible.
+- **Estimated effort for an optional Transport-style "Screen protection" toggle (default OFF):**
+  - **Small (~2–4 hours, ~60–90 lines across 5 files):** 1 DataStore boolean pref (`PreferencesRepository.kt`), 1 toggle row in `ProfileSettingsScreen.kt`, 2 `hi`/`en` string pairs, 1 boolean read in `MainActivity.kt` (`shouldSecureWindow = isLocked || screenProtectionEnabled`), and 1 Robolectric/unit test.
+

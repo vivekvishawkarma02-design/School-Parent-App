@@ -149,7 +149,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "false")
+      buildConfigField("boolean", "USE_FIRESTORE_DATA_SOURCE", "true")
       buildConfigField("boolean", "CRASHLYTICS_ENABLED_BY_DEFAULT", "true")
       buildConfigField("boolean", "ALLOW_TEST_AD_IDS", "false")
       // Fallback to official Google test App ID placeholder if secret is empty so build succeeds;

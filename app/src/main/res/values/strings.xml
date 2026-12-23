@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">School Parent</string>
     <string name="app_tagline">हर अभिभावक के लिए एक सरल साथी</string>
-    <string name="demo_badge">Demo</string>
+    <string name="demo_badge">डेमो डेटा</string>
     <string name="demo_mode_banner">डेमो डेटा सक्रिय — वास्तविक डेटा बाद में जुड़ेगा</string>
     <string name="demo_school_label">डेमो विद्यालय (नमूना)</string>
 
@@ -173,6 +173,8 @@
     <string name="empty_diary_subtitle">शिक्षक द्वारा दिया गया गृहकार्य यहाँ दिखाई देगा।</string>
     <string name="error_loading_title">डेटा लोड नहीं हो सका</string>
     <string name="error_loading_subtitle">जानकारी प्राप्त करने में समस्या आई। कृपया फिर से प्रयास करें।</string>
+    <string name="error_not_configured_title">ऐप का सेटअप अधूरा है</string>
+    <string name="error_not_configured_body">ऐप का सेटअप अधूरा है, कृपया स्कूल से संपर्क करें।</string>
     <string name="pull_to_refresh_hint">ताज़ा करने के लिए नीचे खींचें</string>
 
     <!-- Profile Enhancements -->

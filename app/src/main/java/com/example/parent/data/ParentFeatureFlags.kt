@@ -19,7 +19,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 object RemoteConfigDefaults {
     const val KEY_USE_FIRESTORE_DATA_SOURCE = "use_firestore_data_source"
-    const val DEFAULT_USE_FIRESTORE_DATA_SOURCE = false
+    val DEFAULT_USE_FIRESTORE_DATA_SOURCE: Boolean
+        get() = BuildConfig.USE_FIRESTORE_DATA_SOURCE
     const val KEY_APP_CHECK_ENABLED = "app_check_enabled"
     const val KEY_PRIVACY_POLICY_URL = "privacy_policy_url"
     const val KEY_TERMS_URL = "terms_url"
@@ -37,6 +38,27 @@ object RemoteConfigDefaults {
         put(KEY_TERMS_URL, BuildConfig.TERMS_URL.trim())
         put(KEY_SUPPORT_EMAIL, BuildConfig.SUPPORT_EMAIL.trim())
     }
+}
+
+/**
+ * Pure-Kotlin resolver for `use_firestore_data_source`:
+ * - Missing FirebaseApp -> keep [buildConfigDefault] (release stays on Firestore path and shows setup-incomplete, never fake data).
+ * - Any activated value sourced from remote (`VALUE_SOURCE_REMOTE`, either current fetch or SDK cache) ->
+ *   authoritative, so remote `false` works as a kill switch even when [buildConfigDefault] is `true`.
+ * - Otherwise (first launch / never fetched / static or default source) -> fall back to [buildConfigDefault].
+ */
+internal fun resolveUseFirestoreFromRemoteConfig(
+    buildConfigDefault: Boolean,
+    hasFirebaseApp: Boolean,
+    fetchSucceeded: Boolean,
+    activatedValue: Boolean?,
+    isActivatedValueFromRemote: Boolean,
+): Boolean {
+    if (!hasFirebaseApp) return buildConfigDefault
+    if (activatedValue != null && isActivatedValueFromRemote) {
+        return activatedValue
+    }
+    return buildConfigDefault
 }
 
 data class LegalSupportConfig(
@@ -91,6 +113,7 @@ data class FeatureFlagsSnapshot(
     val busConfig: ParentBusConfig = ParentBusConfig(),
     val fetchSucceeded: Boolean = true,
     val errorMessage: String? = null,
+    val firebaseAppMissing: Boolean = false,
 ) {
     fun toLegalSupportConfig(): LegalSupportConfig = LegalSupportConfig(
         privacyPolicyUrl = privacyPolicyUrl,
@@ -129,13 +152,21 @@ class FirebaseFeatureFlagsGateway(
         if (!hasFirebase) {
             BusConfigRegistry.replace(fallbackBusConfig)
             return FeatureFlagsSnapshot(
-                useFirestore = fallbackFirestore,
+                useFirestore = resolveUseFirestoreFromRemoteConfig(
+                    buildConfigDefault = fallbackFirestore,
+                    hasFirebaseApp = false,
+                    fetchSucceeded = false,
+                    activatedValue = null,
+                    isActivatedValueFromRemote = false,
+                ),
                 appCheckEnabled = fallbackAppCheck,
                 privacyPolicyUrl = fallbackPrivacy,
                 termsUrl = fallbackTerms,
                 supportEmail = fallbackSupport,
                 busConfig = fallbackBusConfig,
-                fetchSucceeded = true,
+                fetchSucceeded = false,
+                errorMessage = "firebase_app_missing",
+                firebaseAppMissing = true,
             )
         }
 
@@ -150,7 +181,14 @@ class FirebaseFeatureFlagsGateway(
                 remoteConfig.fetchAndActivate().awaitResultOrThrow()
             } ?: throw IllegalStateException("remote_config_timeout")
 
-            val remoteFirestore = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
+            val rcFirestoreValue = remoteConfig.getValue(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
+            val resolvedFirestore = resolveUseFirestoreFromRemoteConfig(
+                buildConfigDefault = fallbackFirestore,
+                hasFirebaseApp = true,
+                fetchSucceeded = true,
+                activatedValue = rcFirestoreValue.asBoolean(),
+                isActivatedValueFromRemote = rcFirestoreValue.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE,
+            )
             val remoteAppCheck = remoteConfig.getBoolean(RemoteConfigDefaults.KEY_APP_CHECK_ENABLED)
             val remotePrivacy = LegalSupportConfig.sanitizeLegalUrl(
                 remoteConfig.getString(RemoteConfigDefaults.KEY_PRIVACY_POLICY_URL),
@@ -165,7 +203,7 @@ class FirebaseFeatureFlagsGateway(
             BusConfigRegistry.replace(remoteBusConfig)
 
             FeatureFlagsSnapshot(
-                useFirestore = fallbackFirestore || remoteFirestore,
+                useFirestore = resolvedFirestore,
                 appCheckEnabled = remoteAppCheck,
                 privacyPolicyUrl = remotePrivacy,
                 termsUrl = remoteTerms,
@@ -174,9 +212,21 @@ class FirebaseFeatureFlagsGateway(
                 fetchSucceeded = true,
             )
         }.getOrElse { err ->
+            val cachedRemoteFirestore = runCatching {
+                val rc = FirebaseRemoteConfig.getInstance()
+                val value = rc.getValue(RemoteConfigDefaults.KEY_USE_FIRESTORE_DATA_SOURCE)
+                value.asBoolean() to (value.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE)
+            }.getOrNull()
+            val resolvedFirestore = resolveUseFirestoreFromRemoteConfig(
+                buildConfigDefault = fallbackFirestore,
+                hasFirebaseApp = true,
+                fetchSucceeded = false,
+                activatedValue = cachedRemoteFirestore?.first,
+                isActivatedValueFromRemote = cachedRemoteFirestore?.second == true,
+            )
             BusConfigRegistry.replace(fallbackBusConfig)
             FeatureFlagsSnapshot(
-                useFirestore = fallbackFirestore,
+                useFirestore = resolvedFirestore,
                 appCheckEnabled = fallbackAppCheck,
                 privacyPolicyUrl = fallbackPrivacy,
                 termsUrl = fallbackTerms,
