@@ -2,6 +2,11 @@
 
 All notable changes to the School Parent Android app (`com.vivek.schoolparent`) are recorded in this file.
 
+## [P25] — 2026-12-23
+- Aligned link-code validation to Main's printed-slip alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (excluding `0, 1, I, O`; allowing `L, U`) with pre-Firestore error copy (`"इस कोड में 0, 1, I, O नहीं होते — पर्ची दोबारा देखें।"` / English), added `"XXXX XXXX"` 4-4 formatting and 8-char cap for bare slip codes (preserving `<orgId>~<CODE>` and `DEMO_CHILD_CODE`), added school-code hyphen warning hint (keeping `MAX_LENGTH = 30`), and mapped missing `FirebaseApp` to `SCHOOL_SETUP_INCOMPLETE` (`E-LINK-19`) with no code values logged.
+- Upgraded wrong-code client-side cooldown (mistake prevention only) to `60s → 5 min → 30 min` using monotonic `SystemClock.elapsedRealtime()` persisted in DataStore (safe against wall-clock changes and device reboots), with live countdown, disabled submit button, and polite TalkBack labels.
+- Updated link success confirmation to show only the child's first name (`%1$s जुड़ गया` / `%1$s linked`), added offline Retry button in Advanced flow, added `P25LinkCodeExperienceTest`, and updated `docs/PARENT_RELIABILITY_AUDIT.md` and `docs/RELEASE_CHECKLIST.md`. No changes to `FLAG_SECURE`, `ParentAppViewModel.kt`, Firestore call sites (`44/45`), manifest permissions (`3`), or Gradle files.
+
 ## [P24] — 2026-12-22
 - Defaulted release builds to live Firestore (`USE_FIRESTORE_DATA_SOURCE = true`), added pure-Kotlin `resolveUseFirestoreFromRemoteConfig` preserving the SDK's last activated remote value and kill switch (`remote false`), surfaced `DataErrorKind.NOT_CONFIGURED` (`E-CFG-01`) setup-incomplete copy when FirebaseApp is missing (keeping `DEMO01` demo mode working), localized `demo_badge` (`डेमो डेटा` / `Demo data`) and removed the duplicate Profile card badge, synced `docs/PARENT_DATA_CONTRACT.md` (Bus v1.1) and `docs/RELEASE_CHECKLIST.md`, documented `FLAG_SECURE` trade-offs in `docs/PARENT_RELIABILITY_AUDIT.md`, and added `P24DataSourceDefaultTest`.
 

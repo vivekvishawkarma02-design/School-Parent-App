@@ -16,20 +16,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Parses and validates school-issued guardian link tokens of the form `<orgId>~<CODE>` where
- * `<orgId>` preserves exact organization document ID casing and `<CODE>` is an 8-character
- * uppercase Crockford base32 code (`0-9` and `A-Z` excluding `I`, `L`, `O`, `U`).
+ * `<orgId>` preserves exact organization document ID casing and `<CODE>` uses the printed-slip
+ * alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (excluding ambiguous `0`, `1`, `I`, `O`).
  *
  * Strips spaces, newlines, and zero-width Unicode characters commonly introduced by messaging apps.
  */
 object LinkCodeValidator {
     const val TOKEN_SEPARATOR = '~'
     const val CODE_LENGTH = 8
+    const val SLIP_GROUP_SIZE = 4
     const val LEGACY_MIN_LENGTH = 6
     const val LEGACY_MAX_LENGTH = 8
 
-    val CROCKFORD_EXCLUDED_CHARS = setOf('I', 'L', 'O', 'U')
-    val VALID_CROCKFORD_CHARS: Set<Char> =
-        (('0'..'9') + ('A'..'Z')).toSet() - CROCKFORD_EXCLUDED_CHARS
+    const val SLIP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    val EXCLUDED_AMBIGUOUS_CHARS = setOf('0', '1', 'I', 'O')
+    val VALID_SLIP_CHARS: Set<Char> = SLIP_ALPHABET.toSet()
 
     private val ZERO_WIDTH_CHARS = setOf('\u200B', '\u200C', '\u200D', '\uFEFF', '\u2060')
     private val TILDE_VARIANTS = setOf('~', '～', '〜', '∼', '˜')
@@ -206,10 +207,10 @@ object LinkCodeValidator {
         if (codePart.length !in LEGACY_MIN_LENGTH..LEGACY_MAX_LENGTH) {
             return ValidationResult.InvalidLength
         }
-        if (codePart.any { it in CROCKFORD_EXCLUDED_CHARS }) {
+        if (codePart.any { it in EXCLUDED_AMBIGUOUS_CHARS }) {
             return ValidationResult.AmbiguousCharacters
         }
-        if (codePart.any { it !in VALID_CROCKFORD_CHARS }) {
+        if (codePart.any { it !in VALID_SLIP_CHARS }) {
             return ValidationResult.InvalidCharacters
         }
         return ValidationResult.Valid(
@@ -218,14 +219,146 @@ object LinkCodeValidator {
             code = codePart,
         )
     }
+
+    /**
+     * Cleans pasted or typed bare printed-slip codes (removes spaces, hyphens, underscores,
+     * zero-width chars, folds full-width & Devanagari digits, uppercases), caps at [CODE_LENGTH]
+     * (8 characters), and formats grouped as `"XXXX XXXX"`.
+     */
+    fun formatSlipCodeInput(raw: String): String {
+        val cleaned = buildString(CODE_LENGTH) {
+            for (ch in preClean(raw)) {
+                if (ch.isWhitespace() || ch == '-' || ch == '_' || ch in UNICODE_DASH_SEPARATORS) continue
+                val folded = if (ch in '\u0966'..'\u096F') ('0'.code + (ch.code - 0x0966)).toChar() else ch
+                val upper = folded.uppercaseChar()
+                if (upper in 'A'..'Z' || upper in '0'..'9') {
+                    append(upper)
+                    if (length >= CODE_LENGTH) break
+                }
+            }
+        }
+        return if (cleaned.length <= SLIP_GROUP_SIZE) {
+            cleaned
+        } else {
+            "${cleaned.substring(0, SLIP_GROUP_SIZE)} ${cleaned.substring(SLIP_GROUP_SIZE)}"
+        }
+    }
+
+    /**
+     * Returns only the first whitespace-delimited name token for confirmation copy so surnames,
+     * fees, marks, phone numbers, or other child details are never shown in link confirmations.
+     */
+    fun extractFirstName(rawName: String): String {
+        val trimmed = rawName.trim()
+        if (trimmed.isEmpty()) return ""
+        val firstToken = trimmed.split(Regex("\\s+")).firstOrNull { it.isNotBlank() }.orEmpty()
+        return firstToken.take(32)
+    }
 }
 
 /**
- * Client-side rate limiter blocking brute-force guesses after 5 failed attempts for 10 minutes.
+ * Client-side mistake-prevention cooldown helper.
+ *
+ * SECURITY NOTE: This cooldown only discourages accidental rapid retries on the parent's phone.
+ * Real brute-force protection and link-code validation happen strictly server-side in Firestore
+ * Security Rules / Main backend.
+ *
+ * Escalation schedule after [MAX_WRONG_ATTEMPTS] (5) consecutive wrong codes:
+ * `60s -> 5 min -> 30 min` (capped at `30 min`).
+ *
+ * Uses monotonic `elapsedRealtime()` timestamps so changing the device wall clock cannot bypass
+ * an active cooldown.
  */
 object LinkCodeRateLimiter {
     const val MAX_WRONG_ATTEMPTS = 5
-    const val COOLDOWN_DURATION_MS = 10 * 60_000L
+    const val COOLDOWN_TIER_1_MS = 60_000L
+    const val COOLDOWN_TIER_2_MS = 5 * 60_000L
+    const val COOLDOWN_TIER_3_MS = 30 * 60_000L
+    const val COOLDOWN_DURATION_MS = COOLDOWN_TIER_1_MS
+    val COOLDOWN_TIERS_MS: List<Long> = listOf(
+        COOLDOWN_TIER_1_MS,
+        COOLDOWN_TIER_2_MS,
+        COOLDOWN_TIER_3_MS,
+    )
+
+    data class CooldownState(
+        val wrongAttempts: Int = 0,
+        val escalationTier: Int = 0,
+        val anchorElapsedMs: Long = 0L,
+        val durationMs: Long = 0L,
+    )
+
+    fun durationForTier(tier: Int): Long =
+        COOLDOWN_TIERS_MS[tier.coerceIn(0, COOLDOWN_TIERS_MS.lastIndex)]
+
+    /**
+     * Returns true if the device rebooted while a cooldown was persisted (monotonic
+     * `elapsedRealtime()` reset below [CooldownState.anchorElapsedMs]).
+     */
+    fun needsRebootReanchor(elapsedNowMs: Long, state: CooldownState): Boolean =
+        state.durationMs > 0L && elapsedNowMs < state.anchorElapsedMs
+
+    fun reanchorAfterReboot(state: CooldownState, elapsedNowMs: Long): CooldownState =
+        if (state.durationMs <= 0L) {
+            state
+        } else {
+            state.copy(anchorElapsedMs = elapsedNowMs.coerceAtLeast(0L))
+        }
+
+    fun remainingMs(elapsedNowMs: Long, state: CooldownState): Long {
+        if (state.durationMs <= 0L) return 0L
+        if (elapsedNowMs < state.anchorElapsedMs) {
+            // Device rebooted: keep remaining cooldown bounded by the persisted tier duration.
+            return state.durationMs
+        }
+        val elapsed = (elapsedNowMs - state.anchorElapsedMs).coerceAtLeast(0L)
+        return (state.durationMs - elapsed).coerceAtLeast(0L)
+    }
+
+    fun isLockedOut(elapsedNowMs: Long, state: CooldownState): Boolean =
+        remainingMs(elapsedNowMs, state) > 0L
+
+    fun remainingSecondsCeil(elapsedNowMs: Long, state: CooldownState): Int {
+        val remMs = remainingMs(elapsedNowMs, state)
+        if (remMs == 0L) return 0
+        return ((remMs + 999L) / 1000L).toInt().coerceAtLeast(1)
+    }
+
+    fun remainingMinutesCeil(elapsedNowMs: Long, state: CooldownState): Int {
+        val remMs = remainingMs(elapsedNowMs, state)
+        if (remMs == 0L) return 0
+        return ((remMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+    }
+
+    fun recordFailureMonotonic(state: CooldownState, elapsedNowMs: Long): CooldownState {
+        if (isLockedOut(elapsedNowMs, state)) {
+            return if (needsRebootReanchor(elapsedNowMs, state)) {
+                reanchorAfterReboot(state, elapsedNowMs)
+            } else {
+                state
+            }
+        }
+        val nextAttempts = state.wrongAttempts.coerceAtLeast(0) + 1
+        return if (nextAttempts >= MAX_WRONG_ATTEMPTS) {
+            val safeTier = state.escalationTier.coerceIn(0, COOLDOWN_TIERS_MS.lastIndex)
+            val tierDuration = durationForTier(safeTier)
+            val nextTier = (safeTier + 1).coerceAtMost(COOLDOWN_TIERS_MS.lastIndex)
+            CooldownState(
+                wrongAttempts = 0,
+                escalationTier = nextTier,
+                anchorElapsedMs = elapsedNowMs.coerceAtLeast(0L),
+                durationMs = tierDuration,
+            )
+        } else {
+            state.copy(
+                wrongAttempts = nextAttempts,
+                anchorElapsedMs = 0L,
+                durationMs = 0L,
+            )
+        }
+    }
+
+    fun reset(): CooldownState = CooldownState()
 
     fun isLockedOut(nowMs: Long, cooldownUntilMs: Long): Boolean {
         return cooldownUntilMs > nowMs
@@ -268,6 +401,7 @@ sealed interface LinkCodeLookupResult {
     data class Found(val record: LinkCodeRecord) : LinkCodeLookupResult
     data object NotFound : LinkCodeLookupResult
     data object PermissionDenied : LinkCodeLookupResult
+    data object NotConfigured : LinkCodeLookupResult
     data object Offline : LinkCodeLookupResult
     data object Error : LinkCodeLookupResult
 }
@@ -407,6 +541,8 @@ class FirebaseParentLinkCodeClient(
             onFailure = { err ->
                 if (err is LinkTimeoutException) {
                     LinkCodeLookupResult.Offline
+                } else if (err.isFirebaseNotConfigured()) {
+                    LinkCodeLookupResult.NotConfigured
                 } else {
                     val ffeCode = (err as? FirebaseFirestoreException)?.code
                     when (ffeCode) {
@@ -648,9 +784,13 @@ sealed interface PrepareLinkOutcome {
     data object BareLegacyCode : PrepareLinkOutcome
     data object InvalidFormat : PrepareLinkOutcome
     data object AmbiguousCharacters : PrepareLinkOutcome
-    data class RateLimited(val remainingMinutes: Int) : PrepareLinkOutcome
+    data class RateLimited(
+        val remainingMinutes: Int,
+        val remainingSeconds: Int = remainingMinutes * 60,
+    ) : PrepareLinkOutcome
     data object NotFound : PrepareLinkOutcome
     data object CodePermissionDenied : PrepareLinkOutcome
+    data object NotConfigured : PrepareLinkOutcome
     data object Expired : PrepareLinkOutcome
     data object Revoked : PrepareLinkOutcome
     data object AlreadyUsed : PrepareLinkOutcome
@@ -717,6 +857,7 @@ class ParentLinkCoordinator(
         readMeter?.onServerFetch(1)
         return when (val lookup = client.lookupLinkCode(validation.orgId, validation.code)) {
             LinkCodeLookupResult.Offline -> PrepareLinkOutcome.Offline
+            LinkCodeLookupResult.NotConfigured -> PrepareLinkOutcome.NotConfigured
             LinkCodeLookupResult.Error -> {
                 crashReporter?.recordNonFatal(IllegalStateException("Link token lookup failed"), "link_code_lookup")
                 PrepareLinkOutcome.GenericError

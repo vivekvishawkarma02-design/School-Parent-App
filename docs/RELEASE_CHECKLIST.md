@@ -36,3 +36,12 @@
 - [ ] Create & publish GDPR/EEA UMP message in AdMob Console
 - [ ] Review & host Privacy Policy (`PRIVACY_AND_TERMS_DRAFT.md`) and Account Deletion page (`ACCOUNT_DELETION.md`) on public HTTPS URLs after legal review
 - [ ] Complete Play Console Data Safety (`PLAY_DATA_SAFETY.md`), Store Graphics (512×512 icon, 1024×500 feature graphic, phone/tablet screenshots), and upload `app-release.aab` + `mapping.txt`
+
+## F. Real-Phone Link-Code Verification (P25) / असली फ़ोन जाँच
+- [ ] Printed slip code `"abcd-2345"` paste/type cleans automatically, caps at 8 chars, and displays as `"ABCD 2345"` (full `<orgId>~<CODE>` paste still works in Step 2 / Advanced).
+- [ ] Entering `0`, `1`, `I`, or `O` shows `"इस कोड में 0, 1, I, O नहीं होते — पर्ची दोबारा देखें।"` (and English) before sending any network request.
+- [ ] School code accepts both 8-char new codes and up to 28-char old codes; hyphenated school codes display the warning hint.
+- [ ] 5 consecutive wrong codes trigger a `60s` cooldown (disabled button + live countdown + TalkBack `"X सेकंड बाद दोबारा"`), survive closing/reopening the app and changing device date/time, escalate `60s → 5 min → 30 min`, and reset after a successful link.
+- [ ] Successful link displays only the child's first name (`"<FirstName> जुड़ गया"` / `"<FirstName> linked"`), and `"बच्चा जोड़ें"` in Profile/switcher links a second child cleanly.
+- [ ] Turning off internet and submitting a link code shows the offline message with an explicit Retry button (no queued background write).
+

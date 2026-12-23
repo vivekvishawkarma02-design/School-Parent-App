@@ -37,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +48,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.ChildJoinTokenResolver
 import com.example.parent.data.LinkCodeValidator
+import kotlinx.coroutines.delay
 import com.example.parent.data.ResolvedChildJoinToken
 import com.example.parent.data.SchoolCodeNormalizer
 import com.example.parent.data.SchoolOrgRecord
@@ -236,6 +242,17 @@ private fun Step1SchoolLookupContent(
         testTag = "school_code_input",
     )
 
+    if (state.hasHyphenInSchoolCode) {
+        StatusMessageBox(
+            tone = StatusTone.WARNING,
+            message = stringResource(R.string.school_code_hyphen_hint),
+            icon = Icons.Rounded.ErrorOutline,
+            cornerRadius = DesignTokens.Radius.card,
+            contentPadding = PaddingValues(12.dp),
+            testTag = "school_code_hyphen_hint_box",
+        )
+    }
+
     val schoolErr = state.schoolError
     if (schoolErr != null) {
         StatusMessageBox(
@@ -412,13 +429,23 @@ private fun Step2ChildCodeContent(
         confirmedSchool = confirmedSchool,
         isDemoMode = isDemoSession,
     )
+    val initialCooldownSeconds = remember(state.cooldownRemainingSeconds, state.cooldownRemainingMinutes) {
+        if (state.cooldownRemainingSeconds > 0) {
+            state.cooldownRemainingSeconds
+        } else {
+            state.cooldownRemainingMinutes * 60
+        }
+    }
+    val liveCooldownSeconds = rememberLiveCooldownSeconds(initialCooldownSeconds)
+    val isLockedOut = liveCooldownSeconds > 0
     val canSubmit = !isBusy &&
-        state.cooldownRemainingMinutes <= 0 &&
+        !isLockedOut &&
         resolved is ResolvedChildJoinToken.Ready
 
+    val cooldownMessage = cooldownBannerText(liveCooldownSeconds)
+    val cooldownA11y = cooldownAccessibilityText(liveCooldownSeconds)
     val localHint = when {
-        state.cooldownRemainingMinutes > 0 ->
-            stringResource(R.string.link_child_error_rate_limited, state.cooldownRemainingMinutes)
+        isLockedOut -> cooldownMessage
         clipboardEmptyHint -> stringResource(R.string.link_child_paste_empty)
         state.childCodeInput.isNotEmpty() && resolved is ResolvedChildJoinToken.AmbiguousCharacters ->
             stringResource(R.string.link_child_error_ambiguous)
@@ -432,15 +459,16 @@ private fun Step2ChildCodeContent(
         value = state.childCodeInput,
         onValueChange = { raw ->
             clipboardEmptyHint = false
-            onChildCodeChange(raw)
+            onChildCodeChange(ChildJoinTokenResolver.formatChildInputForDisplay(raw, isDemoMode = isDemoSession))
         },
         label = stringResource(R.string.child_code_label),
+        placeholder = stringResource(R.string.link_child_slip_placeholder),
         helperText = childHelperText,
         errorText = localHint ?: if (state.childError != null) childHelperText else null,
         singleLine = true,
         enabled = !isBusy,
         keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.None,
+            capitalization = KeyboardCapitalization.Characters,
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Done,
@@ -451,8 +479,23 @@ private fun Step2ChildCodeContent(
         testTag = "child_code_input",
     )
 
+    if (isLockedOut) {
+        StatusMessageBox(
+            tone = StatusTone.WARNING,
+            message = cooldownMessage,
+            icon = Icons.Rounded.ErrorOutline,
+            cornerRadius = DesignTokens.Radius.card,
+            contentPadding = PaddingValues(12.dp),
+            testTag = "child_code_cooldown_box",
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = cooldownA11y
+            },
+        )
+    }
+
     val childErr = state.childError
-    if (childErr != null) {
+    if (childErr != null && !isLockedOut) {
         StatusMessageBox(
             tone = if (childErr.isOfflineRetryable) StatusTone.WARNING else StatusTone.DANGER,
             message = childErr.formattedMessage,
@@ -477,12 +520,12 @@ private fun Step2ChildCodeContent(
         text = stringResource(R.string.link_child_paste_button),
         onClick = {
             val clip = clipboardManager.getText()?.text.orEmpty()
-            val normalized = ChildJoinTokenResolver.normalizeChildInput(clip)
-            if (normalized.isBlank()) {
+            val formatted = ChildJoinTokenResolver.formatChildInputForDisplay(clip, isDemoMode = isDemoSession)
+            if (formatted.isBlank()) {
                 clipboardEmptyHint = true
             } else {
                 clipboardEmptyHint = false
-                onChildCodeChange(normalized)
+                onChildCodeChange(formatted)
             }
         },
         enabled = !isBusy,
@@ -498,14 +541,21 @@ private fun Step2ChildCodeContent(
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
+            .semantics {
+                if (isLockedOut) {
+                    contentDescription = cooldownA11y
+                }
+            }
             .testTag("child_code_submit_button"),
     ) {
-        if (state.isSubmittingChild) {
-            LogoLoadingInline(size = 20.dp)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.link_child_loading_message))
-        } else {
-            Text(text = stringResource(R.string.add_child_submit_button))
+        when {
+            state.isSubmittingChild -> {
+                LogoLoadingInline(size = 20.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(R.string.link_child_loading_message))
+            }
+            isLockedOut -> Text(text = cooldownButtonLabel(liveCooldownSeconds))
+            else -> Text(text = stringResource(R.string.add_child_submit_button))
         }
     }
 
@@ -531,13 +581,23 @@ private fun AdvancedFullTokenContent(
     var clipboardEmptyHint by remember { mutableStateOf(false) }
 
     val validation = LinkCodeValidator.validate(state.advancedTokenInput)
+    val initialCooldownSeconds = remember(state.cooldownRemainingSeconds, state.cooldownRemainingMinutes) {
+        if (state.cooldownRemainingSeconds > 0) {
+            state.cooldownRemainingSeconds
+        } else {
+            state.cooldownRemainingMinutes * 60
+        }
+    }
+    val liveCooldownSeconds = rememberLiveCooldownSeconds(initialCooldownSeconds)
+    val isLockedOut = liveCooldownSeconds > 0
     val canSubmit = !isBusy &&
-        state.cooldownRemainingMinutes <= 0 &&
+        !isLockedOut &&
         validation is LinkCodeValidator.ValidationResult.Valid
 
+    val cooldownMessage = cooldownBannerText(liveCooldownSeconds)
+    val cooldownA11y = cooldownAccessibilityText(liveCooldownSeconds)
     val localHint = when {
-        state.cooldownRemainingMinutes > 0 ->
-            stringResource(R.string.link_child_error_rate_limited, state.cooldownRemainingMinutes)
+        isLockedOut -> cooldownMessage
         clipboardEmptyHint -> stringResource(R.string.link_child_paste_empty)
         state.advancedTokenInput.isNotEmpty() && validation is LinkCodeValidator.ValidationResult.BareLegacyCode ->
             stringResource(R.string.link_child_error_bare_legacy)
@@ -600,8 +660,23 @@ private fun AdvancedFullTokenContent(
         testTag = "advanced_full_token_input",
     )
 
+    if (isLockedOut) {
+        StatusMessageBox(
+            tone = StatusTone.WARNING,
+            message = cooldownMessage,
+            icon = Icons.Rounded.ErrorOutline,
+            cornerRadius = DesignTokens.Radius.card,
+            contentPadding = PaddingValues(12.dp),
+            testTag = "advanced_cooldown_box",
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = cooldownA11y
+            },
+        )
+    }
+
     val err = state.childError
-    if (err != null) {
+    if (err != null && !isLockedOut) {
         StatusMessageBox(
             tone = if (err.isOfflineRetryable) StatusTone.WARNING else StatusTone.DANGER,
             message = err.formattedMessage,
@@ -610,6 +685,16 @@ private fun AdvancedFullTokenContent(
             contentPadding = PaddingValues(12.dp),
             testTag = "advanced_error_box",
         )
+        if (err.isOfflineRetryable) {
+            SecondaryButton(
+                text = stringResource(R.string.add_child_retry_button),
+                onClick = onSubmitAdvancedToken,
+                enabled = canSubmit,
+                icon = Icons.Rounded.Refresh,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "advanced_retry_button",
+            )
+        }
     }
 
     SecondaryButton(
@@ -637,14 +722,21 @@ private fun AdvancedFullTokenContent(
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
+            .semantics {
+                if (isLockedOut) {
+                    contentDescription = cooldownA11y
+                }
+            }
             .testTag("advanced_submit_button"),
     ) {
-        if (state.isSubmittingChild) {
-            LogoLoadingInline(size = 20.dp)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.link_child_loading_message))
-        } else {
-            Text(text = stringResource(R.string.add_child_submit_button))
+        when {
+            state.isSubmittingChild -> {
+                LogoLoadingInline(size = 20.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(R.string.link_child_loading_message))
+            }
+            isLockedOut -> Text(text = cooldownButtonLabel(liveCooldownSeconds))
+            else -> Text(text = stringResource(R.string.add_child_submit_button))
         }
     }
 
@@ -656,6 +748,45 @@ private fun AdvancedFullTokenContent(
         modifier = Modifier.fillMaxWidth(),
         testTag = "add_child_back_to_steps_button",
     )
+}
+
+@Composable
+internal fun rememberLiveCooldownSeconds(initialSeconds: Int): Int {
+    var remaining by remember(initialSeconds) { mutableIntStateOf(initialSeconds.coerceAtLeast(0)) }
+    LaunchedEffect(initialSeconds) {
+        var current = initialSeconds.coerceAtLeast(0)
+        remaining = current
+        while (current > 0) {
+            delay(1_000L)
+            current = (current - 1).coerceAtLeast(0)
+            remaining = current
+        }
+    }
+    return remaining
+}
+
+@Composable
+internal fun cooldownBannerText(seconds: Int): String = if (seconds < 60) {
+    stringResource(R.string.link_child_error_rate_limited_seconds, seconds.coerceAtLeast(1))
+} else {
+    val minutes = ((seconds + 59) / 60).coerceAtLeast(1)
+    stringResource(R.string.link_child_error_rate_limited, minutes)
+}
+
+@Composable
+internal fun cooldownAccessibilityText(seconds: Int): String = if (seconds < 60) {
+    stringResource(R.string.link_child_cooldown_accessibility_seconds, seconds.coerceAtLeast(1))
+} else {
+    val minutes = ((seconds + 59) / 60).coerceAtLeast(1)
+    stringResource(R.string.link_child_cooldown_accessibility_minutes, minutes)
+}
+
+@Composable
+internal fun cooldownButtonLabel(seconds: Int): String = if (seconds < 60) {
+    stringResource(R.string.link_child_cooldown_button_seconds, seconds.coerceAtLeast(1))
+} else {
+    val minutes = ((seconds + 59) / 60).coerceAtLeast(1)
+    stringResource(R.string.link_child_cooldown_button_minutes, minutes)
 }
 
 @Composable

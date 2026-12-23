@@ -72,6 +72,10 @@ object SchoolCodeNormalizer {
         }
     }
 
+    private val HYPHEN_CHARS = setOf('-', '—', '–', '－', '−', '﹣')
+
+    fun hasHyphen(raw: String): Boolean = raw.any { it in HYPHEN_CHARS }
+
     fun validate(raw: String): ValidationResult {
         val normalized = normalize(raw)
         return when {
@@ -81,6 +85,13 @@ object SchoolCodeNormalizer {
             else -> ValidationResult.Valid(normalized)
         }
     }
+}
+
+internal fun Throwable.isFirebaseNotConfigured(): Boolean {
+    if (this !is IllegalStateException) return false
+    val msg = message.orEmpty()
+    return msg.contains("FirebaseApp", ignoreCase = true) ||
+        msg.contains("not initialized", ignoreCase = true)
 }
 
 /**
@@ -104,6 +115,7 @@ sealed interface SchoolLookupResult {
     data class Found(val record: SchoolOrgRecord) : SchoolLookupResult
     data object NotFound : SchoolLookupResult
     data object PermissionDenied : SchoolLookupResult
+    data object NotConfigured : SchoolLookupResult
     data object Offline : SchoolLookupResult
     data object Error : SchoolLookupResult
 }
@@ -209,6 +221,8 @@ class FirebaseSchoolLookupClient(
                 readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = 0)
                 if (err is SchoolLookupTimeoutException) {
                     SchoolLookupResult.Offline
+                } else if (err.isFirebaseNotConfigured()) {
+                    SchoolLookupResult.NotConfigured
                 } else {
                     when ((err as? FirebaseFirestoreException)?.code) {
                         FirebaseFirestoreException.Code.NOT_FOUND -> SchoolLookupResult.NotFound
@@ -290,6 +304,25 @@ object ChildJoinTokenResolver {
             }
             cleaned
         }
+    }
+
+    /**
+     * Formats Step 2 child-code input for display:
+     * - Full tokens containing `~` keep `<orgId>~<CODE>` normalization.
+     * - In demo mode, inputs starting with `DEMO` preserve up to 10 characters so `DEMOCHILD1` works.
+     * - Otherwise cleans pasted/typed slip codes, caps at 8 characters, and formats as `"XXXX XXXX"`.
+     */
+    fun formatChildInputForDisplay(raw: String, isDemoMode: Boolean = false): String {
+        val folded = SchoolCodeNormalizer.foldTextForCodes(raw)
+        val tokenCandidate = LinkCodeValidator.normalizeInput(folded)
+        if (LinkCodeValidator.TOKEN_SEPARATOR in tokenCandidate) {
+            return tokenCandidate
+        }
+        val bareStripped = normalizeChildInput(folded)
+        if (isDemoMode && bareStripped.startsWith("DEMO", ignoreCase = true)) {
+            return bareStripped.take(SchoolCodeNormalizer.DEMO_CHILD_CODE.length)
+        }
+        return LinkCodeValidator.formatSlipCodeInput(folded)
     }
 
     fun resolve(
@@ -403,6 +436,7 @@ enum class LinkErrorCode(val code: String, @StringRes val messageRes: Int) {
     CODE_PERMISSION_DENIED("E-LINK-16", R.string.link_child_error_code_permission),
     BATCH_PERMISSION_DENIED("E-LINK-17", R.string.link_child_error_batch_permission),
     UNKNOWN("E-LINK-18", R.string.link_child_error_permission),
+    SCHOOL_SETUP_INCOMPLETE("E-LINK-19", R.string.link_error_school_setup_incomplete),
 }
 
 data class MappedLinkError(
@@ -461,6 +495,8 @@ object LinkFlowErrorMapper {
         SchoolLookupResult.NotFound -> formatWithCode(context, language, LinkErrorCode.SCHOOL_NOT_FOUND)
         SchoolLookupResult.PermissionDenied ->
             formatWithCode(context, language, LinkErrorCode.SCHOOL_PERMISSION_DENIED)
+        SchoolLookupResult.NotConfigured ->
+            formatWithCode(context, language, LinkErrorCode.SCHOOL_SETUP_INCOMPLETE)
         SchoolLookupResult.Offline -> formatWithCode(context, language, LinkErrorCode.OFFLINE_OR_TIMEOUT)
         SchoolLookupResult.Error -> formatWithCode(context, language, LinkErrorCode.UNKNOWN)
     }
@@ -477,11 +513,34 @@ object LinkFlowErrorMapper {
         PrepareLinkOutcome.AmbiguousCharacters ->
             formatWithCode(context, language, LinkErrorCode.AMBIGUOUS_CHARACTERS)
         is PrepareLinkOutcome.RateLimited ->
-            formatWithCode(context, language, LinkErrorCode.RATE_LIMITED, outcome.remainingMinutes)
+            if (outcome.remainingSeconds < 60) {
+                val errCode = LinkErrorCode.RATE_LIMITED
+                runCatching {
+                    com.example.parent.diagnostics.MaskedErrorLogRegistry.record(
+                        errorCode = errCode.code,
+                        areaTag = "link",
+                        rawHint = "rate_limited",
+                    )
+                }
+                val base = localized(
+                    context,
+                    language,
+                    R.string.link_child_error_rate_limited_seconds,
+                    outcome.remainingSeconds.coerceAtLeast(1),
+                )
+                MappedLinkError(
+                    errorCode = errCode,
+                    formattedMessage = "$base (${errCode.code})",
+                )
+            } else {
+                formatWithCode(context, language, LinkErrorCode.RATE_LIMITED, outcome.remainingMinutes)
+            }
         PrepareLinkOutcome.NotFound ->
             formatWithCode(context, language, LinkErrorCode.CODE_NOT_FOUND)
         PrepareLinkOutcome.CodePermissionDenied ->
             formatWithCode(context, language, LinkErrorCode.CODE_PERMISSION_DENIED)
+        PrepareLinkOutcome.NotConfigured ->
+            formatWithCode(context, language, LinkErrorCode.SCHOOL_SETUP_INCOMPLETE)
         PrepareLinkOutcome.Expired ->
             formatWithCode(context, language, LinkErrorCode.CODE_EXPIRED)
         PrepareLinkOutcome.Revoked ->

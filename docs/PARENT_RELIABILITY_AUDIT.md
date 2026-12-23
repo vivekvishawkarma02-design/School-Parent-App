@@ -152,3 +152,26 @@
 - **Estimated effort for an optional Transport-style "Screen protection" toggle (default OFF):**
   - **Small (~2–4 hours, ~60–90 lines across 5 files):** 1 DataStore boolean pref (`PreferencesRepository.kt`), 1 toggle row in `ProfileSettingsScreen.kt`, 2 `hi`/`en` string pairs, 1 boolean read in `MainActivity.kt` (`shouldSecureWindow = isLocked || screenProtectionEnabled`), and 1 Robolectric/unit test.
 
+---
+
+## P25: Printed-Slip Link-Code UX, Monotonic Cooldown & Offline Behavior
+
+### Changes Applied
+- **Slip-code alphabet alignment (`ParentLinkCodeRepository.kt`):**
+  - Aligned `LinkCodeValidator` from legacy Crockford (`I, L, O, U` excluded) to Main's printed-slip alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (**excludes `0, 1, I, O`; allows `L, U`**). Demo bypass (`DEMO_CHILD_CODE = "DEMOCHILD1"`) remains evaluated before slip validation so demo mode continues working.
+  - Added `LinkCodeValidator.formatSlipCodeInput(...)` (cleans lowercase/spaces/hyphens/underscores/zero-width chars, folds full-width & Devanagari digits, caps bare slip codes at `8` chars, displays grouped as `"XXXX XXXX"`). Full tokens (`<orgId>~<CODE>`) remain preserved via `LinkCodeValidator.normalizeInput(...)`.
+  - Updated `link_child_error_ambiguous` to `"इस कोड में 0, 1, I, O नहीं होते — पर्ची दोबारा देखें।"` / `"This code never uses 0, 1, I, or O — please check the slip again."` — checked **before** any Firestore read.
+- **School-code hyphen hint & setup-incomplete mapping (`SchoolCodeLookup.kt`, `TwoStepAddChildComponents.kt`):**
+  - Kept `SchoolCodeNormalizer.MAX_LENGTH = 30` (supports 8-char new codes and up to 28-char older codes).
+  - Added `SchoolCodeNormalizer.hasHyphen(raw)` and warning box (`school_code_hyphen_hint`) when a parent enters a hyphenated school code.
+  - Mapped missing `FirebaseApp` (`IllegalStateException`) in `FirebaseSchoolLookupClient` and `FirebaseParentLinkCodeClient` to `NotConfigured` → `LinkErrorCode.SCHOOL_SETUP_INCOMPLETE` (`E-LINK-19`) without logging any code values.
+- **Client-side escalating cooldown — mistake prevention only (`LinkCodeRateLimiter`, `PreferencesRepository.kt`, `AddChildFlowViewModel.kt`):**
+  - **Important:** This cooldown is a client-side mistake-prevention helper only; real brute-force protection and code validation are enforced server-side in Firestore Security Rules / Main backend.
+  - After `5` consecutive wrong codes: `60s → 5 min → 30 min` (capped at `30 min`). Persisted atomically in DataStore (`link_wrong_attempts`, `link_cooldown_tier`, `link_cooldown_anchor_elapsed_ms`, `link_cooldown_duration_ms`). Reset to `0` on successful link.
+  - **Monotonic clock (`SystemClock.elapsedRealtime()`):** Wall-clock (`System.currentTimeMillis()`) changes forward or backward have **zero** effect on active cooldowns.
+  - **Reboot behavior:** If the device reboots during an active cooldown, `elapsedRealtime()` resets below `anchorElapsedMs`. `LinkCodeRateLimiter.needsRebootReanchor` detects this and re-anchors `anchorElapsedMs = elapsedNowMs` so remaining wait is bounded safely by the persisted tier duration (`<= 30 min`) — never stuck forever and never silently bypassed.
+  - UI disables submit button during cooldown, ticks down live on screen only while visible, and exposes polite accessibility text (`"X सेकंड बाद दोबारा"` / `"Try again in X seconds"`).
+- **Success confirmation & offline retry:**
+  - Confirmation message shows **only the child's first name** via `LinkCodeValidator.extractFirstName(...)` (`"%1$s जुड़ गया"` / `"%1$s linked"`), never fees/marks/phone/other child info.
+  - Offline attempts never queue writes silently; Step 1, Step 2, and Advanced flows all display explicit offline Retry buttons.
+- **Unchanged (per scope):** `FLAG_SECURE` / `"Screen protection"` was NOT modified (read-only note in P24 remains authoritative). `ParentAppViewModel.kt` untouched (`1,408` lines); Firestore call-sites unchanged (`44` lines / `45` matches); permissions unchanged (`3`).

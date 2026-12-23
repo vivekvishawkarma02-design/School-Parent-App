@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -67,17 +69,22 @@ fun LinkChildFormCard(
     cardTestTag: String = "link_child_empty_screen",
     onDismiss: (() -> Unit)? = null,
     wrapInCard: Boolean = true,
+    cooldownRemainingSeconds: Int = cooldownRemainingMinutes * 60,
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var clipboardEmptyHint by remember { mutableStateOf(false) }
 
     val validation = LinkCodeValidator.validate(codeInput)
+    val initialCooldownSeconds = remember(cooldownRemainingSeconds, cooldownRemainingMinutes) {
+        if (cooldownRemainingSeconds > 0) cooldownRemainingSeconds else cooldownRemainingMinutes * 60
+    }
+    val liveCooldownSeconds = rememberLiveCooldownSeconds(initialCooldownSeconds)
+    val isLockedOut = liveCooldownSeconds > 0
+    val cooldownMessage = cooldownBannerText(liveCooldownSeconds)
+    val cooldownA11y = cooldownAccessibilityText(liveCooldownSeconds)
     val localError = when {
-        cooldownRemainingMinutes > 0 -> stringResource(
-            R.string.link_child_error_rate_limited,
-            cooldownRemainingMinutes,
-        )
+        isLockedOut -> cooldownMessage
         !errorMessage.isNullOrBlank() -> errorMessage
         clipboardEmptyHint -> stringResource(R.string.link_child_paste_empty)
         codeInput.isNotEmpty() && validation is LinkCodeValidator.ValidationResult.BareLegacyCode ->
@@ -89,7 +96,7 @@ fun LinkChildFormCard(
         else -> null
     }
     val canSubmit = !isSubmitting &&
-        cooldownRemainingMinutes <= 0 &&
+        !isLockedOut &&
         validation is LinkCodeValidator.ValidationResult.Valid
 
     val content: @Composable ColumnScope.() -> Unit = {
@@ -176,14 +183,21 @@ fun LinkChildFormCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
+                    .semantics {
+                        if (isLockedOut) {
+                            contentDescription = cooldownA11y
+                        }
+                    }
                     .testTag("link_child_submit_button"),
             ) {
-                if (isSubmitting) {
-                    LogoLoadingInline(size = 20.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.link_child_loading_message))
-                } else {
-                    Text(text = stringResource(R.string.link_child_submit_button))
+                when {
+                    isSubmitting -> {
+                        LogoLoadingInline(size = 20.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.link_child_loading_message))
+                    }
+                    isLockedOut -> Text(text = cooldownButtonLabel(liveCooldownSeconds))
+                    else -> Text(text = stringResource(R.string.link_child_submit_button))
                 }
             }
             if (onDismiss != null) {

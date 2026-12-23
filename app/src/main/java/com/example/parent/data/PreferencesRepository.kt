@@ -64,6 +64,12 @@ interface ParentPreferences {
         get() = MutableStateFlow(0)
     val linkCooldownUntilMsFlow: Flow<Long>
         get() = MutableStateFlow(0L)
+    val linkCooldownTierFlow: Flow<Int>
+        get() = MutableStateFlow(0)
+    val linkCooldownAnchorElapsedMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
+    val linkCooldownDurationMsFlow: Flow<Long>
+        get() = MutableStateFlow(0L)
     val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride>
         get() = MutableStateFlow(DebugDataSourceOverride.AUTO)
     val adLastInterstitialShownMsFlow: Flow<Long>
@@ -95,6 +101,12 @@ interface ParentPreferences {
     suspend fun setLastTabKey(tabKey: String) {}
     suspend fun setLinkWrongAttempts(attempts: Int) {}
     suspend fun setLinkCooldownUntilMs(untilMs: Long) {}
+    suspend fun setLinkCooldownState(
+        wrongAttempts: Int,
+        escalationTier: Int,
+        anchorElapsedMs: Long,
+        durationMs: Long,
+    ) {}
     suspend fun setDebugDataSourceOverride(override: DebugDataSourceOverride) {}
     suspend fun setAdLastInterstitialShownMs(epochMs: Long) {}
     suspend fun setAdLastStartupShownMs(epochMs: Long) {}
@@ -133,6 +145,9 @@ class PreferencesRepository internal constructor(
         val LAST_TAB_KEY = stringPreferencesKey("last_tab_key")
         val LINK_WRONG_ATTEMPTS = intPreferencesKey("link_wrong_attempts")
         val LINK_COOLDOWN_UNTIL_MS = longPreferencesKey("link_cooldown_until_ms")
+        val LINK_COOLDOWN_TIER = intPreferencesKey("link_cooldown_tier")
+        val LINK_COOLDOWN_ANCHOR_ELAPSED_MS = longPreferencesKey("link_cooldown_anchor_elapsed_ms")
+        val LINK_COOLDOWN_DURATION_MS = longPreferencesKey("link_cooldown_duration_ms")
         val DEBUG_DATA_SOURCE_OVERRIDE = stringPreferencesKey("debug_data_source_override")
         val AD_LAST_INTERSTITIAL_MS = longPreferencesKey("ad_last_interstitial_ms")
         val AD_LAST_STARTUP_MS = longPreferencesKey("ad_last_startup_ms")
@@ -200,6 +215,18 @@ class PreferencesRepository internal constructor(
 
     override val linkCooldownUntilMsFlow: Flow<Long> = dataStore.data.map { prefs ->
         prefs[Keys.LINK_COOLDOWN_UNTIL_MS] ?: 0L
+    }
+
+    override val linkCooldownTierFlow: Flow<Int> = dataStore.data.map { prefs ->
+        (prefs[Keys.LINK_COOLDOWN_TIER] ?: 0).coerceAtLeast(0)
+    }
+
+    override val linkCooldownAnchorElapsedMsFlow: Flow<Long> = dataStore.data.map { prefs ->
+        (prefs[Keys.LINK_COOLDOWN_ANCHOR_ELAPSED_MS] ?: 0L).coerceAtLeast(0L)
+    }
+
+    override val linkCooldownDurationMsFlow: Flow<Long> = dataStore.data.map { prefs ->
+        (prefs[Keys.LINK_COOLDOWN_DURATION_MS] ?: 0L).coerceAtLeast(0L)
     }
 
     override val debugDataSourceOverrideFlow: Flow<DebugDataSourceOverride> =
@@ -324,6 +351,23 @@ class PreferencesRepository internal constructor(
     override suspend fun setLinkCooldownUntilMs(untilMs: Long) {
         dataStore.edit { prefs ->
             prefs[Keys.LINK_COOLDOWN_UNTIL_MS] = untilMs.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun setLinkCooldownState(
+        wrongAttempts: Int,
+        escalationTier: Int,
+        anchorElapsedMs: Long,
+        durationMs: Long,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LINK_WRONG_ATTEMPTS] = wrongAttempts.coerceAtLeast(0)
+            prefs[Keys.LINK_COOLDOWN_TIER] = escalationTier.coerceAtLeast(0)
+            prefs[Keys.LINK_COOLDOWN_ANCHOR_ELAPSED_MS] = anchorElapsedMs.coerceAtLeast(0L)
+            prefs[Keys.LINK_COOLDOWN_DURATION_MS] = durationMs.coerceAtLeast(0L)
+            if (durationMs <= 0L) {
+                prefs[Keys.LINK_COOLDOWN_UNTIL_MS] = 0L
+            }
         }
     }
 

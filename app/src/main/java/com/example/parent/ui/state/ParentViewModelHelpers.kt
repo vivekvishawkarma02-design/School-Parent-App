@@ -31,6 +31,7 @@ internal fun prepareOutcomeErrorRes(outcome: PrepareLinkOutcome): Int = when (ou
     PrepareLinkOutcome.AmbiguousCharacters -> R.string.link_child_error_ambiguous
     PrepareLinkOutcome.NotFound -> R.string.link_child_error_not_found
     PrepareLinkOutcome.CodePermissionDenied -> R.string.link_child_error_code_permission
+    PrepareLinkOutcome.NotConfigured -> R.string.link_error_school_setup_incomplete
     PrepareLinkOutcome.Expired -> R.string.link_child_error_expired
     PrepareLinkOutcome.Revoked -> R.string.link_child_error_revoked
     PrepareLinkOutcome.AlreadyUsed -> R.string.link_child_error_used

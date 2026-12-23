@@ -300,23 +300,25 @@ class ParentRealDataAndLinkFlowTest {
             "Org_Alpha~ABCD2345",
             LinkCodeValidator.normalizeInput("\u200B Org_Alpha ~ ab-cd 2345 \uFEFF"),
         )
-        val valid = LinkCodeValidator.validate("Org_Alpha~01ab23cd")
+        val valid = LinkCodeValidator.validate("Org_Alpha~23ab45cd")
         assertTrue(valid is LinkCodeValidator.ValidationResult.Valid)
         valid as LinkCodeValidator.ValidationResult.Valid
         assertEquals("Org_Alpha", valid.orgId)
-        assertEquals("01AB23CD", valid.code)
-        assertEquals("Org_Alpha~01AB23CD", valid.normalizedCode)
+        assertEquals("23AB45CD", valid.code)
+        assertEquals("Org_Alpha~23AB45CD", valid.normalizedCode)
 
         // Bare 6-8 char legacy codes are flagged explicitly
         assertEquals(LinkCodeValidator.ValidationResult.BareLegacyCode, LinkCodeValidator.validate("AB34CD78"))
         assertEquals(LinkCodeValidator.ValidationResult.BareLegacyCode, LinkCodeValidator.validate("AB34CD"))
 
-        // Bad lengths & ambiguous I/L/O/U vs valid 0/1
+        // Bad lengths & ambiguous 0/1/I/O vs valid L/U in Main's slip alphabet
         assertEquals(LinkCodeValidator.ValidationResult.InvalidLength, LinkCodeValidator.validate("org1~AB34"))
+        assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB340678"))
+        assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB341678"))
         assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB34O678"))
         assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB34I678"))
-        assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB34L678"))
-        assertEquals(LinkCodeValidator.ValidationResult.AmbiguousCharacters, LinkCodeValidator.validate("org1~AB34U678"))
+        assertTrue(LinkCodeValidator.validate("org1~AB34L678") is LinkCodeValidator.ValidationResult.Valid)
+        assertTrue(LinkCodeValidator.validate("org1~AB34U678") is LinkCodeValidator.ValidationResult.Valid)
         assertEquals(LinkCodeValidator.ValidationResult.InvalidCharacters, LinkCodeValidator.validate("org1/sub~AB34CD56"))
         assertEquals(LinkCodeValidator.ValidationResult.InvalidCharacters, LinkCodeValidator.validate("~AB34CD56"))
     }
@@ -341,7 +343,7 @@ class ParentRealDataAndLinkFlowTest {
     }
 
     @Test
-    fun `LinkCodeRateLimiter locks out after 5 wrong guesses for 10 minutes and clears afterwards`() {
+    fun `LinkCodeRateLimiter locks out after 5 wrong guesses for 60 seconds and clears afterwards`() {
         var now = 10_000L
         var attempts = 0
         var cooldownUntil = 0L
@@ -354,14 +356,14 @@ class ParentRealDataAndLinkFlowTest {
         }
         assertEquals(4, attempts)
 
-        // 5th failure triggers 10-min cooldown
+        // 5th failure triggers 60-second tier-1 cooldown
         val (lockedAttempts, lockedUntil) = LinkCodeRateLimiter.recordFailure(attempts, now)
         assertEquals(0, lockedAttempts)
         assertTrue(LinkCodeRateLimiter.isLockedOut(now, lockedUntil))
-        assertEquals(10, LinkCodeRateLimiter.remainingMinutesCeil(now, lockedUntil))
+        assertEquals(1, LinkCodeRateLimiter.remainingMinutesCeil(now, lockedUntil))
 
-        // After 10 min passes
-        now += 10 * 60_000L + 1L
+        // After 60 seconds passes
+        now += 60_000L + 1L
         assertFalse(LinkCodeRateLimiter.isLockedOut(now, lockedUntil))
         assertEquals(0, LinkCodeRateLimiter.remainingMinutesCeil(now, lockedUntil))
     }

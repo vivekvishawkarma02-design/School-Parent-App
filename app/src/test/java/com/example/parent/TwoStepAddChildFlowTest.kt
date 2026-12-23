@@ -301,12 +301,12 @@ class TwoStepAddChildFlowTest {
         val confirmed = ConfirmedSchool(orgId = "orgAlpha12", name = "Sunrise Academy", code = "SCH01")
 
         // Bare child code -> combined with confirmed orgId (preserving orgId exact case)
-        val bare = ChildJoinTokenResolver.resolve("ab-cd १२३४", confirmed, isDemoMode = false)
+        val bare = ChildJoinTokenResolver.resolve("ab-cd २३४५", confirmed, isDemoMode = false)
         assertEquals(
             ResolvedChildJoinToken.Ready(
                 orgId = "orgAlpha12",
-                code = "ABCD1234",
-                fullToken = "orgAlpha12~ABCD1234",
+                code = "ABCD2345",
+                fullToken = "orgAlpha12~ABCD2345",
                 skippedSchoolStep = false,
                 isDemoToken = false,
             ),
@@ -487,7 +487,7 @@ class TwoStepAddChildFlowTest {
         val event = vm.uiState.value.completedEvent
         assertNotNull(event)
         assertEquals("stu_77", event?.childId)
-        assertEquals("Child added", event?.message)
+        assertEquals("Ananya linked", event?.message)
         // School remains saved for linking a 2nd child!
         assertNotNull(vm.uiState.value.confirmedSchool)
         assertEquals(AddChildStep.CHILD_CODE, vm.uiState.value.step)

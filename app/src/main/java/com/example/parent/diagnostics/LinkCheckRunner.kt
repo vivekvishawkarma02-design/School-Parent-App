@@ -522,13 +522,13 @@ class LinkCheckRunner(
                 LinkCodeValidator.ValidationResult.AmbiguousCharacters -> LinkCheckStepResult(
                     id = LinkCheckStepId.LINK_CODE_LOOKUP,
                     status = LinkCheckStepStatus.FAIL,
-                    summary = "Contains ambiguous Crockford letter (I/L/O/U)",
+                    summary = "Contains disallowed slip character (0/1/I/O)",
                     failure = LinkCheckFailureDetail(
                         stepName = "LINK_CODE_LOOKUP",
                         operation = "validate(code)",
                         maskedPath = "organisations/*/parentLinkCodes/***",
                         exceptionCode = "AMBIGUOUS_CHARS",
-                        fixHint = "Link codes never contain I, L, O, or U. Recheck 0/1 vs O/I/L.",
+                        fixHint = "Link codes never contain 0, 1, I, or O. Check the printed slip again.",
                     ),
                 )
                 LinkCodeValidator.ValidationResult.InvalidLength,
