@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,8 +41,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.BuildConfig
 import com.example.parent.R
@@ -211,34 +216,48 @@ fun SignInScreen(
                     } else {
                         StatusTone.DANGER
                     }
-                    StatusMessageBox(
-                        tone = statusTone,
-                        message = stringResource(messageRes),
-                        icon = Icons.Rounded.Info,
-                        iconContentDescription = null,
-                        cornerRadius = DesignTokens.Radius.card,
-                        contentPadding = PaddingValues(14.dp),
-                        testTag = "sign_in_status_card",
-                        action = {
-                            SecondaryButton(
-                                text = stringResource(R.string.retry_button),
-                                onClick = onGoogleSignInClick,
-                                enabled = !isSigningIn,
-                                contentColor = LocalContentColor.current,
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "sign_in_retry_button",
-                            )
+                    Box(
+                        modifier = Modifier.semantics {
+                            liveRegion = if (statusTone == StatusTone.DANGER) {
+                                LiveRegionMode.Assertive
+                            } else {
+                                LiveRegionMode.Polite
+                            }
                         },
-                    )
+                    ) {
+                        StatusMessageBox(
+                            tone = statusTone,
+                            message = stringResource(messageRes),
+                            icon = Icons.Rounded.Info,
+                            iconContentDescription = null,
+                            cornerRadius = DesignTokens.Radius.card,
+                            contentPadding = PaddingValues(14.dp),
+                            testTag = "sign_in_status_card",
+                            action = {
+                                SecondaryButton(
+                                    text = stringResource(R.string.retry_button),
+                                    onClick = onGoogleSignInClick,
+                                    enabled = !isSigningIn,
+                                    contentColor = LocalContentColor.current,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "sign_in_retry_button",
+                                )
+                            },
+                        )
+                    }
                 }
 
                 Button(
                     onClick = onGoogleSignInClick,
                     enabled = !isSigningIn,
                     shape = RoundedCornerShape(DesignTokens.Radius.button),
+                    contentPadding = PaddingValues(
+                        horizontal = DesignTokens.Spacing.md,
+                        vertical = DesignTokens.Spacing.sm,
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .heightIn(min = 54.dp)
                         .testTag("google_sign_in_button"),
                 ) {
                     if (isSigningIn) {
@@ -250,6 +269,9 @@ fun SignInScreen(
                         Text(
                             text = stringResource(R.string.sign_in_in_progress),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     } else {
                         Icon(
@@ -261,6 +283,9 @@ fun SignInScreen(
                         Text(
                             text = stringResource(R.string.sign_in_with_google),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -273,7 +298,7 @@ fun SignInScreen(
                         icon = Icons.Rounded.PlayArrow,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         testTag = "enter_demo_button",
                     )
                 }
