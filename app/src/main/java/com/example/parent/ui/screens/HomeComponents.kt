@@ -133,6 +133,21 @@ internal fun HomeSelectedChildCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val admText = summary.child.admissionNo.trim()
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { stringResource(R.string.child_admission_format, it) }
+                val sessionText = summary.child.session.trim().takeIf { it.isNotEmpty() }
+                val admSessionLine = listOfNotNull(admText, sessionText).joinToString(" · ")
+                if (admSessionLine.isNotBlank()) {
+                    Text(
+                        text = admSessionLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("selected_child_adm_session"),
+                    )
+                }
             }
             if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
