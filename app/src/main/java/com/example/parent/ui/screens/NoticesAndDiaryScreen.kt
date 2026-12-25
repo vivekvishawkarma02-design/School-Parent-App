@@ -409,7 +409,7 @@ private fun DiaryFilterChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text = label, maxLines = 1) },
+        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         shape = RoundedCornerShape(DesignTokens.Radius.button),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,

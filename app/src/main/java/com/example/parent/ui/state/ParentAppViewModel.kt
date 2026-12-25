@@ -1019,11 +1019,11 @@ class ParentAppViewModel(
             }
             when (result) {
                 UnlinkWriteResult.Success -> {
-                    if (persistedChildId == summary.child.id) {
-                        persistedChildId = null
-                        savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
-                        preferences?.clearSelectedChildId()
+                    val removedId = summary.child.id
+                    if (persistedChildId == removedId) {
+                        persistedChildId = null; savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID); preferences?.clearSelectedChildId()
                     }
+                    com.example.parent.diagnostics.LocalStateWiper.clearChildSessionStores(getApplication(), uid, removedId, preferences, summary.child.orgId, summary.child.transport?.busKey.orEmpty())
                     dataSource.refreshNow(uid)
                     feedbackController.showSuccess(localizedString(R.string.remove_child_success_banner))
                 }

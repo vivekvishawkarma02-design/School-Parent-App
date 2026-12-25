@@ -15,7 +15,7 @@
     <string name="sign_in_in_progress">साइन इन हो रहा है…</string>
     <string name="sign_in_failed_generic">Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</string>
     <string name="sign_in_cancelled">साइन इन रद्द कर दिया गया।</string>
-    <string name="sign_in_error_no_internet">इंटरनेट उपलब्ध नहीं है। कृपया नेटवर्क जोड़ें।</string>
+    <string name="sign_in_error_no_internet">इंटरनेट बंद है। मोबाइल डेटा या वाई-फ़ाई चालू करें और फिर कोशिश करें।</string>
     <string name="sign_in_error_cancelled">साइन इन रद्द कर दिया गया।</string>
     <string name="sign_in_error_no_account">इस डिवाइस पर कोई Google खाता नहीं मिला।</string>
     <string name="sign_in_error_config_sha1">कॉन्फ़िगरेशन या SHA-1 की समस्या (कोड 10)। कृपया Firebase सेटअप जाँचें।</string>
@@ -160,19 +160,19 @@
     <!-- Screen Data States & Polish -->
     <string name="single_child_label">चयनित बच्चा</string>
     <string name="empty_children_title">कोई बच्चा जुड़ा नहीं है</string>
-    <string name="empty_children_subtitle">अभी आपके खाते से किसी बच्चे की जानकारी जुड़ी नहीं है।</string>
+    <string name="empty_children_subtitle">अपने स्कूल से स्कूल कोड और 8 अक्षरों वाला बच्चे का कोड लेकर अपना बच्चा जोड़ें।</string>
     <string name="empty_attendance_title">कोई हाज़िरी रिकॉर्ड नहीं</string>
-    <string name="empty_attendance_subtitle">इस महीने के लिए अभी कोई उपस्थिति विवरण उपलब्ध नहीं है।</string>
+    <string name="empty_attendance_subtitle">स्कूल द्वारा हाज़िरी दर्ज करने पर यहाँ दिखेगी। अन्य महीने देखने के लिए तीर दबाएँ या नीचे खींचकर ताज़ा करें।</string>
     <string name="empty_fees_title">अभी कोई फ़ीस रिकॉर्ड नहीं</string>
-    <string name="empty_fees_subtitle">फ़ीस या रसीद का कोई विवरण अभी उपलब्ध नहीं है।</string>
+    <string name="empty_fees_subtitle">फ़ीस या रसीद स्कूल द्वारा अपडेट करने पर यहाँ दिखेगी। नीचे खींचकर ताज़ा करें या स्कूल कार्यालय से पूछें।</string>
     <string name="empty_results_title">अभी कोई परीक्षा परिणाम नहीं</string>
-    <string name="empty_results_subtitle">प्रकाशित परीक्षा अंक तालिका यहाँ दिखाई देगी।</string>
+    <string name="empty_results_subtitle">स्कूल द्वारा परीक्षा परिणाम जारी करने पर यहाँ दिखेगा। नया अपडेट देखने के लिए नीचे खींचकर ताज़ा करें।</string>
     <string name="empty_notices_title">अभी कोई सूचना नहीं</string>
-    <string name="empty_notices_subtitle">विद्यालय से कोई नई सूचना आने पर यहाँ दिखेगी।</string>
+    <string name="empty_notices_subtitle">स्कूल से नई सूचना आने पर यहाँ दिखेगी। जाँच करने के लिए नीचे खींचकर ताज़ा करें।</string>
     <string name="empty_diary_title">अभी कोई डायरी कार्य नहीं</string>
-    <string name="empty_diary_subtitle">शिक्षक द्वारा दिया गया गृहकार्य यहाँ दिखाई देगा।</string>
+    <string name="empty_diary_subtitle">शिक्षक द्वारा गृहकार्य या डायरी जोड़ने पर यहाँ दिखेगी। जाँच करने के लिए नीचे खींचकर ताज़ा करें।</string>
     <string name="error_loading_title">डेटा लोड नहीं हो सका</string>
-    <string name="error_loading_subtitle">जानकारी प्राप्त करने में समस्या आई। कृपया फिर से प्रयास करें।</string>
+    <string name="error_loading_subtitle">इंटरनेट कनेक्शन जाँचें, फिर दोबारा प्रयास करें या नीचे खींचकर ताज़ा करें।</string>
     <string name="error_not_configured_title">ऐप का सेटअप अधूरा है</string>
     <string name="error_not_configured_body">ऐप का सेटअप अधूरा है, कृपया स्कूल से संपर्क करें।</string>
     <string name="pull_to_refresh_hint">ताज़ा करने के लिए नीचे खींचें</string>
@@ -192,7 +192,7 @@
 
     <!-- Offline blocking dialog (bilingual as required) -->
     <string name="offline_dialog_title">इंटरनेट जोड़ें • Connect to Internet</string>
-    <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
+    <string name="offline_dialog_message">मोबाइल डेटा या वाई-फ़ाई चालू करें और फिर कोशिश करें।\n\nTurn on mobile data or Wi-Fi, then tap Retry.</string>
     <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
 
     <!-- Ads & Consent -->
@@ -272,7 +272,7 @@
 
     <!-- Branded Loading & Formatting Polish -->
     <string name="cd_loading">लोड हो रहा है</string>
-    <string name="loading_first_load">बच्चे की जानकारी लोड हो रही है…</string>
+    <string name="loading_first_load">बच्चे की जानकारी लोड हो रही है — कृपया कुछ सेकंड प्रतीक्षा करें…</string>
     <string name="loading_switching_child">बच्चे का विवरण खुल रहा है…</string>
     <string name="loading_refreshing_data">जानकारी अपडेट हो रही है…</string>
     <string name="loading_progress_count">%1$d / %2$d</string>
@@ -293,7 +293,7 @@
     <string name="link_child_error_already_linked">यह बच्चा आपके खाते से पहले से जुड़ा हुआ है।</string>
     <string name="link_child_error_child_left">यह छात्र स्कूल रिकॉर्ड में सक्रिय नहीं है। कृपया स्कूल कार्यालय से संपर्क करें।</string>
     <string name="link_child_error_too_many_guardians">इस बच्चे के लिए अधिकतम अभिभावक सीमा पूरी हो चुकी है। कृपया स्कूल से संपर्क करें।</string>
-    <string name="link_child_error_offline">बच्चा जोड़ने के लिए इंटरनेट कनेक्शन आवश्यक है।</string>
+    <string name="link_child_error_offline">इंटरनेट बंद है। मोबाइल डेटा या वाई-फ़ाई चालू करें और फिर कोशिश करें।</string>
     <string name="link_child_error_permission">अभी इस खाते से बच्चा नहीं जुड़ सका। कृपया स्कूल से संपर्क करें।</string>
     <string name="link_child_error_rate_limited">बहुत अधिक गलत प्रयास। कृपया %1$d मिनट बाद पुनः प्रयास करें।</string>
     <string name="link_child_error_rate_limited_seconds">बहुत अधिक गलत प्रयास। %1$d सेकंड बाद दोबारा</string>
@@ -317,7 +317,7 @@
 
     <string name="last_updated_format">अंतिम अपडेट %1$s</string>
     <string name="offline_cached_banner_title">ऑफ़लाइन — सहेजी गई जानकारी</string>
-    <string name="offline_cached_banner_subtitle">लाइव अपडेट देखने के लिए इंटरनेट जोड़ें।</string>
+    <string name="offline_cached_banner_subtitle">ताज़ा अपडेट के लिए मोबाइल डेटा या वाई-फ़ाई चालू करें और फिर कोशिश करें।</string>
     <string name="home_transport_title">स्कूल ट्रांसपोर्ट</string>
     <string name="transport_bus_format">बस / रूट: %1$s</string>
     <string name="transport_stop_format">स्टॉप: %1$s</string>
@@ -424,7 +424,7 @@
 
     <!-- Audit Hardening & App Check -->
     <string name="error_timeout_offline_title">कनेक्शन या सर्वर समय-सीमा समाप्त</string>
-    <string name="error_timeout_offline_body">स्कूल सर्वर तक पहुँचने में समय लगा या इंटरनेट बंद है। कृपया कुछ सेकंड बाद पुनः प्रयास करें।</string>
+    <string name="error_timeout_offline_body">इंटरनेट धीमा या बंद है। मोबाइल डेटा या वाई-फ़ाई जाँचें और कुछ सेकंड बाद फिर कोशिश करें।</string>
     <string name="cached_only_banner_title">सहेजे गए रिकॉर्ड दिख रहे हैं</string>
     <string name="cached_only_banner_subtitle">लाइव सिंक अभी उपलब्ध नहीं है — यह जानकारी फोन के स्थानीय कैश से है।</string>
     <string name="child_removed_external_banner">इस खाते से एक बच्चे का जुड़ाव हटा दिया गया है।</string>
@@ -509,7 +509,7 @@
     <string name="add_child_step_2_badge">चरण 2 / 2</string>
     <string name="add_child_advanced_badge">उन्नत मोड</string>
     <string name="find_school_title">अपना स्कूल खोजें</string>
-    <string name="find_school_subtitle">स्कूल कार्यालय से मिला स्कूल कोड दर्ज करें। एक बार चुनने के बाद यह फोन पर सहेजा रहेगा।</string>
+    <string name="find_school_subtitle">स्कूल कार्यालय से मिला स्कूल कोड दर्ज करें। एक बार पुष्टि होने पर यह फ़ोन में सहेजा रहेगा।</string>
     <string name="school_code_label">स्कूल का कोड</string>
     <string name="school_code_helper">4 से 30 अक्षर, अंक या हाइफ़न (-) (जैसे SCH01)</string>
     <string name="school_code_hyphen_hint">हाइफ़न (-) वाले स्कूल कोड सीधे काम करते हैं — खोजने पर ऐप हाइफ़न के साथ और बिना हाइफ़न दोनों की जाँच करेगा।</string>
@@ -522,7 +522,7 @@
     <string name="confirmed_school_chip_label">चयनित स्कूल</string>
     <string name="change_school_button">स्कूल बदलें</string>
     <string name="enter_child_code_title">बच्चे का कोड दर्ज करें</string>
-    <string name="enter_child_code_subtitle">स्कूल की पर्ची पर लिखा 8 अक्षरों का कोड (4-4 के समूह में) दर्ज करें या पेस्ट करें।</string>
+    <string name="enter_child_code_subtitle">स्कूल की पर्ची पर लिखा 8 अक्षरों का कोड दर्ज या पेस्ट करें। कोड न हो तो स्कूल कार्यालय से माँगें।</string>
     <string name="child_code_label">बच्चे का कोड</string>
     <string name="child_code_helper">8 अक्षर (4-4 के समूह में) — 0, 1, I, O नहीं होते</string>
     <string name="add_child_submit_button">बच्चा जोड़ें</string>

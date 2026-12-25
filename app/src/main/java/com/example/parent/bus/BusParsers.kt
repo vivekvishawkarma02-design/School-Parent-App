@@ -19,8 +19,22 @@ object BusParsers {
     private val SENSITIVE_STRIPPED_KEYS = setOf(
         "driverUid",
         "driverName",
+        "driverPhone",
         "helperUid",
         "helperName",
+        "helperPhone",
+        "conductorName",
+        "conductorPhone",
+        "driverLicenceNo",
+        "licenceNo",
+        "licenseNo",
+        "ownerContractorName",
+        "ownerContractorPhone",
+        "mobile",
+        "phone",
+        "secondMobile",
+        "guardianPhone",
+        "guardianUids",
         "markedBy",
         "markedByUid",
         "markedByName",
@@ -64,6 +78,7 @@ object BusParsers {
             null
         } else {
             asFiniteDoubleOrNull(sanitized["speedMps"])?.takeIf { it >= 0.0 && it <= 80.0 }
+                ?: asFiniteDoubleOrNull(sanitized["speedKmh"])?.takeIf { it in 0.0..150.0 }?.let { it / 3.6 }
         }
         val headingDeg = if (status == BusTripStatus.ENDED) {
             null
@@ -76,7 +91,13 @@ object BusParsers {
             asFiniteDoubleOrNull(sanitized["accuracyM"])?.takeIf { it >= 0.0 && it <= 5_000.0 }
         }
 
+        val atStopFlag = (sanitized["atStop"] as? Boolean) == true
         val atStopOrder = asIntOrNull(sanitized["atStopOrder"])?.takeIf { it in 1..200 }
+            ?: if (status != BusTripStatus.ENDED && atStopFlag) {
+                asIntOrNull(sanitized["nextStopOrder"])?.takeIf { it in 1..200 }
+            } else {
+                null
+            }
         val atStopId = asCleanString(sanitized["atStopId"])
         val atStopName = asCleanString(sanitized["atStopName"])
         val statusCode = parseBusLiveStatusCode(sanitized["statusCode"])
@@ -136,18 +157,47 @@ object BusParsers {
             ?: asEpochMsOrNull(sanitized["updatedAt"])
             ?: 0L).coerceAtLeast(0L)
 
-        val shifts = parseRouteShifts(sanitized["shifts"] ?: sanitized["shift"])
+        val rawShiftsField = sanitized["shifts"] ?: sanitized["shift"]
+        var structuredMorningStops: List<BusRouteStop> = emptyList()
+        var structuredEveningStops: List<BusRouteStop> = emptyList()
+        if (rawShiftsField is List<*>) {
+            for (entry in rawShiftsField) {
+                val shiftObj = asAnyMap(entry)
+                if (shiftObj.isEmpty()) continue
+                val shiftType = parseShift(shiftObj["shift"]) ?: continue
+                val parsedStops = parseRouteStopsList(
+                    shiftObj["stops"],
+                    preferDropTime = shiftType == BusShift.EVENING,
+                )
+                if (parsedStops.isEmpty()) continue
+                when (shiftType) {
+                    BusShift.MORNING -> if (structuredMorningStops.isEmpty()) structuredMorningStops = parsedStops
+                    BusShift.EVENING -> if (structuredEveningStops.isEmpty()) structuredEveningStops = parsedStops
+                    BusShift.BOTH -> {
+                        if (structuredMorningStops.isEmpty()) structuredMorningStops = parsedStops
+                        if (structuredEveningStops.isEmpty()) {
+                            structuredEveningStops = parseRouteStopsList(shiftObj["stops"], preferDropTime = true)
+                        }
+                    }
+                }
+            }
+        }
+        val shifts = parseRouteShifts(rawShiftsField)
 
         val defaultStops = parseRouteStopsList(sanitized["stops"], preferDropTime = false)
         val stopsByShift = asAnyMap(sanitized["stopsByShift"])
-        val rawMorningStops = parseRouteStopsList(
-            sanitized["morningStops"] ?: stopsByShift["MORNING"],
-            preferDropTime = false,
-        )
-        val rawEveningStops = parseRouteStopsList(
-            sanitized["eveningStops"] ?: stopsByShift["EVENING"],
-            preferDropTime = true,
-        )
+        val rawMorningStops = structuredMorningStops.ifEmpty {
+            parseRouteStopsList(
+                sanitized["morningStops"] ?: stopsByShift["MORNING"],
+                preferDropTime = false,
+            )
+        }
+        val rawEveningStops = structuredEveningStops.ifEmpty {
+            parseRouteStopsList(
+                sanitized["eveningStops"] ?: stopsByShift["EVENING"],
+                preferDropTime = true,
+            )
+        }
 
         val morningStops = if (rawMorningStops.isNotEmpty()) rawMorningStops else defaultStops
         val eveningStops = if (rawEveningStops.isNotEmpty()) {
@@ -289,7 +339,11 @@ object BusParsers {
         when (raw) {
             is List<*> -> {
                 for (entry in raw) {
-                    val shift = parseShift(entry) ?: continue
+                    val shift = if (entry is Map<*, *>) {
+                        parseShift(entry["shift"])
+                    } else {
+                        parseShift(entry)
+                    } ?: continue
                     if (shift == BusShift.BOTH) {
                         out += BusShift.MORNING
                         if (out.size < MAX_ROUTE_SHIFTS) out += BusShift.EVENING
@@ -327,18 +381,20 @@ object BusParsers {
             if (name.isBlank() && stopId.isBlank()) continue
 
             val order = asIntOrNull(stopMap["order"])
-                ?.takeIf { it in 1..200 }
-                ?: asIntOrNull(stopMap["stopOrder"])?.takeIf { it in 1..200 }
+                ?.takeIf { it in 0..200 }
+                ?: asIntOrNull(stopMap["stopOrder"])?.takeIf { it in 0..200 }
                 ?: (idx + 1)
 
             val scheduledTime = if (preferDropTime) {
                 asCleanString(stopMap["dropTime"])
                     .ifBlank { asCleanString(stopMap["eveningTime"]) }
+                    .ifBlank { asCleanString(stopMap["timeLabel"]) }
                     .ifBlank { asCleanString(stopMap["scheduledTime"]) }
                     .ifBlank { asCleanString(stopMap["time"]) }
             } else {
                 asCleanString(stopMap["pickupTime"])
                     .ifBlank { asCleanString(stopMap["morningTime"]) }
+                    .ifBlank { asCleanString(stopMap["timeLabel"]) }
                     .ifBlank { asCleanString(stopMap["scheduledTime"]) }
                     .ifBlank { asCleanString(stopMap["time"]) }
             }
@@ -386,10 +442,26 @@ object BusParsers {
         val cleaned = LinkedHashMap<String, Any?>(raw.size)
         for ((k, v) in raw) {
             if (k !in SENSITIVE_STRIPPED_KEYS) {
-                cleaned[k] = v
+                cleaned[k] = sanitizeNestedValue(v)
             }
         }
         return cleaned
+    }
+
+    private fun sanitizeNestedValue(value: Any?, depth: Int = 0): Any? {
+        if (depth >= 8) return value
+        return when (value) {
+            is Map<*, *> -> {
+                val out = LinkedHashMap<Any?, Any?>(value.size)
+                for ((k, v) in value) {
+                    if (k is String && k in SENSITIVE_STRIPPED_KEYS) continue
+                    out[k] = sanitizeNestedValue(v, depth + 1)
+                }
+                out
+            }
+            is List<*> -> value.map { sanitizeNestedValue(it, depth + 1) }
+            else -> value
+        }
     }
 
     private fun jsonObjectToMap(obj: JSONObject): Map<String, Any?> {

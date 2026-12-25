@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-aab-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-release-aab:
     runs-on: ubuntu-latest
@@ -51,8 +55,8 @@ jobs:
             echo "::error::version_code must be a positive integer."
             exit 1
           fi
-          if [ -z "$VERSION_NAME" ]; then
-            echo "::error::version_name cannot be empty."
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::version_name must follow semver format (e.g. 1.0.0, 1.0.0-beta.1, or 1.0.0+1)."
             exit 1
           fi
 
@@ -83,6 +87,7 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          echo "WROTE_GOOGLE_SERVICES_JSON=true" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, sys
 
@@ -163,9 +168,24 @@ jobs:
             echo "::error::Expected release AAB not found or empty at $AAB_PATH"
             exit 1
           fi
+          echo "Verifying AAB signature with jarsigner..."
+          VERIFY_OUTPUT="$(jarsigner -verify "$AAB_PATH" 2>&1 || true)"
+          printf '%s\n' "$VERIFY_OUTPUT"
+          if ! printf '%s\n' "$VERIFY_OUTPUT" | grep -Fq "jar verified."; then
+            echo "::error::AAB signature verification failed ('jar verified.' not found)."
+            exit 1
+          fi
+          echo "Note: self-signed certificate warnings from jarsigner are normal for Play Upload keys."
+
           if [ ! -s "$MAPPING_PATH" ]; then
             echo "::error::Expected R8 mapping.txt not found or empty at $MAPPING_PATH"
             exit 1
+          fi
+          MAPPING_BYTES=$(wc -c < "$MAPPING_PATH" | tr -d '[:space:]')
+          MAPPING_MIB=$(awk -v b="$MAPPING_BYTES" 'BEGIN { printf "%.2f", b / 1048576 }')
+          echo "R8 mapping.txt size: ${MAPPING_BYTES} bytes (${MAPPING_MIB} MiB)"
+          if [ "$MAPPING_BYTES" -gt 209715200 ]; then
+            echo "::warning::R8 mapping.txt is larger than 200 MiB (${MAPPING_MIB} MiB)."
           fi
           ls -lh "$AAB_PATH" "$MAPPING_PATH"
 
@@ -181,4 +201,7 @@ jobs:
       - name: Clean up keystore, credentials, and env files
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/upload-keystore.jks" app/google-services.json .env
+          rm -f "$RUNNER_TEMP/upload-keystore.jks" .env
+          if [ "${WROTE_GOOGLE_SERVICES_JSON:-false}" = "true" ]; then
+            rm -f app/google-services.json
+          fi

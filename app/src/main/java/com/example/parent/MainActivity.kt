@@ -67,7 +67,7 @@ class MainActivity : FragmentActivity() {
                 onDispose {}
             }
 
-            val shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isLocked
+            val shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isEnabled
             DisposableEffect(shouldSecureWindow) {
                 if (shouldSecureWindow) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

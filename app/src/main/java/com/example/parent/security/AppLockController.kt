@@ -1,5 +1,6 @@
 package com.example.parent.security
 
+import android.os.SystemClock
 import com.example.parent.model.AppLockGraceDelay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,7 @@ data class AppLockUiState(
  * configurable background grace delays, failure/lockout recovery, and zero-data-leak gating.
  */
 class AppLockStateMachine(
-    private val timeProvider: () -> Long = { System.currentTimeMillis() },
+    private val timeProvider: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
     private val _state = MutableStateFlow(AppLockUiState())
     val state: StateFlow<AppLockUiState> = _state.asStateFlow()

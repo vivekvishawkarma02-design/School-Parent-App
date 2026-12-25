@@ -15,7 +15,7 @@
     <string name="sign_in_in_progress">Signing in…</string>
     <string name="sign_in_failed_generic">Google sign-in could not be completed. Please try again.</string>
     <string name="sign_in_cancelled">Sign-in was cancelled.</string>
-    <string name="sign_in_error_no_internet">No internet connection. Please connect and retry.</string>
+    <string name="sign_in_error_no_internet">No internet connection. Turn on mobile data or Wi-Fi and try again.</string>
     <string name="sign_in_error_cancelled">Sign-in was cancelled.</string>
     <string name="sign_in_error_no_account">No Google account found on this device.</string>
     <string name="sign_in_error_config_sha1">Configuration or SHA-1 mismatch (Code 10). Check Firebase setup.</string>
@@ -160,19 +160,19 @@
     <!-- Screen Data States & Polish -->
     <string name="single_child_label">Selected Child</string>
     <string name="empty_children_title">No children linked yet</string>
-    <string name="empty_children_subtitle">No student profile is linked to your parent account right now.</string>
+    <string name="empty_children_subtitle">Ask your school for the school code and 8-character child code to link your child.</string>
     <string name="empty_attendance_title">No attendance records</string>
-    <string name="empty_attendance_subtitle">No attendance entries are available for this month yet.</string>
+    <string name="empty_attendance_subtitle">Attendance appears here once marked by school. Use arrows for other months or pull down to refresh.</string>
     <string name="empty_fees_title">No fee records yet</string>
-    <string name="empty_fees_subtitle">No pending dues or payment receipts are available right now.</string>
+    <string name="empty_fees_subtitle">Dues and receipts appear here once updated by school. Pull down to refresh or ask the school office.</string>
     <string name="empty_results_title">No exam results yet</string>
-    <string name="empty_results_subtitle">Published exam report cards will appear here.</string>
+    <string name="empty_results_subtitle">Published exam report cards will appear here. Pull down to refresh to check for updates.</string>
     <string name="empty_notices_title">No notices yet</string>
-    <string name="empty_notices_subtitle">New announcements from school will appear here.</string>
+    <string name="empty_notices_subtitle">New announcements from school will appear here. Pull down to refresh to check for updates.</string>
     <string name="empty_diary_title">No diary tasks yet</string>
-    <string name="empty_diary_subtitle">Homework assigned by teachers will appear here.</string>
+    <string name="empty_diary_subtitle">Homework assigned by teachers will appear here. Pull down to refresh to check for updates.</string>
     <string name="error_loading_title">Could not load data</string>
-    <string name="error_loading_subtitle">Something went wrong while fetching updates. Please try again.</string>
+    <string name="error_loading_subtitle">Check your internet connection, then tap Retry or pull down to refresh.</string>
     <string name="error_not_configured_title">App setup incomplete</string>
     <string name="error_not_configured_body">App setup is incomplete. Please contact your school.</string>
     <string name="pull_to_refresh_hint">Pull down to refresh</string>
@@ -192,7 +192,7 @@
 
     <!-- Offline blocking dialog -->
     <string name="offline_dialog_title">इंटरनेट जोड़ें • Connect to Internet</string>
-    <string name="offline_dialog_message">यह ऐप केवल ऑनलाइन काम करता है। कृपया इंटरनेट चालू करें।\n\nThis app requires an active internet connection to continue.</string>
+    <string name="offline_dialog_message">मोबाइल डेटा या वाई-फ़ाई चालू करें और फिर कोशिश करें।\n\nTurn on mobile data or Wi-Fi, then tap Retry.</string>
     <string name="offline_retry_button">फिर कोशिश करें • Retry</string>
 
     <!-- Ads & Consent -->
@@ -272,7 +272,7 @@
 
     <!-- Branded Loading & Formatting Polish -->
     <string name="cd_loading">Loading</string>
-    <string name="loading_first_load">Loading child records…</string>
+    <string name="loading_first_load">Loading child records — please wait a moment…</string>
     <string name="loading_switching_child">Switching child…</string>
     <string name="loading_refreshing_data">Updating records…</string>
     <string name="loading_progress_count">%1$d / %2$d</string>
@@ -293,7 +293,7 @@
     <string name="link_child_error_already_linked">This child is already linked to your account.</string>
     <string name="link_child_error_child_left">This student is no longer active at school. Please contact school.</string>
     <string name="link_child_error_too_many_guardians">Maximum guardian limit reached for this child. Please contact school.</string>
-    <string name="link_child_error_offline">An internet connection is required to link a child.</string>
+    <string name="link_child_error_offline">You are offline. Turn on mobile data or Wi-Fi and try again.</string>
     <string name="link_child_error_permission">Could not link with this account right now. Please contact school.</string>
     <string name="link_child_error_rate_limited">Too many wrong attempts. Please try again in %1$d min.</string>
     <string name="link_child_error_rate_limited_seconds">Too many wrong attempts. Try again in %1$d sec.</string>
@@ -317,7 +317,7 @@
 
     <string name="last_updated_format">Last updated %1$s</string>
     <string name="offline_cached_banner_title">Offline — showing saved records</string>
-    <string name="offline_cached_banner_subtitle">Connect to the internet for live updates.</string>
+    <string name="offline_cached_banner_subtitle">Turn on mobile data or Wi-Fi, then tap Retry for the latest updates.</string>
     <string name="home_transport_title">School Transport</string>
     <string name="transport_bus_format">Bus / Route: %1$s</string>
     <string name="transport_stop_format">Stop: %1$s</string>
@@ -424,7 +424,7 @@
 
     <!-- Audit Hardening & App Check -->
     <string name="error_timeout_offline_title">Connection or server timed out</string>
-    <string name="error_timeout_offline_body">Could not reach the school server in time or you are offline. Please try again in a moment.</string>
+    <string name="error_timeout_offline_body">Connection is slow or offline. Check mobile data or Wi-Fi and try again in a moment.</string>
     <string name="cached_only_banner_title">Showing saved cached records</string>
     <string name="cached_only_banner_subtitle">Live sync is temporarily unavailable — showing the latest saved school snapshot.</string>
     <string name="child_removed_external_banner">A child link was removed from this account.</string>
@@ -509,7 +509,7 @@
     <string name="add_child_step_2_badge">Step 2 of 2</string>
     <string name="add_child_advanced_badge">Advanced</string>
     <string name="find_school_title">Find your school</string>
-    <string name="find_school_subtitle">Enter the school code given by your school office. Once confirmed, it stays saved for additional children.</string>
+    <string name="find_school_subtitle">Ask your school office for the school code and enter it here. Once confirmed, it stays saved.</string>
     <string name="school_code_label">School code</string>
     <string name="school_code_helper">4 to 30 letters, digits, or hyphens (-) (e.g. SCH01)</string>
     <string name="school_code_hyphen_hint">School codes with hyphens (-) work directly — lookup checks with hyphens first and without hyphens as fallback.</string>
@@ -522,7 +522,7 @@
     <string name="confirmed_school_chip_label">Selected school</string>
     <string name="change_school_button">Change school</string>
     <string name="enter_child_code_title">Enter child code</string>
-    <string name="enter_child_code_subtitle">Enter or paste the 8-character code (XXXX XXXX) printed on your school slip.</string>
+    <string name="enter_child_code_subtitle">Enter or paste the 8-character code from your school slip. Ask your school office if you need one.</string>
     <string name="child_code_label">Child code</string>
     <string name="child_code_helper">8 characters (XXXX XXXX) — no 0, 1, I, O</string>
     <string name="add_child_submit_button">Add child</string>
