@@ -236,6 +236,20 @@ fun SchoolParentApp(
         viewModel.updateCrashScreenName(resolveCrashScreenLabel(uiState, subScreen))
     }
 
+    var prevChildIds by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(alreadyLinkedChildKeys) {
+        if ((prevChildIds - alreadyLinkedChildKeys).isNotEmpty()) {
+            busViewModel.clearChildStatusCache()
+        }
+        prevChildIds = alreadyLinkedChildKeys
+    }
+
+    LaunchedEffect(uiState.currentUser?.uid, uiState.currentScreen) {
+        if (uiState.currentScreen != AppScreen.MAIN) {
+            busViewModel.clearSessionCaches()
+        }
+    }
+
     LaunchedEffect(uiState.currentScreen) {
         if (uiState.currentScreen != AppScreen.MAIN) {
             navStateViewModel.reset()
@@ -262,6 +276,7 @@ fun SchoolParentApp(
             isDestructive = true,
             onConfirm = {
                 pendingSignOutNotice = true
+                busViewModel.clearSessionCaches()
                 navStateViewModel.reset()
                 addChildViewModel.onSignedOut()
                 viewModel.signOut()

@@ -403,9 +403,13 @@ class ChildBusStatusReader(
         )
     }
 
-    fun clearCacheForTest() {
+    fun clearCache() {
         perChildCache.clear()
         legacyCheckedAtByChild.clear()
+    }
+
+    fun clearCacheForTest() {
+        clearCache()
     }
 
     companion object {
