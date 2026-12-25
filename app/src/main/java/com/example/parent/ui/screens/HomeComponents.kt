@@ -160,6 +160,25 @@ internal fun HomeSelectedChildCard(
                 )
             }
         }
+        var showIdCardSheet by androidx.compose.runtime.remember(summary.child.id) {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        com.example.parent.ui.design.SecondaryButton(
+            text = stringResource(R.string.home_digital_id_card_button),
+            icon = androidx.compose.material.icons.Icons.Rounded.Badge,
+            onClick = { showIdCardSheet = true },
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "home_digital_id_card_button",
+        )
+        if (showIdCardSheet) {
+            ChildDigitalIdCardSheet(
+                summary = summary,
+                isHindi = isHindi,
+                isDemoSession = isDemoSession,
+                onDismiss = { showIdCardSheet = false },
+            )
+        }
     }
 }
 

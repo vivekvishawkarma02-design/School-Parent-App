@@ -100,6 +100,8 @@ fun NoticesAndDiaryScreen(
     isOffline: Boolean = false,
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(initialSegment.coerceIn(0, 1)) }
+    var noticeQuery by rememberSaveable { mutableStateOf("") }
+    var noticeFilter by rememberSaveable { mutableStateOf(NoticeFilterKind.ALL) }
     var diaryQuery by rememberSaveable { mutableStateOf("") }
     var diaryFilter by rememberSaveable { mutableStateOf(DiaryFilterKind.ALL) }
     val loadedDiaryEntries = (diaryState as? ScreenDataState.Content)?.data.orEmpty()
@@ -222,6 +224,88 @@ fun NoticesAndDiaryScreen(
                             } else {
                                 0
                             }
+                            val filteredNotices = remember(sortedNotices, noticeQuery, noticeFilter, readNoticeIds, isHindi) {
+                                ScreenViewStateMappers.filterNotices(
+                                    notices = sortedNotices,
+                                    query = noticeQuery,
+                                    filter = noticeFilter,
+                                    readNoticeIds = readNoticeIds,
+                                    isHindi = isHindi,
+                                )
+                            }
+                            item(key = "notices_search") {
+                                FormField(
+                                    value = noticeQuery,
+                                    onValueChange = { noticeQuery = it },
+                                    label = stringResource(R.string.notices_search_label),
+                                    placeholder = stringResource(R.string.notices_search_placeholder),
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    trailingIcon = if (noticeQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(
+                                                onClick = { noticeQuery = "" },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("notices_search_clear_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    testTag = "notices_search_input",
+                                )
+                            }
+                            item(key = "notices_filters") {
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                ) {
+                                    item(key = "notice_filter_all") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_all),
+                                            selected = noticeFilter == NoticeFilterKind.ALL,
+                                            testTag = "notices_filter_all_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.ALL },
+                                        )
+                                    }
+                                    item(key = "notice_filter_important") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_important),
+                                            selected = noticeFilter == NoticeFilterKind.IMPORTANT,
+                                            testTag = "notices_filter_important_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.IMPORTANT },
+                                        )
+                                    }
+                                    item(key = "notice_filter_pinned") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_pinned),
+                                            selected = noticeFilter == NoticeFilterKind.PINNED,
+                                            testTag = "notices_filter_pinned_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.PINNED },
+                                        )
+                                    }
+                                    if (readNoticeIds != null) {
+                                        item(key = "notice_filter_unread") {
+                                            DiaryFilterChip(
+                                                label = stringResource(R.string.notices_filter_unread),
+                                                selected = noticeFilter == NoticeFilterKind.UNREAD,
+                                                testTag = "notices_filter_unread_chip",
+                                                onClick = { noticeFilter = NoticeFilterKind.UNREAD },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             if (readNoticeIds != null && onMarkAllRead != null && unreadCount > 0) {
                                 item(key = "notices_unread_bar") {
                                     FlowRow(
@@ -243,20 +327,37 @@ fun NoticesAndDiaryScreen(
                                     }
                                 }
                             }
-                            itemsIndexed(
-                                items = sortedNotices,
-                                key = { idx, notice -> "notice_${notice.id}_$idx" },
-                            ) { _, notice ->
-                                val isUnread = readNoticeIds != null &&
-                                    notice.id.isNotBlank() &&
-                                    notice.id !in readNoticeIds
-                                NoticeListCard(
-                                    notice = notice,
-                                    isUnread = isUnread,
-                                    isHindi = isHindi,
-                                    isDemoSession = isDemoSession,
-                                    onClick = { onOpenNoticeDetail(notice) },
-                                )
+                            if (filteredNotices.isEmpty()) {
+                                item(key = "notices_no_match") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.Campaign,
+                                        title = stringResource(R.string.notices_no_match_title),
+                                        subtitle = stringResource(R.string.notices_no_match_subtitle),
+                                        actionLabel = stringResource(R.string.notices_reset_filters),
+                                        onActionClick = {
+                                            noticeQuery = ""
+                                            noticeFilter = NoticeFilterKind.ALL
+                                        },
+                                        actionTestTag = "notices_reset_filters_button",
+                                        testTag = "notices_no_match_state",
+                                    )
+                                }
+                            } else {
+                                itemsIndexed(
+                                    items = filteredNotices,
+                                    key = { idx, notice -> "notice_${notice.id}_$idx" },
+                                ) { _, notice ->
+                                    val isUnread = readNoticeIds != null &&
+                                        notice.id.isNotBlank() &&
+                                        notice.id !in readNoticeIds
+                                    NoticeListCard(
+                                        notice = notice,
+                                        isUnread = isUnread,
+                                        isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
+                                        onClick = { onOpenNoticeDetail(notice) },
+                                    )
+                                }
                             }
                         }
                     }

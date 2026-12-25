@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.parent.bus.BusBoardingStatus
@@ -19,13 +20,25 @@ import com.example.parent.bus.BusRouteStop
 import com.example.parent.bus.BusShift
 import com.example.parent.bus.ChildBusStatus
 import com.example.parent.model.AppLanguage
+import com.example.parent.model.AttendanceStatus
+import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildProfile
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.DiaryEntry
+import com.example.parent.model.DiaryKind
+import com.example.parent.model.FeesSummary
+import com.example.parent.model.NoticeItem
 import com.example.parent.model.ThemeMode
+import com.example.parent.model.UpcomingEvent
 import com.example.parent.ui.screens.BusShiftBoardingCards
+import com.example.parent.ui.screens.DetailPayload
 import com.example.parent.ui.screens.HomeSelectedChildCard
+import com.example.parent.ui.screens.NoticeDiaryDetailScreen
+import com.example.parent.ui.screens.NoticeFilterKind
+import com.example.parent.ui.screens.ParentHandbookSheet
 import com.example.parent.ui.screens.ProfileSettingsScreen
+import com.example.parent.ui.screens.ScreenViewStateMappers
 import com.example.parent.ui.theme.SchoolParentTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -47,24 +60,50 @@ class ParentChildDetailAndSweepTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun sampleChildSummary(): ChildSummary = ChildSummary(
+        child = ChildProfile(
+            id = "c1",
+            nameHi = "अनन्या वर्मा",
+            nameEn = "Ananya Verma",
+            className = "8th",
+            section = "B",
+            rollNumber = "14",
+            schoolLabelHi = "उदाहरण विद्यालय",
+            schoolLabelEn = "Model Public School",
+            admissionNo = "ADM-804",
+            session = "2026-27",
+            isDemo = false,
+            status = ChildEnrollmentStatus.ACTIVE,
+        ),
+        attendanceSummary = AttendanceSummary(
+            childId = "c1",
+            monthKey = "2026-12",
+            monthLabelHi = "दिसंबर",
+            monthLabelEn = "December",
+            todayStatus = AttendanceStatus.PRESENT,
+            presentCount = 20,
+            absentCount = 1,
+            leaveCount = 0,
+            holidayCount = 2,
+            percentage = 95,
+            firstDayOffset = 1,
+            days = emptyList(),
+        ),
+        feesSummary = FeesSummary(
+            childId = "c1",
+            pendingAmountInr = 3000,
+            paidTotalInr = 9000,
+            dueDateLabel = "2027-01-10",
+            receipts = emptyList(),
+        ),
+        latestNotices = emptyList(),
+        results = emptyList(),
+        upcomingEvent = UpcomingEvent("PTM", "PTM", "2027-01-15", "सुबह", "Morning"),
+    )
+
     @Test
     fun `HomeSelectedChildCard shows admissionNo and session cleanly at 320dp 2_0x scale`() {
-        val summary = ChildSummary(
-            child = ChildProfile(
-                id = "c1",
-                nameHi = "अनन्या वर्मा",
-                nameEn = "Ananya Verma",
-                className = "8th",
-                section = "B",
-                rollNumber = "14",
-                schoolLabelHi = "उदाहरण विद्यालय",
-                schoolLabelEn = "Model Public School",
-                admissionNo = "ADM-804",
-                session = "2026-27",
-                isDemo = false,
-                status = ChildEnrollmentStatus.ACTIVE,
-            ),
-        )
+        val summary = sampleChildSummary()
         composeRule.setContent {
             val baseDensity = LocalDensity.current
             CompositionLocalProvider(
@@ -187,5 +226,106 @@ class ParentChildDetailAndSweepTest {
             }
         }
         composeRule.onNodeWithTag("offline_cached_banner").assertIsDisplayed()
+    }
+
+    @Test
+    fun `ScreenViewStateMappers filters notices and extracts verified HTTPS live class URL`() {
+        val notices = listOf(
+            NoticeItem(
+                id = "n1",
+                titleHi = "छुट्टी सूचना",
+                titleEn = "Winter Holiday",
+                bodyHi = "स्कूल बंद",
+                bodyEn = "Closed on Monday",
+                dateLabel = "2026-12-25",
+                isImportant = true,
+                categoryHi = "जरूरी",
+                categoryEn = "Important",
+                pinned = false,
+            ),
+            NoticeItem(
+                id = "n2",
+                titleHi = "बैठक",
+                titleEn = "PTM",
+                bodyHi = "अभिभावक बैठक",
+                bodyEn = "Parent meet",
+                dateLabel = "2026-12-24",
+                isImportant = false,
+                categoryHi = "सामान्य",
+                categoryEn = "General",
+                pinned = true,
+            ),
+        )
+        assertEquals(1, ScreenViewStateMappers.filterNotices(notices, "", NoticeFilterKind.IMPORTANT, null, false).size)
+        assertEquals("n2", ScreenViewStateMappers.filterNotices(notices, "", NoticeFilterKind.PINNED, null, false).first().id)
+        assertEquals(1, ScreenViewStateMappers.filterNotices(notices, "", NoticeFilterKind.UNREAD, setOf("n1"), false).size)
+        assertEquals(
+            "https://meet.google.com/abc-defg-hij",
+            ScreenViewStateMappers.extractOnlineClassUrl("[Live Class] https://meet.google.com/abc-defg-hij"),
+        )
+        assertNull(ScreenViewStateMappers.extractOnlineClassUrl("http://insecure.example.com"))
+    }
+
+    @Test
+    fun `HomeSelectedChildCard opens Digital ID Card sheet cleanly at 320dp 2_0x`() {
+        val summary = sampleChildSummary()
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(baseDensity.density, fontScale = 2.0f),
+            ) {
+                SchoolParentTheme(darkTheme = false, isHindi = false, reduceMotion = true) {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        HomeSelectedChildCard(
+                            summary = summary,
+                            isSingleChild = true,
+                            isHindi = false,
+                            isDemoSession = false,
+                            onOpenSwitcher = null,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("home_digital_id_card_button").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("digital_id_card_sheet").assertIsDisplayed()
+        composeRule.onNodeWithTag("digital_id_verified_badge").assertIsDisplayed()
+    }
+
+    @Test
+    fun `NoticeDiaryDetailScreen displays Join Online Class button only for HTTPS links`() {
+        val diary = DiaryEntry(
+            id = "d1",
+            subjectHi = "गणित",
+            subjectEn = "Maths",
+            titleHi = "ऑनलाइन कक्षा",
+            titleEn = "Chapter 4 Live",
+            descriptionHi = "[Live Class] https://meet.google.com/abc-defg-hij",
+            descriptionEn = "[Live Class] https://meet.google.com/abc-defg-hij",
+            assignedDate = "2026-12-25",
+            dueDate = "2026-12-26",
+            kind = DiaryKind.NOTE,
+        )
+        composeRule.setContent {
+            SchoolParentTheme(darkTheme = false, isHindi = false, reduceMotion = true) {
+                NoticeDiaryDetailScreen(
+                    payload = DetailPayload.Diary(diary),
+                    isHindi = false,
+                    onBack = {},
+                    isDemoSession = false,
+                )
+            }
+        }
+        composeRule.onNodeWithTag("detail_join_class_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun `ParentHandbookSheet renders parent guide sections cleanly`() {
+        composeRule.setContent {
+            SchoolParentTheme(darkTheme = false, isHindi = false, reduceMotion = true) {
+                ParentHandbookSheet(onDismiss = {})
+            }
+        }
+        composeRule.onNodeWithTag("parent_handbook_sheet").assertIsDisplayed()
     }
 }

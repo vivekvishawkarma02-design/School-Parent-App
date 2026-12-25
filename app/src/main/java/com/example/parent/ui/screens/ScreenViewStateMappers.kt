@@ -8,6 +8,7 @@ import com.example.parent.model.DiaryKind
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeeInstallment
 import com.example.parent.model.FeesSummary
+import com.example.parent.model.NoticeItem
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import java.util.Calendar
 import java.util.Locale
@@ -29,6 +30,13 @@ enum class DiaryFilterKind {
     ALL,
     HOMEWORK,
     NOTE,
+}
+
+enum class NoticeFilterKind {
+    ALL,
+    IMPORTANT,
+    PINNED,
+    UNREAD,
 }
 
 enum class ExamTrend {
@@ -206,4 +214,44 @@ object ScreenViewStateMappers {
         dismissed: Boolean,
         isDemoSession: Boolean,
     ): Boolean = hasLinkedChild && hasCompletedFirstLink && !dismissed && !isDemoSession
+
+    fun filterNotices(
+        notices: List<NoticeItem>,
+        query: String,
+        filter: NoticeFilterKind,
+        readNoticeIds: Set<String>?,
+        isHindi: Boolean,
+    ): List<NoticeItem> {
+        val sorted = notices.sortedWith(
+            compareByDescending<NoticeItem> { it.pinned }
+                .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
+        )
+        val byFilter = when (filter) {
+            NoticeFilterKind.ALL -> sorted
+            NoticeFilterKind.IMPORTANT -> sorted.filter { it.isImportant }
+            NoticeFilterKind.PINNED -> sorted.filter { it.pinned }
+            NoticeFilterKind.UNREAD -> if (readNoticeIds == null) {
+                sorted
+            } else {
+                sorted.filter { it.id.isNotBlank() && it.id !in readNoticeIds }
+            }
+        }
+        val needle = query.trim().lowercase(Locale.ROOT)
+        if (needle.isEmpty()) return byFilter
+        return byFilter.filter { notice ->
+            listOf(
+                if (isHindi) notice.titleHi else notice.titleEn,
+                notice.titleEn,
+                notice.titleHi,
+                if (isHindi) notice.bodyHi else notice.bodyEn,
+                notice.categoryEn,
+                notice.categoryHi,
+            ).any { it.lowercase(Locale.ROOT).contains(needle) }
+        }
+    }
+
+    private val HTTPS_URL_REGEX = Regex("""https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s<>"']*)?""")
+
+    fun extractOnlineClassUrl(text: String): String? =
+        HTTPS_URL_REGEX.find(text)?.value
 }

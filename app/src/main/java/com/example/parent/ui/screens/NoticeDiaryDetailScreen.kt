@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.AppTopHeader
@@ -226,6 +229,34 @@ fun NoticeDiaryDetailScreen(
                 }
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.md))
+                val meetingUrl = when (payload) {
+                    is DetailPayload.Diary -> ScreenViewStateMappers.extractOnlineClassUrl(
+                        if (isHindi) payload.item.descriptionHi else payload.item.descriptionEn,
+                    ) ?: ScreenViewStateMappers.extractOnlineClassUrl(payload.item.descriptionEn)
+                    is DetailPayload.Notice -> ScreenViewStateMappers.extractOnlineClassUrl(
+                        if (isHindi) payload.item.bodyHi else payload.item.bodyEn,
+                    )
+                }
+                if (meetingUrl != null) {
+                    PrimaryButton(
+                        text = stringResource(R.string.detail_join_class_button),
+                        icon = Icons.Rounded.Videocam,
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(meetingUrl)))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "detail_join_class_button",
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                    Text(
+                        text = "${stringResource(R.string.detail_join_class_hint)} • $meetingUrl",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                }
                 val shareText = when (payload) {
                     is DetailPayload.Diary -> LearningScheduleHelpers.buildShareDiaryText(payload.item, isHindi = isHindi)
                     is DetailPayload.Notice -> {
