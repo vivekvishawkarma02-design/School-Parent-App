@@ -398,11 +398,11 @@ object BusParsers {
         while (keys.hasNext()) {
             val key = keys.next()
             if (key in SENSITIVE_STRIPPED_KEYS) continue
-            val value = obj.opt(key)
-            map[key] = when (value) {
-                null, JSONObject.NULL -> null
-                is JSONObject -> jsonObjectToMap(value)
-                is JSONArray -> jsonArrayToList(value)
+            val value: Any? = obj.opt(key)
+            map[key] = when {
+                value == null || value === JSONObject.NULL -> null
+                value is JSONObject -> jsonObjectToMap(value)
+                value is JSONArray -> jsonArrayToList(value)
                 else -> value
             }
         }

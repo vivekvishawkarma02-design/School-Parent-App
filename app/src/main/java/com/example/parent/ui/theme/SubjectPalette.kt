@@ -1,10 +1,10 @@
 package com.example.parent.ui.theme
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -118,7 +118,7 @@ object SubjectPalette {
             )
             CalendarKind.OTHER -> CalendarKindVisual(
                 tone = StatusTone.NEUTRAL,
-                icon = Icons.Rounded.EventNote,
+                icon = Icons.AutoMirrored.Rounded.EventNote,
                 shape = CalendarMarkerShape.RING,
             )
         }

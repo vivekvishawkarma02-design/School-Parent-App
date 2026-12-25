@@ -69,7 +69,7 @@ object TimetableCalendarMapper {
                 warnings += 1
                 continue
             }
-            val periodsListRaw = (rawPeriods as? List<*>).orEmpty()
+            val periodsListRaw = rawPeriods.orEmpty()
             if (periodsListRaw.size > MAX_TIMETABLE_PERIODS) {
                 warnings += 1
             }

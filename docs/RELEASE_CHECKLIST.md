@@ -34,7 +34,10 @@
 - [ ] Add production GitHub Secrets (`GOOGLE_SERVICES_JSON`, `GOOGLE_WEB_CLIENT_ID`, `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `STORE_PASSWORD`, `KEY_PASSWORD`)
 - [ ] Create Remote Config parameters in Firebase Console (`ads_enabled`, `banner_enabled`, `interstitial_enabled`, `banner_refresh_seconds`, `interstitial_min_gap_seconds`)
 - [ ] Create & publish GDPR/EEA UMP message in AdMob Console
-- [ ] Review & host Privacy Policy (`PRIVACY_AND_TERMS_DRAFT.md`) and Account Deletion page (`ACCOUNT_DELETION.md`) on public HTTPS URLs after legal review
+- [ ] Review & host Privacy Policy (`PRIVACY_AND_TERMS_DRAFT.md`) and Account Deletion page (`ACCOUNT_DELETION.md`) on public HTTPS URLs after legal review:
+  - **GitHub Repository Variables (`.github/workflows/release-aab.yml` → `app/build.gradle.kts` `BuildConfig`)**: set `PRIVACY_POLICY_URL`, `TERMS_URL`, and `SUPPORT_EMAIL` (no placeholder brackets; valid `https://...` only). Until non-blank, Profile/Settings hides the external Privacy/Terms rows automatically while keeping in-app `delete_account_button` always visible; as soon as real HTTPS URLs are supplied, both rows appear automatically.
+  - **Firebase Remote Config (live update without new AAB)**: set `privacy_policy_url`, `terms_url`, and `support_email` in Firebase Console (overrides `BuildConfig` defaults; documented in `docs/REMOTE_CONFIG_FLAGS_PARENT.md`).
+  - **Google Play Console**: paste the hosted Account Deletion URL in **App Content → Account Deletion** and Privacy Policy URL in **App Content → Privacy Policy**.
 - [ ] Complete Play Console Data Safety (`PLAY_DATA_SAFETY.md`), Store Graphics (512×512 icon, 1024×500 feature graphic, phone/tablet screenshots), and upload `app-release.aab` + `mapping.txt`
 
 ## F. Real-Phone Link-Code Verification (P25) / असली फ़ोन जाँच

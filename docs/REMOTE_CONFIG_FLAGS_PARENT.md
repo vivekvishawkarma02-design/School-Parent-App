@@ -27,9 +27,9 @@
 | `interstitial_enabled` | `true` | `ads/RemoteAdsConfig.kt` | सिर्फ़ इंटरस्टीशियल विज्ञापनों को चालू/बंद करने का विशिष्ट स्विच। | फुल-स्क्रीन ऐड का व्यवहार। | `false` होने पर कोई इंटरस्टीशियल लोड या शो नहीं होता। | ऑफ़लाइन में स्वतः निष्क्रिय। |
 | `banner_refresh_seconds` | `60` सेकंड | `ads/RemoteAdsConfig.kt` | लीगेसी बैनर रीफ़्रेश अंतराल। | बैकवर्ड कंपैटिबिलिटी। | न्यूनतम 30 सेकंड तक सीमित। | ऑफ़लाइन में निष्क्रिय। |
 | `interstitial_min_gap_seconds` | `300` सेकंड | `ads/RemoteAdsConfig.kt` | लीगेसी इंटरस्टीशियल न्यूनतम गैप। | बैकवर्ड कंपैटिबिलिटी। | न्यूनतम 120 सेकंड तक सीमित। | ऑफ़लाइन में निष्क्रिय। |
-| `privacy_policy_url` | `BuildConfig.PRIVACY_POLICY_URL` | `data/ParentFeatureFlags.kt` | ऐप के अंदर प्राइवेसी पॉलिसी वेबपेज का URL ओवरराइड। | पब्लिक HTTPS यूआरएल लाइव और वैध हो (कोई प्लेसहोल्डर न हो)। | यदि खाली या अमान्य हो, तो ऐप साफ़ सूचना दिखाता है और क्रैश नहीं होता। | ऑफ़लाइन में ब्राउज़र एरर की जगह इन-ऐप ऑफ़लाइन सूचना दिखती है। |
-| `terms_url` | `BuildConfig.TERMS_URL` | `data/ParentFeatureFlags.kt` | ऐप के अंदर नियम और शर्तें (Terms & Conditions) वेबपेज का URL ओवरराइड। | पब्लिक HTTPS यूआरएल लाइव और वैध हो। | यदि खाली हो, तो इन-ऐप सूचना दिखती है। | ऑफ़लाइन में सुरक्षित हैंडलिंग। |
-| `support_email` | `BuildConfig.SUPPORT_EMAIL` | `data/ParentFeatureFlags.kt` | सहायता और संपर्क ईमेल पता ओवरराइड। | वैध सपोर्ट ईमेल एड्रेस हो। | खाली होने पर ईमेल बटन स्वतः छिप जाता है। | स्थानीय रूप से सहेजा मान दिखता है। |
+| `privacy_policy_url` | `BuildConfig.PRIVACY_POLICY_URL` | `data/ParentFeatureFlags.kt` | ऐप के अंदर प्राइवेसी पॉलिसी वेबपेज का URL ओवरराइड। | पब्लिक HTTPS यूआरएल लाइव और वैध हो (कोई प्लेसहोल्डर न हो)। | जब तक खाली या अमान्य है, Profile/Settings में बाहरी Privacy लिंक की पंक्ति छिपी रहती है (`delete_account_button` हमेशा दिखता है); वैध `https://` URL डालते ही पंक्ति अपने-आप दिखती है। | ऑफ़लाइन में पिछला वैध URL या BuildConfig मान रहता है। |
+| `terms_url` | `BuildConfig.TERMS_URL` | `data/ParentFeatureFlags.kt` | ऐप के अंदर नियम और शर्तें (Terms & Conditions) वेबपेज का URL ओवरराइड। | पब्लिक HTTPS यूआरएल लाइव और वैध हो। | जब तक खाली या अमान्य है, Profile/Settings में बाहरी Terms लिंक की पंक्ति छिपी रहती है; वैध `https://` URL डालते ही पंक्ति अपने-आप दिखती है। | ऑफ़लाइन में सुरक्षित हैंडलिंग। |
+| `support_email` | `BuildConfig.SUPPORT_EMAIL` | `data/ParentFeatureFlags.kt` | सहायता और संपर्क ईमेल पता ओवरराइड। | वैध सपोर्ट ईमेल एड्रेस हो। | खाली होने पर ईमेल बटन निष्क्रिय/सुरक्षित रहता है। | स्थानीय रूप से सहेजा मान दिखता है। |
 
 ---
 

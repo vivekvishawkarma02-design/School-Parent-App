@@ -244,9 +244,9 @@ private fun Step1SchoolLookupContent(
 
     if (state.hasHyphenInSchoolCode) {
         StatusMessageBox(
-            tone = StatusTone.WARNING,
+            tone = StatusTone.INFO,
             message = stringResource(R.string.school_code_hyphen_hint),
-            icon = Icons.Rounded.ErrorOutline,
+            icon = Icons.Rounded.Verified,
             cornerRadius = DesignTokens.Radius.card,
             contentPadding = PaddingValues(12.dp),
             testTag = "school_code_hyphen_hint_box",

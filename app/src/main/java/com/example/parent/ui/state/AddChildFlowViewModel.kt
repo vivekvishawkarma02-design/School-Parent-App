@@ -207,7 +207,7 @@ class AddChildFlowViewModel(
 
     fun onSchoolCodeInputChange(raw: String) {
         val hasHyphen = SchoolCodeNormalizer.hasHyphen(raw)
-        val normalized = SchoolCodeNormalizer.normalize(raw)
+        val normalized = SchoolCodeNormalizer.normalizeInputForTyping(raw)
         mutableUiState.value = mutableUiState.value.copy(
             schoolCodeInput = normalized,
             hasHyphenInSchoolCode = hasHyphen,
@@ -241,21 +241,21 @@ class AddChildFlowViewModel(
 
         val cleanCode = validation.normalizedCode
         if (isDemoSession) {
-            if (cleanCode == SchoolCodeNormalizer.DEMO_SCHOOL_CODE) {
+            if (SchoolCodeNormalizer.normalize(cleanCode) == SchoolCodeNormalizer.DEMO_SCHOOL_CODE) {
                 val demoRecord = SchoolOrgRecord(
                     code = SchoolCodeNormalizer.DEMO_SCHOOL_CODE,
                     orgId = SchoolCodeNormalizer.DEMO_SCHOOL_ORG_ID,
                     name = SchoolCodeNormalizer.DEMO_SCHOOL_NAME,
                 )
                 SchoolLookupDiagnosticsStore.recordLookup(
-                    schoolCodeEntered = cleanCode,
+                    schoolCodeEntered = SchoolCodeNormalizer.DEMO_SCHOOL_CODE,
                     orgId = demoRecord.orgId,
                     schoolName = demoRecord.name,
                     resultLabel = "DEMO_FOUND",
                     nowMs = nowProvider(),
                 )
                 mutableUiState.value = current.copy(
-                    schoolCodeInput = cleanCode,
+                    schoolCodeInput = SchoolCodeNormalizer.DEMO_SCHOOL_CODE,
                     pendingSchoolConfirmation = demoRecord,
                     schoolError = null,
                 )

@@ -121,6 +121,15 @@ class SystemInsetsAndHeaderTest {
             interstitialHost = null,
             splashDelayMs = 0L,
             isDebugBuild = true,
+            featureFlagsGateway = object : com.example.parent.data.FeatureFlagsGateway {
+                override suspend fun fetchUseFirestoreDataSource(): Boolean = false
+                override suspend fun fetchFlagsSnapshot() = com.example.parent.data.FeatureFlagsSnapshot(
+                    useFirestore = false,
+                    appCheckEnabled = false,
+                    privacyPolicyUrl = "https://example.org/privacy",
+                    termsUrl = "https://example.org/terms",
+                )
+            },
         ).also { it.adsController.stopBannerRefreshLoop() }
     }
 

@@ -17,6 +17,9 @@
 
 2. **Public Web Deletion URL (Required by Google Play App Content):**
    - Publish the bilingual copy below on a public HTTPS page such as `https://<your-domain>/school-parent/delete-account` and paste that exact URL into **Google Play Console → App Content → Account Deletion** *(have lawyer/CA approve)*.
+   - **Note on External Privacy / Terms Links Inside the App:** Profile/Settings hides external Privacy Policy and Terms rows whenever URLs are blank (no fake URL or `"Not available"` dead row is shown), while **Delete Account & Data (`delete_account_button`)** always stays visible. Once your website pages go live, fill:
+     - **GitHub Repository Variables (compile-time `BuildConfig`)** or `-P` Gradle properties: `PRIVACY_POLICY_URL`, `TERMS_URL` (and `SUPPORT_EMAIL`), read in `app/build.gradle.kts` (`release-aab.yml`).
+     - **Firebase Remote Config (live runtime override)**: `privacy_policy_url`, `terms_url` (and `support_email`), read in `app/src/main/java/com/example/parent/data/ParentFeatureFlags.kt`. Both external rows appear automatically once valid `https://` URLs are present.
 
 ---
 

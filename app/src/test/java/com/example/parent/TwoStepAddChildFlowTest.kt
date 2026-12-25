@@ -233,7 +233,8 @@ class TwoStepAddChildFlowTest {
         assertEquals("ABCD", SchoolCodeNormalizer.normalize("a!@#b$%c^&d"))
 
         assertEquals(SchoolCodeNormalizer.ValidationResult.Empty, SchoolCodeNormalizer.validate("   ---  "))
-        assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("AB-3"))
+        assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("AB-"))
+        assertEquals(SchoolCodeNormalizer.ValidationResult.Valid("AB-3"), SchoolCodeNormalizer.validate("AB-3"))
         assertTrue(SchoolCodeNormalizer.validate("SCH1") is SchoolCodeNormalizer.ValidationResult.Valid)
         assertTrue(
             SchoolCodeNormalizer.validate("1234567890ABCDEF1234567890ABCD") is SchoolCodeNormalizer.ValidationResult.Valid,
@@ -290,7 +291,7 @@ class TwoStepAddChildFlowTest {
         )
         assertEquals(
             SchoolLookupResult.Found(
-                SchoolOrgRecord(code = "SCH01", orgId = "org_alpha", name = "Sunrise Academy"),
+                SchoolOrgRecord(code = "SCH-01", orgId = "org_alpha", name = "Sunrise Academy"),
             ),
             valid,
         )
@@ -419,7 +420,7 @@ class TwoStepAddChildFlowTest {
     fun `two-step viewmodel completes school lookup confirmation child link without waiting and keeps school for sibling`() = runTest {
         val prefs = FakePreferences()
         val schoolClient = RecordingSchoolLookupClient { code ->
-            if (code == "SCH01") {
+            if (SchoolCodeNormalizer.normalize(code) == "SCH01") {
                 SchoolLookupResult.Found(SchoolOrgRecord(code = "SCH01", orgId = "org_sun_1", name = "Sunrise Public School"))
             } else {
                 SchoolLookupResult.NotFound
@@ -453,11 +454,11 @@ class TwoStepAddChildFlowTest {
 
         // Step 1: Enter and lookup school
         vm.onSchoolCodeInputChange("sch - ०1")
-        assertEquals("SCH01", vm.uiState.value.schoolCodeInput)
+        assertEquals("SCH-01", vm.uiState.value.schoolCodeInput)
         vm.findSchool(language = AppLanguage.ENGLISH, isOnline = true, isDemoSession = false)
         advanceUntilIdle()
 
-        assertEquals(listOf("SCH01"), schoolClient.calledCodes)
+        assertEquals(listOf("SCH-01"), schoolClient.calledCodes)
         assertEquals("Sunrise Public School", vm.uiState.value.pendingSchoolConfirmation?.name)
         assertEquals(AddChildStep.SCHOOL_CODE, vm.uiState.value.step)
 

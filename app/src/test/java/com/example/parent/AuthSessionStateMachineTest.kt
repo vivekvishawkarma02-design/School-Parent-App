@@ -131,7 +131,7 @@ class AuthSessionStateMachineTest {
 
     @Test
     fun `session restore sends signed in user directly from splash to main with demo data`() = runTest {
-        val existingUser = AuthUser("u_42", "Aarav Parent", "parent.real@gmail.com", isDemoMode = false)
+        val existingUser = AuthUser("u_42", "Aarav Parent", "parent.real@example.com", isDemoMode = false)
         val auth = FakeAuthGateway(configured = true, restoredUser = existingUser)
         val vm = createViewModel(auth)
 
@@ -175,7 +175,7 @@ class AuthSessionStateMachineTest {
         assertTrue(vm.uiState.value.isSigningIn)
         assertEquals(1, auth.signInCalls)
 
-        val user = AuthUser("u_99", "Priya Sharma", "priya.sharma@gmail.com", isDemoMode = false)
+        val user = AuthUser("u_99", "Priya Sharma", "priya.sharma@example.com", isDemoMode = false)
         deferred.complete(SignInResult.Success(user))
         advanceUntilIdle()
 
@@ -224,7 +224,7 @@ class AuthSessionStateMachineTest {
 
     @Test
     fun `sign out clears user children credential state and resets tab to home`() = runTest {
-        val existingUser = AuthUser("u_1", "Parent", "parent@gmail.com", isDemoMode = false)
+        val existingUser = AuthUser("u_1", "Parent", "parent@example.com", isDemoMode = false)
         val auth = FakeAuthGateway(configured = true, restoredUser = existingUser)
         val vm = createViewModel(auth)
         advanceUntilIdle()

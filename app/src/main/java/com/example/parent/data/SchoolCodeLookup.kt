@@ -26,9 +26,12 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - Fold full-width ASCII (`\uFF01..\uFF5E`, `\u3000`)
  * - Fold Devanagari / Hindi digits (`०`..`९`) to ASCII `0`..`9`
  * - Uppercase (`Locale.US`) for display
- * - Tolerate spaces and hyphens by discarding non-`[A-Z0-9]` separators while keeping `[A-Z0-9]`
- * - Valid length: `4..30` (matching Main `firestore.rules` `n2(I)`)
- * - Firestore `orgCodes` doc id uses [orgCodeDocId] (`Locale.US` lowercase)
+ * - Tolerate spaces/separators; dedicated hyphen-preserving lookup path keeps single internal `-`
+ *   (folding `—/–/－/−/﹣` to `-`, collapsing `--` -> `-`, trimming edge `-`) and validates against
+ *   Main `firestore.rules` `n2(I)` (`^[a-z0-9][a-z0-9\-]{2,28}[a-z0-9]$`, length `4..30`).
+ * - Falls back to [normalize] (non-`[A-Z0-9]` stripped) when the hyphenated form does not fit `n2`
+ *   or when the hyphen-preserving document does not exist in Firestore.
+ * - UI display uses UPPERCASE (`Locale.US`); Firestore `orgCodes` doc id uses lowercase (`Locale.US`).
  */
 object SchoolCodeNormalizer {
     const val MIN_LENGTH = 4
@@ -39,6 +42,8 @@ object SchoolCodeNormalizer {
     const val DEMO_CHILD_CODE = "DEMOCHILD1"
 
     private val ZERO_WIDTH_CHARS = setOf('\u200B', '\u200C', '\u200D', '\uFEFF', '\u2060')
+    private val HYPHEN_CHARS = setOf('-', '—', '–', '－', '−', '﹣')
+    private val MAIN_N2_DISPLAY_REGEX = Regex("""^[A-Z0-9][A-Z0-9-]{2,28}[A-Z0-9]$""")
 
     sealed interface ValidationResult {
         data class Valid(val normalizedCode: String) : ValidationResult
@@ -72,14 +77,92 @@ object SchoolCodeNormalizer {
         }
     }
 
-    private val HYPHEN_CHARS = setOf('-', '—', '–', '－', '−', '﹣')
+    /**
+     * Typing-friendly normalizer for Step 1 input fields: folds Unicode/full-width/Devanagari digits
+     * and dash variants to ASCII `-`, strips spaces/other punctuation, uppercases, and collapses
+     * consecutive `-`, while letting the user type an intermediate trailing `-` naturally.
+     */
+    fun normalizeInputForTyping(raw: String): String {
+        val folded = foldTextForCodes(raw).uppercase(Locale.US)
+        return buildString(folded.length) {
+            var lastWasHyphen = false
+            for (rawCh in folded) {
+                val ch = if (rawCh in HYPHEN_CHARS) '-' else rawCh
+                when {
+                    ch in 'A'..'Z' || ch in '0'..'9' -> {
+                        append(ch)
+                        lastWasHyphen = false
+                    }
+                    ch == '-' -> {
+                        if (!lastWasHyphen) {
+                            append('-')
+                            lastWasHyphen = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Dedicated hyphen-preserving normalizer aligned with Main's `n2` rule:
+     * folds Unicode & dash variants (`—/–/－/−/﹣` -> `-`), strips spaces/non-alphanumerics,
+     * collapses consecutive `-`, trims leading/trailing `-`, and returns UPPERCASE (`Locale.US`).
+     */
+    fun normalizePreservingHyphens(raw: String): String {
+        val folded = foldTextForCodes(raw.trim()).uppercase(Locale.US)
+        val collapsed = buildString(folded.length) {
+            var lastWasHyphen = false
+            for (rawCh in folded) {
+                val ch = if (rawCh in HYPHEN_CHARS) '-' else rawCh
+                when {
+                    ch in 'A'..'Z' || ch in '0'..'9' -> {
+                        append(ch)
+                        lastWasHyphen = false
+                    }
+                    ch == '-' -> {
+                        if (isNotEmpty() && !lastWasHyphen) {
+                            append('-')
+                            lastWasHyphen = true
+                        }
+                    }
+                }
+            }
+        }
+        return collapsed.trim('-')
+    }
+
+    fun isValidHyphenatedCode(normalizedHyphenated: String): Boolean =
+        MAIN_N2_DISPLAY_REGEX.matches(normalizedHyphenated)
+
+    fun resolveDisplayCode(raw: String): String {
+        val hyphenated = normalizePreservingHyphens(raw)
+        return if (isValidHyphenatedCode(hyphenated)) hyphenated else normalize(raw)
+    }
+
+    fun lookupCandidates(raw: String): List<String> {
+        val hyphenated = normalizePreservingHyphens(raw)
+        val stripped = normalize(raw)
+        return buildList(2) {
+            if (isValidHyphenatedCode(hyphenated)) {
+                add(hyphenated)
+            }
+            if (stripped.length in MIN_LENGTH..MAX_LENGTH && stripped !in this) {
+                add(stripped)
+            }
+        }
+    }
 
     fun hasHyphen(raw: String): Boolean = raw.any { it in HYPHEN_CHARS }
 
     fun validate(raw: String): ValidationResult {
+        val hyphenated = normalizePreservingHyphens(raw)
+        if (isValidHyphenatedCode(hyphenated)) {
+            return ValidationResult.Valid(hyphenated)
+        }
         val normalized = normalize(raw)
         return when {
-            normalized.isEmpty() -> ValidationResult.Empty
+            normalized.isEmpty() && hyphenated.isEmpty() -> ValidationResult.Empty
             normalized.length < MIN_LENGTH -> ValidationResult.TooShort
             normalized.length > MAX_LENGTH -> ValidationResult.TooLong
             else -> ValidationResult.Valid(normalized)
@@ -97,13 +180,11 @@ internal fun Throwable.isFirebaseNotConfigured(): Boolean {
 /**
  * Converts a normalized (or raw) school code into the exact lowercase Firestore document ID
  * expected by Main's `orgCodes/{I}` rule (`n2`: 4..30 chars, `^[a-z0-9][a-z0-9\-]{2,28}[a-z0-9]$`).
- * Display strings continue to use the uppercase code from [SchoolCodeNormalizer.normalize].
- *
- * Note: [SchoolCodeNormalizer.normalize] strips hyphens (`-`), so hyphenated org codes on Main
- * cannot be resolved through this lookup (Main-side limitation).
+ * Preserves hyphens when valid under `n2` and falls back to the stripped form otherwise.
+ * Display strings continue to use UPPERCASE.
  */
 fun orgCodeDocId(normalized: String): String =
-    SchoolCodeNormalizer.normalize(normalized).lowercase(Locale.US)
+    SchoolCodeNormalizer.resolveDisplayCode(normalized).lowercase(Locale.US)
 
 data class SchoolOrgRecord(
     val code: String,
@@ -130,7 +211,7 @@ object OrgCodeDocumentParser {
         exists: Boolean,
         data: Map<String, Any?>?,
     ): SchoolLookupResult {
-        val cleanCode = SchoolCodeNormalizer.normalize(requestedCode)
+        val cleanCode = SchoolCodeNormalizer.resolveDisplayCode(requestedCode)
         if (!exists || data == null || cleanCode.length !in SchoolCodeNormalizer.MIN_LENGTH..SchoolCodeNormalizer.MAX_LENGTH) {
             return SchoolLookupResult.NotFound
         }
@@ -187,13 +268,8 @@ class FirebaseSchoolLookupClient(
         this.docFetcher = docFetcher
     }
 
-    override suspend fun lookupSchoolByCode(code: String): SchoolLookupResult {
-        val cleanCode = SchoolCodeNormalizer.normalize(code)
-        if (cleanCode.length !in SchoolCodeNormalizer.MIN_LENGTH..SchoolCodeNormalizer.MAX_LENGTH) {
-            return SchoolLookupResult.NotFound
-        }
-        val docId = orgCodeDocId(cleanCode)
-        val readResult = docFetcher?.let { fetcher ->
+    private suspend fun fetchOrgCodeDoc(docId: String): OrgCodeDocReadResult =
+        docFetcher?.let { fetcher ->
             runCatching { fetcher(docId) }.getOrElse { OrgCodeDocReadResult.Failure(it) }
         } ?: runCatching {
             val db = firestoreProvider()
@@ -204,6 +280,23 @@ class FirebaseSchoolLookupClient(
             OrgCodeDocReadResult.Success(exists = doc.exists(), data = doc.data)
         }.getOrElse { OrgCodeDocReadResult.Failure(it) }
 
+    override suspend fun lookupSchoolByCode(code: String): SchoolLookupResult {
+        val candidates = SchoolCodeNormalizer.lookupCandidates(code)
+        if (candidates.isEmpty()) {
+            return SchoolLookupResult.NotFound
+        }
+        val cleanCode = candidates.first()
+        val docId = orgCodeDocId(cleanCode)
+        var matchedCode = cleanCode
+        var readResult = fetchOrgCodeDoc(docId)
+
+        if (readResult is OrgCodeDocReadResult.Success && !readResult.exists && candidates.size > 1) {
+            readMeter.onAuxiliaryServerRead(ParentReadMeter.ReadSourceArea.SCHOOL_LOOKUP, docCount = 0)
+            val fallbackCode = candidates[1]
+            matchedCode = fallbackCode
+            readResult = fetchOrgCodeDoc(fallbackCode.lowercase(Locale.US))
+        }
+
         return when (readResult) {
             is OrgCodeDocReadResult.Success -> {
                 readMeter.onAuxiliaryServerRead(
@@ -211,7 +304,7 @@ class FirebaseSchoolLookupClient(
                     docCount = if (readResult.exists) 1 else 0,
                 )
                 OrgCodeDocumentParser.parse(
-                    requestedCode = cleanCode,
+                    requestedCode = matchedCode,
                     exists = readResult.exists,
                     data = readResult.data,
                 )
@@ -630,7 +723,7 @@ object SchoolLookupDiagnosticsStore {
         nowMs: Long = System.currentTimeMillis(),
     ) {
         mutableSnapshot.value = SchoolLookupDiagnosticSnapshot(
-            schoolCodeEntered = SchoolCodeNormalizer.normalize(schoolCodeEntered),
+            schoolCodeEntered = SchoolCodeNormalizer.resolveDisplayCode(schoolCodeEntered),
             orgIdTail = formatOrgIdTail(orgId),
             schoolName = schoolName.trim(),
             lookupResultLabel = resultLabel,

@@ -46,7 +46,7 @@ class MaskedErrorLogTest {
 
     @Test
     fun `CrashLogScrubber strips emails, bare at, link tokens, paths, long IDs, phones, and digits`() {
-        val raw = "Failed for parent@school.edu.in, bad@, @host, @, " +
+        val raw = "Failed for parent@example.org, bad@, @host, @, " +
             "OrgPrivate01~ABCD2345, stray~tilde, " +
             "organisations/OrgPrivate01/childSummaries/studentSecret99, " +
             "/busLive/busSecret12, uid secretUserUid987654321, " +
@@ -57,7 +57,7 @@ class MaskedErrorLogTest {
         assertFalse("Should not contain ~: $scrubbed", scrubbed.contains("~"))
         assertFalse("Should not contain organisations/: $scrubbed", scrubbed.contains("organisations/", ignoreCase = true))
         assertFalse("Should not contain busLive/: $scrubbed", scrubbed.contains("busLive/", ignoreCase = true))
-        assertFalse("Should not contain email user: $scrubbed", scrubbed.contains("school.edu"))
+        assertFalse("Should not contain email domain: $scrubbed", scrubbed.contains("example.org"))
         assertFalse("Should not contain link token: $scrubbed", scrubbed.contains("OrgPrivate01"))
         assertFalse("Should not contain child key: $scrubbed", scrubbed.contains("studentSecret99"))
         assertFalse("Should not contain long UID: $scrubbed", scrubbed.contains("secretUserUid987654321"))
@@ -116,7 +116,7 @@ class MaskedErrorLogTest {
         assertTrue(log.snapshot().isEmpty())
 
         log.recordException(
-            IllegalArgumentException("Denied at organisations/o1/childSummaries/c1 for a@b.com"),
+            IllegalArgumentException("Denied at organisations/o1/childSummaries/c1 for a@example.net"),
             areaTag = "link",
             timestampMs = 5_000L,
         )

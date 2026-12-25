@@ -139,7 +139,7 @@ class ReportProblemUiTest {
         // Note input scrubs email & phone in live preview and enforces 280-char cap.
         composeRule.onNodeWithTag("report_problem_note_input")
             .performScrollTo()
-            .performTextInput("Call 9876543210 or mom@school.in")
+            .performTextInput("Call 9876543210 or mom@example.com")
         composeRule.waitForIdle()
 
         val previewNode = composeRule.onNodeWithTag("report_problem_preview_text")

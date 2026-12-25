@@ -1,12 +1,17 @@
 package com.example.parent.ui.navigation
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.parent.ui.screens.InfoPlaceholderType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal data class ParentTransientNavState(
+    val detailReturnSubScreen: SubScreen = SubScreen.None,
+    val subScreen: SubScreen = SubScreen.None,
+    val requestedNoticesSegment: Int = 0,
+)
 
 /**
  * Pure encoding/decoding helpers for persisting non-PII transient navigation state across
@@ -90,54 +95,57 @@ internal class ParentNavigationStateViewModel(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    var detailReturnSubScreen by mutableStateOf(
-        ParentTransientNavCodec.decodeSubScreen(
-            savedStateHandle.get<String>(ParentTransientNavCodec.KEY_DETAIL_RETURN_SUB_SCREEN),
+    private val mutableNavState = MutableStateFlow(
+        ParentTransientNavState(
+            detailReturnSubScreen = ParentTransientNavCodec.decodeSubScreen(
+                savedStateHandle.get<String>(ParentTransientNavCodec.KEY_DETAIL_RETURN_SUB_SCREEN),
+            ),
+            subScreen = ParentTransientNavCodec.decodeSubScreen(
+                savedStateHandle.get<String>(ParentTransientNavCodec.KEY_SUB_SCREEN),
+            ),
+            requestedNoticesSegment = ParentTransientNavCodec.sanitizeNoticesSegment(
+                savedStateHandle.get<Int>(ParentTransientNavCodec.KEY_REQUESTED_NOTICES_SEGMENT) ?: 0,
+            ),
         ),
     )
-        private set
+    val navState: StateFlow<ParentTransientNavState> = mutableNavState.asStateFlow()
 
-    var subScreen by mutableStateOf(
-        ParentTransientNavCodec.decodeSubScreen(
-            savedStateHandle.get<String>(ParentTransientNavCodec.KEY_SUB_SCREEN),
-        ),
-    )
-        private set
+    val detailReturnSubScreen: SubScreen
+        get() = mutableNavState.value.detailReturnSubScreen
 
-    var requestedNoticesSegment by mutableIntStateOf(
-        ParentTransientNavCodec.sanitizeNoticesSegment(
-            savedStateHandle.get<Int>(ParentTransientNavCodec.KEY_REQUESTED_NOTICES_SEGMENT) ?: 0,
-        ),
-    )
-        private set
+    val subScreen: SubScreen
+        get() = mutableNavState.value.subScreen
+
+    val requestedNoticesSegment: Int
+        get() = mutableNavState.value.requestedNoticesSegment
 
     fun navigateTo(next: SubScreen) {
-        subScreen = next
+        val current = mutableNavState.value
+        mutableNavState.value = current.copy(subScreen = next)
         savedStateHandle[ParentTransientNavCodec.KEY_SUB_SCREEN] =
-            ParentTransientNavCodec.encodeSubScreen(next, detailReturnSubScreen)
+            ParentTransientNavCodec.encodeSubScreen(next, current.detailReturnSubScreen)
     }
 
     fun updateDetailReturn(target: SubScreen) {
         val safeTarget = if (target is SubScreen.Detail) SubScreen.None else target
-        detailReturnSubScreen = safeTarget
+        val current = mutableNavState.value
+        mutableNavState.value = current.copy(detailReturnSubScreen = safeTarget)
         savedStateHandle[ParentTransientNavCodec.KEY_DETAIL_RETURN_SUB_SCREEN] =
             ParentTransientNavCodec.encodeSubScreen(safeTarget, SubScreen.None)
-        if (subScreen is SubScreen.Detail) {
+        if (current.subScreen is SubScreen.Detail) {
             savedStateHandle[ParentTransientNavCodec.KEY_SUB_SCREEN] =
-                ParentTransientNavCodec.encodeSubScreen(subScreen, safeTarget)
+                ParentTransientNavCodec.encodeSubScreen(current.subScreen, safeTarget)
         }
     }
 
     fun updateNoticesSegment(segment: Int) {
         val clean = ParentTransientNavCodec.sanitizeNoticesSegment(segment)
-        requestedNoticesSegment = clean
+        mutableNavState.value = mutableNavState.value.copy(requestedNoticesSegment = clean)
         savedStateHandle[ParentTransientNavCodec.KEY_REQUESTED_NOTICES_SEGMENT] = clean
     }
 
     fun reset() {
-        subScreen = SubScreen.None
-        detailReturnSubScreen = SubScreen.None
-        requestedNoticesSegment = 0
+        mutableNavState.value = ParentTransientNavState()
         savedStateHandle.remove<String>(ParentTransientNavCodec.KEY_SUB_SCREEN)
         savedStateHandle.remove<String>(ParentTransientNavCodec.KEY_DETAIL_RETURN_SUB_SCREEN)
         savedStateHandle.remove<Int>(ParentTransientNavCodec.KEY_REQUESTED_NOTICES_SEGMENT)

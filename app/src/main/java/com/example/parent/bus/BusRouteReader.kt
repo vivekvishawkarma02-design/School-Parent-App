@@ -148,7 +148,7 @@ class BusRouteReader(
             }
         }
 
-        if (!forceRefresh && cacheFresh && cachedRoute != null) {
+        if (!forceRefresh && cacheFresh) {
             return BusRouteReadResult(
                 route = cachedRoute,
                 origin = RouteCacheOrigin.CACHED_FRESH,

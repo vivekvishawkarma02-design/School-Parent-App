@@ -511,8 +511,8 @@
     <string name="find_school_title">अपना स्कूल खोजें</string>
     <string name="find_school_subtitle">स्कूल कार्यालय से मिला स्कूल कोड दर्ज करें। एक बार चुनने के बाद यह फोन पर सहेजा रहेगा।</string>
     <string name="school_code_label">स्कूल का कोड</string>
-    <string name="school_code_helper">4 से 30 अक्षर या अंक (जैसे SCH01)</string>
-    <string name="school_code_hyphen_hint">हाइफ़न (-) वाले स्कूल कोड इस ऐप में नहीं खुलते। कृपया स्कूल से नया कोड माँगें या पूरा लिंक कोड उपयोग करें।</string>
+    <string name="school_code_helper">4 से 30 अक्षर, अंक या हाइफ़न (-) (जैसे SCH01)</string>
+    <string name="school_code_hyphen_hint">हाइफ़न (-) वाले स्कूल कोड सीधे काम करते हैं — खोजने पर ऐप हाइफ़न के साथ और बिना हाइफ़न दोनों की जाँच करेगा।</string>
     <string name="find_school_button">स्कूल खोजें</string>
     <string name="finding_school_loading">स्कूल खोजा जा रहा है…</string>
     <string name="school_confirm_title">क्या यही आपका स्कूल है?</string>
@@ -537,7 +537,7 @@
     <string name="link_error_school_not_found">स्कूल का कोड नहीं मिला। कृपया स्कूल कार्यालय से जाँच करें।</string>
     <string name="link_error_school_permission_denied">स्कूल कोड खोज अभी उपलब्ध नहीं है। कृपया नीचे \"उन्नत / मेरे पास पूरा लिंक कोड है\" से पूरा कोड दर्ज करें।</string>
     <string name="link_error_school_setup_incomplete">स्कूल सेटअप अभी पूरा नहीं हुआ है। कृपया कुछ समय बाद पुनः प्रयास करें या स्कूल कार्यालय से संपर्क करें।</string>
-    <string name="link_error_school_invalid_format">कृपया 4 से 30 अक्षरों/अंकों का सही स्कूल कोड दर्ज करें।</string>
+    <string name="link_error_school_invalid_format">कृपया 4 से 30 अक्षरों, अंकों या हाइफ़न (-) वाला सही स्कूल कोड दर्ज करें।</string>
     <string name="link_error_child_invalid_format">कृपया 8 अक्षरों का सही बच्चे का कोड (4-4 के समूह में) या पूरा कोड दर्ज करें।</string>
     <string name="link_error_school_mismatch">यह कोड किसी दूसरे स्कूल का है। स्कूल बदलने के लिए \"स्कूल बदलें\" दबाएँ।</string>
     <string name="link_check_school_lookup_title">स्कूल खोज स्थिति</string>

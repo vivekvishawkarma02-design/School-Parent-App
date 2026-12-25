@@ -43,10 +43,10 @@ class SupportReportBuilderTest {
                 timestampMs = now - (30 - i) * 60_000L,
                 errorCode = "E-DATA-$i",
                 areaTag = "data",
-                hint = "err $i user@mail.com organisations/org9/childSummaries/c9 Org9~ZXCV2345 uidAbCdEfGhIjKlMnOpQr 9876543210",
+                hint = "err $i user@example.com organisations/org9/childSummaries/c9 Org9~ZXCV2345 uidAbCdEfGhIjKlMnOpQr 9876543210",
             )
         }
-        val noisyNote = "Cannot open fees for mom@school.in phone 9876543210 token Org9~ZXCV2345 " +
+        val noisyNote = "Cannot open fees for mom@example.net phone 9876543210 token Org9~ZXCV2345 " +
             "path organisations/org9/childSummaries/ch9 uid aBcDeFgHiJkLmNoPqRsTuVwXyZ " +
             "detail ".repeat(60)
 

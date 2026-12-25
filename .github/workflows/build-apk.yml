@@ -53,10 +53,10 @@ jobs:
             echo "Generated fallback debug.keystore."
           fi
 
-      - name: Build Debug APK & Run Unit Tests
+      - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -64,6 +64,70 @@ jobs:
           name: school-parent-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Show failing unit tests
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import os
+          import xml.etree.ElementTree as ET
+
+          def escape_gh_command(text: str) -> str:
+              return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+          xml_files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          if not xml_files:
+              print("No JUnit XML test result files found under app/build/test-results/testDebugUnitTest.")
+              raise SystemExit(0)
+
+          found_failures = []
+          for path in xml_files:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception as exc:
+                  print(f"::warning::Could not parse {path}: {escape_gh_command(str(exc))}")
+                  continue
+              for tc in root.findall("testcase"):
+                  for tag in ("failure", "error"):
+                      node = tc.find(tag)
+                      if node is not None:
+                          cls = tc.attrib.get("classname", "unknown")
+                          name = tc.attrib.get("name", "unknown")
+                          msg = node.attrib.get("message", "")
+                          body = (node.text or msg or "").strip()
+                          snippet = body[:2500]
+                          found_failures.append((cls, name, tag, msg, snippet))
+
+          if not found_failures:
+              print(f"Scanned {len(xml_files)} test suite XML file(s): 0 failing test cases.")
+              raise SystemExit(0)
+
+          print(f"Found {len(found_failures)} failing unit test(s):")
+          for cls, name, tag, msg, snippet in found_failures:
+              print(f"\n=== {cls} > {name} [{tag}] ===")
+              if msg:
+                  print(f"Message: {msg}")
+              if snippet:
+                  print(snippet)
+              summary = f"{cls} > {name} [{tag}]: {snippet or msg}"[:2500]
+              print(f"::error::{escape_gh_command(summary)}")
+          PY
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-parent-unit-test-reports
+          path: |
+            app/build/reports/tests
+            app/build/test-results
+          if-no-files-found: warn
 
       - name: Publish APK to GitHub Release
         env:

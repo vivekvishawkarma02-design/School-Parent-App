@@ -104,9 +104,10 @@ fun SchoolParentApp(
     val addChildUiState by addChildViewModel.uiState.collectAsStateWithLifecycle()
     val busUiState by busViewModel.uiState.collectAsStateWithLifecycle()
     val schoolLookupDiagnostic by SchoolLookupDiagnosticsStore.snapshot.collectAsStateWithLifecycle()
-    val subScreen = navStateViewModel.subScreen
-    val detailReturnSubScreen = navStateViewModel.detailReturnSubScreen
-    val requestedNoticesSegment = navStateViewModel.requestedNoticesSegment
+    val navState by navStateViewModel.navState.collectAsStateWithLifecycle()
+    val subScreen = navState.subScreen
+    val detailReturnSubScreen = navState.detailReturnSubScreen
+    val requestedNoticesSegment = navState.requestedNoticesSegment
     var pendingAddedChildId by remember { mutableStateOf<String?>(null) }
     var pendingSignOutNotice by remember { mutableStateOf(false) }
     var pendingDeleteNotice by remember { mutableStateOf(false) }

@@ -80,7 +80,7 @@ class FeedbackSystemTest {
     @Test
     fun `sanitizer strips stack traces and masks phones emails and aadhaar numbers`() {
         val raw = """
-            java.lang.IllegalStateException: Unable to sync record for 9876543210, email parent.user@gmail.com, ID 1234 5678 9012
+            java.lang.IllegalStateException: Unable to sync record for 9876543210, email parent.user@example.com, ID 1234 5678 9012
                 at com.example.parent.data.Repo.load(Repo.kt:42)
                 at kotlinx.coroutines.Coroutine.run(Coroutine.kt:19)
             Caused by: java.io.IOException: timeout
@@ -92,10 +92,10 @@ class FeedbackSystemTest {
         assertFalse(clean.contains("Caused by:"))
         assertFalse(clean.contains("IllegalStateException"))
         assertFalse(clean.contains("9876543210"))
-        assertFalse(clean.contains("parent.user@gmail.com"))
+        assertFalse(clean.contains("parent.user@example.com"))
         assertFalse(clean.contains("1234 5678 9012"))
         assertTrue(clean.contains("******3210"))
-        assertTrue(clean.contains("p***@gmail.com"))
+        assertTrue(clean.contains("p***@example.com"))
         assertTrue(clean.contains("XXXX-XXXX-9012"))
 
         val stackOnly = FeedbackSanitizer.sanitizeThrowable(

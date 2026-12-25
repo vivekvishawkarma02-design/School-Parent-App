@@ -75,11 +75,11 @@ class FirebaseBusLiveDocSource(
                 }
                 val exists = snap != null && snap.exists()
                 readMeter.onSnapshotReceived(if (exists) 1 else 0)
-                if (!exists) {
+                if (snap == null || !snap.exists()) {
                     onEvent(BusLiveDocEvent.Data(null))
                 } else {
                     val parsed = BusParsers.parseBusLive(
-                        raw = snap?.data.orEmpty(),
+                        raw = snap.data.orEmpty(),
                         orgIdFallback = cleanOrg,
                         busKeyFallback = cleanBus,
                     )

@@ -169,20 +169,20 @@ class CrashReporterAndHardeningTest {
 
     @Test
     fun `CrashLogScrubber strips emails phones and numeric IDs and enforces key whitelist`() {
-        val raw = "Auth failed for parent.demo@gmail.com phone +91 98765 43210 id 1234567890"
+        val raw = "Auth failed for parent.demo@example.com phone +91 98765 43210 id 1234567890"
         val scrubbed = CrashLogScrubber.scrub(raw)
 
-        assertFalse(scrubbed.contains("parent.demo@gmail.com"))
+        assertFalse(scrubbed.contains("parent.demo@example.com"))
         assertFalse(scrubbed.contains("98765"))
         assertFalse(scrubbed.contains("1234567890"))
         assertTrue(scrubbed.contains("[EMAIL]"))
         assertTrue(scrubbed.contains("[NUMBER]"))
 
         val ex = CrashLogScrubber.sanitizeException(
-            IllegalStateException("Doc error for test@school.in phone 9988776655"),
+            IllegalStateException("Doc error for test@example.org phone 9988776655"),
             area = "attendance_load",
         )
-        assertFalse(ex.message.orEmpty().contains("test@school.in"))
+        assertFalse(ex.message.orEmpty().contains("test@example.org"))
         assertFalse(ex.message.orEmpty().contains("9988776655"))
         assertTrue(ex.message.orEmpty().startsWith("[attendance_load]"))
 

@@ -123,7 +123,6 @@ fun ProfileSettingsScreen(
     val safePrivacyUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.privacyPolicyUrl)
     val safeTermsUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.termsUrl)
     val safeSupportEmail = LegalSupportConfig.sanitizeSupportEmail(legalSupportConfig.supportEmail)
-    val notAvailableLabel = stringResource(R.string.ui_not_available)
 
     LazyColumn(
         modifier = modifier
@@ -405,22 +404,24 @@ fun ProfileSettingsScreen(
                     supportEmail = safeSupportEmail,
                     onLaunchFailed = onShowExternalLinkError,
                 )
-                HorizontalDivider()
-                ListItemRow(
-                    title = stringResource(R.string.privacy_policy_link),
-                    subtitle = if (safePrivacyUrl.isBlank()) notAvailableLabel else null,
-                    leadingIcon = Icons.Rounded.Policy,
-                    onClick = onOpenPrivacyPolicy,
-                    testTag = "privacy_link_button",
-                )
-                HorizontalDivider()
-                ListItemRow(
-                    title = stringResource(R.string.terms_link),
-                    subtitle = if (safeTermsUrl.isBlank()) notAvailableLabel else null,
-                    leadingIcon = Icons.Rounded.Description,
-                    onClick = onOpenTerms,
-                    testTag = "terms_link_button",
-                )
+                if (safePrivacyUrl.isNotBlank()) {
+                    HorizontalDivider()
+                    ListItemRow(
+                        title = stringResource(R.string.privacy_policy_link),
+                        leadingIcon = Icons.Rounded.Policy,
+                        onClick = onOpenPrivacyPolicy,
+                        testTag = "privacy_link_button",
+                    )
+                }
+                if (safeTermsUrl.isNotBlank()) {
+                    HorizontalDivider()
+                    ListItemRow(
+                        title = stringResource(R.string.terms_link),
+                        leadingIcon = Icons.Rounded.Description,
+                        onClick = onOpenTerms,
+                        testTag = "terms_link_button",
+                    )
+                }
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 Text(

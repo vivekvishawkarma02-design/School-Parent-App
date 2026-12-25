@@ -28,13 +28,14 @@ class P23SchoolCodeLookupTest {
         assertEquals(4, SchoolCodeNormalizer.MIN_LENGTH)
         assertEquals(30, SchoolCodeNormalizer.MAX_LENGTH)
 
-        // Spaces and hyphens are stripped; output doc id is lowercase.
+        // Spaces are stripped; valid single hyphens are preserved; output doc id is lowercase.
         assertEquals("cpi123", orgCodeDocId("cpi 123"))
-        assertEquals("cpi123", orgCodeDocId("CPI-123"))
+        assertEquals("cpi-123", orgCodeDocId("CPI-123"))
+        assertEquals("example-school-code-2026", orgCodeDocId("example-school-code-2026"))
         assertEquals("demo01", orgCodeDocId(SchoolCodeNormalizer.DEMO_SCHOOL_CODE))
 
-        // Devanagari digits fold to ASCII digits; zero-width/full-width chars fold cleanly.
-        assertEquals("abc1234", orgCodeDocId("ａｂｃ－१२३४\u200B"))
+        // Devanagari digits fold to ASCII digits; zero-width/full-width chars and full-width hyphens fold cleanly.
+        assertEquals("abc-1234", orgCodeDocId("ａｂｃ－१२३४\u200B"))
         assertEquals("ab01", orgCodeDocId("AB ०१"))
 
         // 4-char lower bound & 30-char upper bound are valid; 31-char fails with TooLong.
@@ -51,6 +52,7 @@ class P23SchoolCodeLookupTest {
         assertEquals(len30.lowercase(), orgCodeDocId(len30))
         assertEquals(SchoolCodeNormalizer.ValidationResult.TooLong, SchoolCodeNormalizer.validate(len31))
         assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("AB1"))
+        assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("A-B"))
 
         // 28-char example (used solely as a test fixture, never in docs/UI/logs).
         val example28 = "VIVEKVISHWAKARMA0050GMAILCOM"
@@ -66,6 +68,9 @@ class P23SchoolCodeLookupTest {
             "DEMO01",
             "cpi 123",
             "CPI-123",
+            "example-school-code-2026",
+            "a--b-c",
+            "-abc-123-",
             "ａｂｃ－१२३४\u200B",
             "VIVEKVISHWAKARMA0050GMAILCOM",
         )
@@ -89,16 +94,52 @@ class P23SchoolCodeLookupTest {
             assertEquals(docId, docId.lowercase())
         }
 
-        // Documented limitation: hyphen is stripped by SchoolCodeNormalizer.normalize(), so a
-        // hyphenated doc id on Main (e.g. "cpi-123") can never be matched by Parent lookup.
-        assertFalse(orgCodeDocId("CPI-123").contains('-'))
+        // Hyphenated org codes on Main (e.g. "cpi-123") now preserve their hyphen cleanly.
+        assertEquals("cpi-123", orgCodeDocId("CPI-123"))
     }
 
     @Test
-    fun `lookup client queries lowercase doc id and case-sensitive fake rejects uppercase id`() = runTest {
+    fun `hyphenated normalization handles double hyphens edge hyphens Unicode dashes 31-char and 3-char bounds`() {
+        assertEquals("EXAMPLE-SCHOOL-CODE-2026", SchoolCodeNormalizer.normalizePreservingHyphens("example-school-code-2026"))
+        assertEquals("A-B-C", SchoolCodeNormalizer.normalizePreservingHyphens("a--b-c"))
+        assertEquals("ABC-123", SchoolCodeNormalizer.normalizePreservingHyphens("-abc-123-"))
+        assertEquals("ABC-1234", SchoolCodeNormalizer.normalizePreservingHyphens("ａｂｃ－१२३४\u200B"))
+        assertEquals("AB-CD-12", SchoolCodeNormalizer.normalizePreservingHyphens("ab—cd–12"))
+        assertEquals("AB-CD-12", SchoolCodeNormalizer.normalizePreservingHyphens("ab−cd﹣12"))
+
+        // 3-char hyphenated ("a-b") is below 4-char minimum.
+        assertEquals(SchoolCodeNormalizer.ValidationResult.TooShort, SchoolCodeNormalizer.validate("a-b"))
+        assertTrue(SchoolCodeNormalizer.lookupCandidates("a-b").isEmpty())
+
+        // 31-char hyphenated code fails Main n2 (31 > 30) and falls back to stripped (29 chars).
+        val thirtyOneWithHyphens = "a234567890-234567890-2345678901"
+        assertEquals(31, thirtyOneWithHyphens.length)
+        assertFalse(SchoolCodeNormalizer.isValidHyphenatedCode(SchoolCodeNormalizer.normalizePreservingHyphens(thirtyOneWithHyphens)))
+        assertEquals(
+            SchoolCodeNormalizer.ValidationResult.Valid("A2345678902345678902345678901"),
+            SchoolCodeNormalizer.validate(thirtyOneWithHyphens),
+        )
+        assertEquals(
+            listOf("A2345678902345678902345678901"),
+            SchoolCodeNormalizer.lookupCandidates(thirtyOneWithHyphens),
+        )
+
+        // When stripped form is also > 30 chars, validation returns TooLong and issues zero reads.
+        val thirtyFourWithHyphens = "1234567890-1234567890-123456789012"
+        assertEquals(SchoolCodeNormalizer.ValidationResult.TooLong, SchoolCodeNormalizer.validate(thirtyFourWithHyphens))
+        assertTrue(SchoolCodeNormalizer.lookupCandidates(thirtyFourWithHyphens).isEmpty())
+
+        // 8-char non-hyphenated new code produces only 1 candidate.
+        assertEquals(listOf("FAKE1234"), SchoolCodeNormalizer.lookupCandidates("fake1234"))
+    }
+
+    @Test
+    fun `lookup client queries hyphen-preserving doc id first and falls back to stripped only on not-found`() = runTest {
         val queriedIds = mutableListOf<String>()
         val caseSensitiveDocs = mapOf(
             "sch01" to mapOf<String, Any?>("orgId" to "org_sch", "name" to "Sunrise School"),
+            "example-school-code-2026" to mapOf<String, Any?>("orgId" to "org_legacy_hyphen", "name" to "Legacy Hyphen School"),
+            "fake1234" to mapOf<String, Any?>("orgId" to "org_new8", "name" to "Modern Eight School"),
             "vivekvishwakarma0050gmailcom" to mapOf<String, Any?>("orgId" to "org_28", "name" to "Sample Academy"),
         )
         val meter = ParentReadMeter(isDebugBuild = false)
@@ -113,14 +154,33 @@ class P23SchoolCodeLookupTest {
 
         // Prove our fake rejects uppercase doc ids just like real Firestore.
         assertFalse(caseSensitiveDocs.containsKey("SCH01"))
-        assertFalse(caseSensitiveDocs.containsKey("VIVEKVISHWAKARMA0050GMAILCOM"))
+        assertFalse(caseSensitiveDocs.containsKey("EXAMPLE-SCHOOL-CODE-2026"))
 
+        // Hyphenated doc exists -> found on first query, zero fallback read.
+        val hyphenRes = client.lookupSchoolByCode("example-school-code-2026")
+        assertEquals(
+            SchoolLookupResult.Found(
+                SchoolOrgRecord(code = "EXAMPLE-SCHOOL-CODE-2026", orgId = "org_legacy_hyphen", name = "Legacy Hyphen School"),
+            ),
+            hyphenRes,
+        )
+
+        // Hyphenated doc missing ("sch-01"), stripped doc exists ("sch01") -> falls back cleanly.
         val shortRes = client.lookupSchoolByCode("  sch - 01 ")
         assertEquals(
             SchoolLookupResult.Found(
                 SchoolOrgRecord(code = "SCH01", orgId = "org_sch", name = "Sunrise School"),
             ),
             shortRes,
+        )
+
+        // 8-char new code -> single lookup.
+        val eightRes = client.lookupSchoolByCode("fake1234")
+        assertEquals(
+            SchoolLookupResult.Found(
+                SchoolOrgRecord(code = "FAKE1234", orgId = "org_new8", name = "Modern Eight School"),
+            ),
+            eightRes,
         )
 
         val longRes = client.lookupSchoolByCode("VIVEKVISHWAKARMA0050GMAILCOM")
@@ -131,13 +191,30 @@ class P23SchoolCodeLookupTest {
             longRes,
         )
 
-        // Too-long (31 chars) is rejected client-side before any Firestore read.
-        val tooLongRes = client.lookupSchoolByCode("1234567890ABCDEF1234567890ABCDE")
-        assertEquals(SchoolLookupResult.NotFound, tooLongRes)
+        // Too-long (31 chars) and too-short (3 chars) are rejected client-side before any Firestore read.
+        assertEquals(SchoolLookupResult.NotFound, client.lookupSchoolByCode("1234567890ABCDEF1234567890ABCDE"))
+        assertEquals(SchoolLookupResult.NotFound, client.lookupSchoolByCode("a-b"))
 
-        assertEquals(listOf("sch01", "vivekvishwakarma0050gmailcom"), queriedIds)
-        assertEquals(2, meter.lookupReads)
-        assertEquals(2, meter.serverDocsRead)
+        assertEquals(
+            listOf("example-school-code-2026", "sch-01", "sch01", "fake1234", "vivekvishwakarma0050gmailcom"),
+            queriedIds,
+        )
+        assertEquals(5, meter.lookupReads)
+        assertEquals(4, meter.serverDocsRead)
+    }
+
+    @Test
+    fun `lookup client stops immediately without fallback on primary read failure`() = runTest {
+        val queriedIds = mutableListOf<String>()
+        val client = FirebaseSchoolLookupClient(
+            readMeter = ParentReadMeter(isDebugBuild = false),
+            docFetcher = { docId ->
+                queriedIds += docId
+                OrgCodeDocReadResult.Failure(IllegalStateException("Default FirebaseApp is not initialized"))
+            },
+        )
+        assertEquals(SchoolLookupResult.NotConfigured, client.lookupSchoolByCode("example-school-code-2026"))
+        assertEquals(listOf("example-school-code-2026"), queriedIds)
     }
 
     @Test

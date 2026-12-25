@@ -121,6 +121,98 @@ class PlayPolicyAccessibilityUiTest {
     }
 
     @Test
+    fun `profile hides blank external privacy and terms rows while keeping in-app account deletion visible`() {
+        var deleteClicked = false
+        composeRule.setContent {
+            SchoolParentTheme(darkTheme = false) {
+                ProfileSettingsScreen(
+                    user = AuthUser("u1", "Parent", "parent@example.com", false),
+                    children = emptyList(),
+                    language = AppLanguage.ENGLISH,
+                    themeMode = ThemeMode.LIGHT,
+                    isHindi = false,
+                    onBack = {},
+                    onLanguageChange = {},
+                    onThemeChange = {},
+                    onSignOut = {},
+                    onOpenDeleteRequest = { deleteClicked = true },
+                    onOpenPrivacyPolicy = {},
+                    onOpenTerms = {},
+                    isDemoSession = false,
+                    legalSupportConfig = LegalSupportConfig(
+                        privacyPolicyUrl = "",
+                        termsUrl = "https://[YOUR_HOST_DOMAIN]/terms",
+                        supportEmail = "",
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("privacy_link_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("terms_link_button").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("delete_account_button"))
+        composeRule.onNodeWithTag("delete_account_button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(deleteClicked)
+    }
+
+    @Test
+    fun `profile shows external privacy and terms rows automatically when valid https urls are configured`() {
+        var privacyClicked = false
+        var termsClicked = false
+        composeRule.setContent {
+            SchoolParentTheme(darkTheme = false) {
+                ProfileSettingsScreen(
+                    user = AuthUser("u1", "Parent", "parent@example.com", false),
+                    children = emptyList(),
+                    language = AppLanguage.ENGLISH,
+                    themeMode = ThemeMode.LIGHT,
+                    isHindi = false,
+                    onBack = {},
+                    onLanguageChange = {},
+                    onThemeChange = {},
+                    onSignOut = {},
+                    onOpenDeleteRequest = {},
+                    onOpenPrivacyPolicy = { privacyClicked = true },
+                    onOpenTerms = { termsClicked = true },
+                    isDemoSession = false,
+                    legalSupportConfig = LegalSupportConfig(
+                        privacyPolicyUrl = "https://example.org/privacy",
+                        termsUrl = "https://example.org/terms",
+                        supportEmail = "",
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("privacy_link_button"))
+        composeRule.onNodeWithTag("privacy_link_button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(privacyClicked)
+
+        composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("terms_link_button"))
+        composeRule.onNodeWithTag("terms_link_button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(termsClicked)
+
+        composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("delete_account_button"))
+        composeRule.onNodeWithTag("delete_account_button").assertIsDisplayed()
+    }
+
+    @Test
     fun `open source licenses screen renders library notices`() {
         composeRule.setContent {
             SchoolParentTheme(darkTheme = true) {
