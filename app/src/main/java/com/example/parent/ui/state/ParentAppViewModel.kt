@@ -492,7 +492,7 @@ class ParentAppViewModel(
                             preferences?.clearSelectedChildId()
                             preferences?.clearAllPreferences()
                             dataSource.clearSession()
-                            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
+                            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication<Application>())
                             invokeFirestoreWipe()
                         }
                         activeSessionUid = result.user.uid
@@ -590,9 +590,9 @@ class ParentAppViewModel(
         if (activeSessionUid != null && activeSessionUid != demoUser.uid) {
             persistedChildId = null
             savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
-            preferences?.clearAllPreferences()
+            viewModelScope.launch { preferences?.clearAllPreferences() }
             dataSource.clearSession()
-            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
+            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication<Application>())
         }
         activeSessionUid = demoUser.uid
         appLockStateMachine.onSessionReady(
@@ -1030,7 +1030,7 @@ class ParentAppViewModel(
                         preferences?.clearSelectedChildId()
                     }
                     preferences?.clearHomeworkTokensForChild(summary.child.id)
-                    com.example.parent.data.NoticeUnreadStore(getApplication()).clearChild(uid, summary.child.id)
+                    com.example.parent.data.NoticeUnreadStore(getApplication<Application>()).clearChild(uid, summary.child.id)
                     val unlinkedBusKey = summary.child.transport?.busKey.orEmpty().trim()
                     val unlinkedOrgId = summary.child.orgId.trim()
                     val stillUsedBySibling = unlinkedBusKey.isNotEmpty() && _uiState.value.children.any {

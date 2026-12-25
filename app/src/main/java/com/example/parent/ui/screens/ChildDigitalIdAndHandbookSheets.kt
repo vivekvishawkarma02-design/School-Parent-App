@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Payments
@@ -37,6 +36,7 @@ import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.FormModalSheet
 import com.example.parent.ui.theme.DemoBadge
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -62,7 +62,7 @@ internal fun ChildDigitalIdCardSheet(
         testTag = "digital_id_card_sheet",
         actions = {
             SecondaryButton(
-                text = stringResource(R.string.dialog_ok),
+                text = stringResource(R.string.ok_label),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "digital_id_card_close_button",
@@ -115,7 +115,12 @@ internal fun ChildDigitalIdCardSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = child.classSectionLabel(isHindi),
+                        text = ParentDisplayFormatters.formatClassAndRoll(
+                            className = child.className,
+                            section = child.section,
+                            rollNumber = "",
+                            isHindi = isHindi,
+                        ).ifBlank { child.className },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary,
@@ -169,7 +174,7 @@ internal fun ParentHandbookSheet(
         testTag = "parent_handbook_sheet",
         actions = {
             SecondaryButton(
-                text = stringResource(R.string.dialog_ok),
+                text = stringResource(R.string.ok_label),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "parent_handbook_close_button",

@@ -104,6 +104,29 @@ fun NoticesAndDiaryScreen(
     var noticeFilter by rememberSaveable { mutableStateOf(NoticeFilterKind.ALL) }
     var diaryQuery by rememberSaveable { mutableStateOf("") }
     var diaryFilter by rememberSaveable { mutableStateOf(DiaryFilterKind.ALL) }
+    val loadedNotices = (noticesState as? ScreenDataState.Content)?.data.orEmpty()
+    val sortedNotices = remember(loadedNotices) {
+        loadedNotices.sortedWith(
+            compareByDescending<NoticeItem> { it.pinned }
+                .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
+        )
+    }
+    val unreadCount = remember(sortedNotices, readNoticeIds) {
+        if (readNoticeIds != null) {
+            sortedNotices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
+        } else {
+            0
+        }
+    }
+    val filteredNotices = remember(sortedNotices, noticeQuery, noticeFilter, readNoticeIds, isHindi) {
+        ScreenViewStateMappers.filterNotices(
+            notices = sortedNotices,
+            query = noticeQuery,
+            filter = noticeFilter,
+            readNoticeIds = readNoticeIds,
+            isHindi = isHindi,
+        )
+    }
     val loadedDiaryEntries = (diaryState as? ScreenDataState.Content)?.data.orEmpty()
     val filteredDiary = remember(loadedDiaryEntries, diaryQuery, diaryFilter, isHindi) {
         ScreenViewStateMappers.filterDiaryEntries(
@@ -215,24 +238,6 @@ fun NoticesAndDiaryScreen(
                         }
 
                         is ScreenDataState.Content -> {
-                            val sortedNotices = noticesState.data.sortedWith(
-                                compareByDescending<NoticeItem> { it.pinned }
-                                    .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
-                            )
-                            val unreadCount = if (readNoticeIds != null) {
-                                sortedNotices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
-                            } else {
-                                0
-                            }
-                            val filteredNotices = remember(sortedNotices, noticeQuery, noticeFilter, readNoticeIds, isHindi) {
-                                ScreenViewStateMappers.filterNotices(
-                                    notices = sortedNotices,
-                                    query = noticeQuery,
-                                    filter = noticeFilter,
-                                    readNoticeIds = readNoticeIds,
-                                    isHindi = isHindi,
-                                )
-                            }
                             item(key = "notices_search") {
                                 FormField(
                                     value = noticeQuery,
