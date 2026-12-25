@@ -67,7 +67,9 @@ class MainActivity : FragmentActivity() {
                 onDispose {}
             }
 
-            val shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isLocked
+            // Keep FLAG_SECURE active on authenticated screens whenever App Lock is enabled
+            // so Android never captures sensitive report-card/fee thumbnails in Recents.
+            val shouldSecureWindow = uiState.currentScreen == AppScreen.MAIN && uiState.appLock.isEnabled
             DisposableEffect(shouldSecureWindow) {
                 if (shouldSecureWindow) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
