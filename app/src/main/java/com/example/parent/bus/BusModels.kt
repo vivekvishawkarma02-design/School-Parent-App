@@ -148,6 +148,8 @@ data class ChildBusStatus(
     val shift: BusShift? = null,
     val stopName: String = "",
     val updatedAtMs: Long = 0L,
+    val boardedStopOrder: Int? = null,
+    val droppedStopOrder: Int? = null,
 )
 
 data class BusEtaEstimate(

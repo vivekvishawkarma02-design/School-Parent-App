@@ -793,4 +793,5 @@
     <string name="child_unlinked_subtitle">If you received a new link code from the school, you can link again below.</string>
     <string name="child_unlinked_relink_button">Link again</string>
     <string name="offline_banner_retry_button">Retry</string>
+    <string name="bus_boarding_stop_order_format">Stop #%1$d</string>
 </resources>

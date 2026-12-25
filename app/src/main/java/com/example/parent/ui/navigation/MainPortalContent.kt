@@ -256,6 +256,8 @@ internal fun MainPortalContent(
                 vibrationEnabled = env.vibrationEnabled,
                 onVibrationToggle = callbacks.onVibrationToggle,
                 onOpenReportProblem = callbacks.onOpenReportProblem,
+                isOffline = !uiState.isOnline,
+                onRetrySync = callbacks.onRefresh,
                 modifier = contentModifier,
             )
 

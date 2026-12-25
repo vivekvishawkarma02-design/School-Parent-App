@@ -61,6 +61,7 @@ import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.DestructiveButton
 import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.ListItemRow
+import com.example.parent.ui.design.OfflineBanner
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.SectionHeader
 import com.example.parent.ui.theme.AppTopHeader
@@ -115,6 +116,8 @@ fun ProfileSettingsScreen(
     vibrationEnabled: Boolean = true,
     onVibrationToggle: (Boolean) -> Unit = {},
     onOpenReportProblem: () -> Unit = {},
+    isOffline: Boolean = false,
+    onRetrySync: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val bottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
@@ -151,6 +154,12 @@ fun ProfileSettingsScreen(
                 topSpacingAfterInset = 0.dp,
                 bottomSpacing = 0.dp,
             )
+        }
+
+        if (isOffline) {
+            item(key = "profile_offline_banner") {
+                OfflineBanner(isOffline = true, onRetry = onRetrySync)
+            }
         }
 
         // 1. Child & account

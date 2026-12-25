@@ -183,6 +183,7 @@ internal fun BusShiftBoardingCards(
     activeShift: BusShift,
     onSelectShift: (BusShift) -> Unit,
     modifier: Modifier = Modifier,
+    route: com.example.parent.bus.BusRoute? = null,
 ) {
     val visibleShifts = resolveVisibleBoardingShifts(childTransportShift)
     val showBoth = visibleShifts.size > 1
@@ -211,6 +212,7 @@ internal fun BusShiftBoardingCards(
                 status = status,
                 selected = false,
                 onClick = null,
+                route = route,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
@@ -228,6 +230,7 @@ internal fun BusShiftBoardingCards(
                                 status = status,
                                 selected = activeShift == shift,
                                 onClick = { onSelectShift(shift) },
+                                route = route,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -244,6 +247,7 @@ internal fun BusShiftBoardingCards(
                                 status = status,
                                 selected = activeShift == shift,
                                 onClick = { onSelectShift(shift) },
+                                route = route,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -260,6 +264,7 @@ private fun ShiftBoardingCardItem(
     status: ChildBusStatus?,
     selected: Boolean,
     onClick: (() -> Unit)?,
+    route: com.example.parent.bus.BusRoute? = null,
     modifier: Modifier = Modifier,
 ) {
     val isEvening = shift == BusShift.EVENING
@@ -267,6 +272,7 @@ private fun ShiftBoardingCardItem(
     val cardTag = if (isEvening) "bus_shift_card_evening" else "bus_shift_card_morning"
     val chipTag = if (isEvening) "bus_shift_chip_evening" else "bus_shift_chip_morning"
     val timeTag = if (isEvening) "bus_shift_time_evening" else "bus_shift_time_morning"
+    val stopTag = if (isEvening) "bus_shift_stop_evening" else "bus_shift_stop_morning"
 
     val boardingState = status?.status ?: BusBoardingStatus.WAITING
     val (chipLabelRes, chipTone) = when (boardingState) {
@@ -283,6 +289,25 @@ private fun ShiftBoardingCardItem(
         -> null
     }
     val formattedTime = eventEpochMs?.let { BusTrackingEngine.formatIstHhMm(it) }
+    val eventStopOrder = when (boardingState) {
+        BusBoardingStatus.DROPPED -> status?.droppedStopOrder ?: status?.boardedStopOrder
+        BusBoardingStatus.BOARDED -> status?.boardedStopOrder
+        BusBoardingStatus.WAITING,
+        BusBoardingStatus.ABSENT,
+        -> null
+    }
+    val resolvedRouteStopName = if (eventStopOrder != null && route != null) {
+        route.stopsForShift(shift).firstOrNull { it.order == eventStopOrder }?.name?.trim().orEmpty()
+    } else {
+        ""
+    }
+    val boardingStopLabel = resolvedRouteStopName
+        .ifBlank { status?.stopName?.trim().orEmpty() }
+        .ifBlank {
+            eventStopOrder?.let { order ->
+                stringResource(R.string.bus_boarding_stop_order_format, order)
+            }.orEmpty()
+        }
 
     InfoCard(
         modifier = modifier.defaultMinSize(minHeight = DesignTokens.Touch.minTarget),
@@ -314,6 +339,17 @@ private fun ShiftBoardingCardItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag(timeTag),
+            )
+        }
+        if (boardingStopLabel.isNotBlank()) {
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+            Text(
+                text = boardingStopLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(stopTag),
             )
         }
     }

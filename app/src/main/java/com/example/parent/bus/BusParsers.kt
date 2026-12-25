@@ -269,6 +269,8 @@ object BusParsers {
         val dateKey = asCleanString(sanitized["dateKey"])
             .ifBlank { asCleanString(sanitized["date"]) }
             .ifBlank { cleanDateFallback }
+        val boardedStopOrder = asIntOrNull(sanitized["boardedStopOrder"])?.takeIf { it in 0..200 }
+        val droppedStopOrder = asIntOrNull(sanitized["droppedStopOrder"])?.takeIf { it in 0..200 }
         return ChildBusStatus(
             dateKeyIst = dateKey,
             status = status,
@@ -277,6 +279,8 @@ object BusParsers {
             shift = parseShift(sanitized["shift"]),
             stopName = asCleanString(sanitized["stopName"]).ifBlank { asCleanString(sanitized["stop"]) },
             updatedAtMs = (asEpochMsOrNull(sanitized["updatedAtMs"]) ?: 0L).coerceAtLeast(0L),
+            boardedStopOrder = boardedStopOrder,
+            droppedStopOrder = droppedStopOrder,
         )
     }
 
