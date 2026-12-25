@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Campaign
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -406,10 +408,17 @@ private fun DiaryFilterChip(
     testTag: String,
     onClick: () -> Unit,
 ) {
+    val allowTwoLines = LocalDensity.current.fontScale >= 1.5f
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text = label, maxLines = 1) },
+        label = {
+            Text(
+                text = label,
+                maxLines = if (allowTwoLines) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         shape = RoundedCornerShape(DesignTokens.Radius.button),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
@@ -502,6 +511,8 @@ private fun NoticeListCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
         val noticeBody = (if (isHindi) notice.bodyHi else notice.bodyEn).trim()
         if (noticeBody.isNotBlank()) {
@@ -523,12 +534,20 @@ private fun NoticeListCard(
             if (isDemoSession) {
                 DemoBadge()
             }
-            Text(
-                text = stringResource(R.string.tap_to_view),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tap_to_view),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -606,6 +625,8 @@ private fun DiaryListCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
         val diaryDescription = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
         if (diaryDescription.isNotBlank()) {
@@ -656,12 +677,20 @@ private fun DiaryListCard(
             if (isDemoSession) {
                 DemoBadge()
             }
-            Text(
-                text = stringResource(R.string.tap_to_view),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tap_to_view),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
