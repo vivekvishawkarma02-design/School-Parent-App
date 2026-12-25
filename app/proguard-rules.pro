@@ -4,6 +4,7 @@
 # Below are targeted rules for Play Console & Firebase Crashlytics deobfuscation and runtime reflection hooks.
 
 -keepattributes SourceFile,LineNumberTable
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -renamesourcefileattribute SourceFile
 
 # Note: ChildSummaryMapper reads Firestore Map<String, Any?> manually via Kotlin constructors

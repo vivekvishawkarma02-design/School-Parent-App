@@ -322,6 +322,7 @@ fun ProfileSettingsScreen(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
+                val notificationsCd = stringResource(R.string.notifications_label)
                 ListItemRow(
                     title = stringResource(R.string.notifications_label),
                     subtitle = stringResource(R.string.notifications_coming_soon),
@@ -332,7 +333,10 @@ fun ProfileSettingsScreen(
                             checked = false,
                             onCheckedChange = {},
                             enabled = false,
-                            modifier = Modifier.testTag("notifications_disabled_switch"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { contentDescription = notificationsCd }
+                                .testTag("notifications_disabled_switch"),
                         )
                     },
                 )

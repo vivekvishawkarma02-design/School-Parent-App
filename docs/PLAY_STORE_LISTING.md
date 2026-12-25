@@ -22,7 +22,7 @@
   • Fee Summary & Receipts: Check pending fee breakdowns, installment schedules, and receipts recorded at your school counter (this app does not collect online payments).
   • Exam Results & Subject Marks: Review published report card grades and subject-wise marks when released by your school.
   • Homework Diary & School Notices: Track teacher diary notes, due dates, pinned announcements, and unread notices.
-  • School Bus Route & Status (when enabled by your school): View your child's assigned bus stop, scheduled route, today's boarding status, and school-shared bus updates with approximate arrival estimates.
+  • School Bus Route & Boarding Status: View your child's assigned bus stop, morning/evening scheduled timings, and daily boarding status when published by your school. (Note: real-time live map GPS tracking is a school-gated companion feature and is enabled only when supported by your school's transport service).
   • Multiple Children Support: Link one or more children in two simple steps using your school code and the one-time child code provided by your school office (full link tokens are also supported).
   • Optional Device App Lock: Protect children's updates with your phone's built-in fingerprint, face lock, or screen PIN.
   • Bilingual Interface: Switch cleanly between Hindi (हिंदी) and English with Light/Dark/System themes.
@@ -40,7 +40,7 @@
   • फ़ीस विवरण व रसीदें: बकाया शुल्क, किस्त अनुसूची और विद्यालय काउंटर से जारी रसीदें देखें (यह ऐप ऑनलाइन भुगतान नहीं लेता)।
   • परीक्षा परिणाम: विद्यालय द्वारा जारी अंक तालिका और विषयवार अंक।
   • गृहकार्य व स्कूल सूचनाएँ: डायरी कार्य, अंतिम तिथि अनुस्मारक और विद्यालय की ज़रूरी सूचनाएँ।
-  • स्कूल बस मार्ग और स्थिति (जब आपके स्कूल द्वारा सक्षम हो): अपने बच्चे का बस स्टॉप, समय-सारणी, आज की बोर्डिंग स्थिति और स्कूल द्वारा साझा बस अपडेट व अनुमानित पहुँच समय देखें।
+  • स्कूल बस मार्ग और बोर्डिंग स्थिति: अपने बच्चे का निर्धारित बस स्टॉप, सुबह/शाम का समय और दैनिक बोर्डिंग स्थिति देखें (ध्यान दें: रीयल-टाइम लाइव मैप GPS ट्रैकिंग एक अतिरिक्त सेवा है और यह तभी सक्रिय होती है जब आपके विद्यालय की ट्रांसपोर्ट सेवा द्वारा इसे सक्षम किया गया हो)।
   • एक से अधिक बच्चों का जुड़ाव: स्कूल कोड और एक बार के बच्चे के कोड से दो आसान चरणों में अपने बच्चों की प्रोफ़ाइल तुरंत जोड़ें।
   • वैकल्पिक ऐप लॉक: फ़ोन के फ़िंगरप्रिंट, फ़ेस या स्क्रीन लॉक से सुरक्षा।
   • द्विभाषी (हिंदी और English) व डार्क/लाइट थीम।
@@ -49,21 +49,21 @@
   ```
 
 - **What's New (`v1.0` Initial Release):**
-  `Initial release for parents: find your school with your school code, enter your child's one-time code, and view attendance, fees, exam results, homework diary, and notices in Hindi or English.` *(Have lawyer/CA approve)*
+  `Initial release for parents: find your school with your school code, enter your child's one-time code, and view attendance, fees, exam results, homework diary, and notices in Hindi or English.` *([OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें])*
 
 ---
 
 ## 2. App Metadata & Play Console Categorization
 
-> *(Confirm every selection in Play Console; have lawyer/CA approve)*
+> *([OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें] Confirm every selection in Play Console with your legal counsel)*
 
 - **App / Game:** App | **Free / Paid:** Free
-- **Category:** **Education** *(or Parenting — Education is standard for school companion portals)*
+- **Category:** **Education** *(or Parenting — Education is standard for school companion portals)* `[OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें]`
 - **Tags:** Education, School, Parent Portal *(max 5 allowed in Console)*
-- **Content Rating (IARC):** Likely **Everyone / 3+ (PEGI 3 / ESRB E)** — educational/informational read-only utility, zero user-generated public chat or violence; banner/interstitial ads capped at `MAX_AD_CONTENT_RATING_PG` via `MobileAds.setRequestConfiguration`. Complete the IARC questionnaire accurately inside Play Console.
+- **Content Rating (IARC):** Likely **Everyone / 3+ (PEGI 3 / ESRB E)** — educational/informational read-only utility, zero user-generated public chat or violence; banner/interstitial ads strictly capped at `MAX_AD_CONTENT_RATING_G` (`RequestConfiguration.MAX_AD_CONTENT_RATING_G` verified in `AdManager.kt:122`). Complete the IARC questionnaire accurately inside Play Console `[OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें]`.
 - **Target Audience & Families Policy:**
-  - Select **18 and over (Parents / Legal Guardians only)**.
-  - Do **NOT** enroll in Google Play's **Designed for Families** / children's category: this app is operated by adult parents/guardians (`Google Sign-In` + optional biometric/PIN lock + standard AdMob PG ads, no `tagForChildDirectedTreatment`) and explicitly targets adults. Make sure store screenshots/copy emphasize "for parents and guardians" rather than appealing directly to young children *(have lawyer/CA approve)*.
+  - Select **18 and over (Parents / Legal Guardians only)** `[OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें]`.
+  - Do **NOT** enroll in Google Play's **Designed for Families** / children's category: this app is operated by adult parents/guardians (`Google Sign-In` via `CredentialManager` + optional biometric/PIN lock + AdMob G ads, `tagForChildDirectedTreatment = false` in `AdManager.kt:120`) and explicitly targets adult guardians. Make sure store screenshots/copy emphasize "for parents and guardians" rather than appealing directly to children `[OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें]`.
 - **Ads Declaration:** **Yes, my app contains ads** (Google AdMob banners + post-task interstitials; gated by Google UMP consent SDK & Firebase Remote Config).
 - **Government Apps / Financial Features:** Not a government app; does **not** accept online payments or financial transactions.
 
@@ -71,7 +71,7 @@
 
 ## 3. Data Safety Form Table (Audited Directly from Codebase)
 
-> **Have lawyer/CA approve** all Play Console Data Safety answers against current Google SDK disclosures (Firebase Auth, Firestore, Remote Config, Crashlytics, App Check/Play Integrity, Credential Manager, Google Mobile Ads, UMP).
+> **Have lawyer/CA approve** all Play Console Data Safety answers against current Google SDK disclosures (Firebase Auth, Firestore, Remote Config, Crashlytics, App Check/Play Integrity, Credential Manager, Google Mobile Ads, UMP). `[OWNER TO CONFIRM — Play Console / Play नीति पन्ने पर देखें]`
 
 | Question / Data Type | Declaration | Shared? | Purpose(s) | Exact Code Source & Notes |
 |---|---|---|---|---|
@@ -100,16 +100,37 @@
 
 ---
 
-## 5. Screenshots Checklist (Phone & Tablet)
+## 5. Screenshots Checklist & Plan (Phone & Tablet)
 
-Prepare clean screenshots (16:9 or 9:16 portrait PNG/JPEG, `min 320px`, `max 3840px`; upload with **live/clean data — NEVER debug badges, error banners, or `Demo Mode` pill visible**):
-1. **Home / Overview:** Clean child header, attendance glance, quick fee status, homework shortcut.
-2. **Attendance Calendar:** Monthly % bar + color-coded calendar grid.
-3. **Fee Summary & Receipts:** Pending dues card, installment schedule, receipt detail sheet.
-4. **Exam Results:** Result card + subject-wise breakdown modal.
-5. **Notices & Homework Diary:** Pinned/unread notices + homework due-today/tomorrow filters.
-6. **Profile / Security / Dark Mode:** Language toggle (`हिंदी` / `English`), Dark theme showcase, optional App Lock setting.
-7. **Feature Graphic (`1024 × 500 px` PNG/JPEG)** + **Hi-res App Icon (`512 × 512 px` PNG)**.
+Prepare clean, professional screenshots (9:16 portrait PNG/JPEG, `min 320px`, `max 3840px`; recommended `1080 × 1920 px`).
+- **कड़े नियम:** किसी भी स्क्रीनशॉट में कोई असली स्कूल नाम/लोगो/कोड नहीं होना चाहिए। कोई असली बच्चे का नाम या असली फ़ोटो नहीं। किसी भी स्क्रीनशॉट में `Demo Mode` की पीली पट्टी, एरर बैनर, या डिबग बैज नहीं दिखना चाहिए।
+- **काल्पनिक टेस्ट डेटा (Synthetic Demo Data):**
+  - स्कूल नाम: `"आदर्श पब्लिक स्कूल"` (Hindi) / `"Model Public School"` (English)
+  - छात्र नाम: `"आरव शर्मा"` (Class 5-A, Roll 12) और `"अनन्या शर्मा"` (Class 2-B, Roll 08)
+  - रसीद नंबर: `"RCP-2026-001"` (भुगतान प्रकार: `"Bank Counter"`)
+  - बस नंबर: `"DL-01-AB-1234"` (रूट: `"Sector 21 Main Gate"`)
+
+### स्क्रीनशॉट योजना (8 Screens Plan):
+1. **Screen 1 — Home / Dashboard (होम व छात्र सारांश):**
+   - शीर्ष पर बच्चे का प्रोफ़ाइल कार्ड (`आरव शर्मा, कक्षा 5-A, आदर्श पब्लिक स्कूल`), 91% मासिक उपस्थिति की त्वरित झलक, बकाया शुल्क स्थिति, और आज के गृहकार्य का शॉर्टकट।
+2. **Screen 2 — Attendance Calendar (उपस्थिति और मासिक कैलेंडर):**
+   - दिसंबर 2026 का 30-दिन का रंग-कोडित कैलेंडर ग्रिड (हरा: उपस्थित, लाल: अनुपस्थित, पीला: अवकाश) और उपस्थिति प्रतिशत बार।
+3. **Screen 3 — Fee Summary & Receipts (शुल्क सारांश व रसीदें):**
+   - बकाया शुल्क कार्ड, अगली देय तिथि, किस्त समय-सारणी, और स्कूल काउंटर से जारी आधिकारिक रसीद की विवरण शीट (साफ़ नोट: "ऑनलाइन भुगतान नहीं लिया जाता")।
+4. **Screen 4 — Exam Results (परीक्षा परिणाम व अंकतालिका):**
+   - टर्म 1 परीक्षा परिणाम कार्ड (कुल अंक, प्रतिशत 89%, ग्रेड A), और विषयवार अंक (गणित, विज्ञान, हिंदी, अंग्रेज़ी) का मॉडल दृश्य।
+5. **Screen 5 — Homework Diary & Notices (गृहकार्य डायरी व स्कूल सूचनाएँ):**
+   - कक्षा 5 की डायरी प्रविष्टियाँ, आज व कल की देय तिथियाँ, और स्कूल द्वारा जारी पिन की गई आधिकारिक सूचनाएँ।
+6. **Screen 6 — School Bus Route & Boarding (स्कूल बस रूट व बोर्डिंग स्थिति):**
+   - बच्चे का निर्धारित स्टॉप (`Sector 21 Main Gate`), सुबह/शाम का समय (`07:30 AM / 02:15 PM`), और दैनिक बोर्डिंग स्थिति चिप (`बोर्डेड / WAITING`)।
+7. **Screen 7 — Two-Step Child Link Flow (स्कूल कोड व पर्ची कोड से जोड़ना):**
+   - दो आसान चरणों वाला कार्ड: पहले चरण में स्कूल कोड (`SCH01`) द्वारा विद्यालय की पुष्टि, और दूसरे चरण में 8-अक्षर का पर्ची कोड (`XXXX XXXX`) डालने का सुरक्षित दृश्य।
+8. **Screen 8 — Profile, Theme & Security (डार्क मोड व ऐप सुरक्षा):**
+   - डार्क थीम में प्रोफ़ाइल स्क्रीन, हिंदी/अंग्रेज़ी भाषा बदलने का टॉगल, और डिवाइस बायोमेट्रिक ऐप लॉक (फ़िंगरप्रिंट/फ़ेस लॉक) का विकल्प।
+
+- **अतिरिक्त ग्राफ़िक्स:**
+  - **Feature Graphic (`1024 × 500 px` PNG/JPEG):** स्वच्छ द्विभाषी शीर्षक `"School Parent — अभिभावकों के लिए स्कूल साथी ऐप"` बिना किसी एक स्कूल के ट्रेडमार्क के।
+  - **Hi-res App Icon (`512 × 512 px` PNG):** आधिकारिक अडैप्टिव आइकन।
 
 ---
 

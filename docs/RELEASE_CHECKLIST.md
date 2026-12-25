@@ -50,3 +50,11 @@
 - [x] Created `docs/QA_PARENT_LINK_REAL_PHONE.md` (11 plain-Hindi real-phone cases with `"deploy से पहले"` / `"deploy के बाद"` columns), `docs/PLAY_PERMISSIONS_PARENT.md`, and `docs/DATA_INVENTORY_PARENT.md`.
 - [ ] Owner runs all 11 cases in `docs/QA_PARENT_LINK_REAL_PHONE.md` before and after Main Firestore rules deploy and fills `"deploy से पहले"` / `"deploy के बाद"`.
 - [ ] `[OWNER TO CONFIRM]` Owner verifies Play Console Data Safety, Advertising ID, Target Audience (18+ / Minors policy), public HTTPS Privacy/Deletion URLs, and support email (`docs/PLAY_PERMISSIONS_PARENT.md`, `docs/DATA_INVENTORY_PARENT.md`) with legal counsel.
+
+## H. Release (R8) Build, Flag Register, Large Font & Play Listing (P27) / रिलीज़ (R8) जाँच, फ़्लैग्स और पहुँच
+- [x] `:app:assembleRelease` tested with temporary signing keystore: R8 minification and resource shrinking succeed (release APK ~7.18 MB, classes.dex, mapping.txt generated with 0 missing classes).
+- [x] Merged release manifest verified: `DebugUncaughtExceptionHandler` and `DebugCrashInitProvider` stripped, `android:debuggable` is false/absent, `usesCleartextTraffic="false"`, `firebase-appcheck-debug` not present.
+- [x] `docs/REMOTE_CONFIG_FLAGS_PARENT.md` created with complete 20-flag register table, safe rollout order, and locked by `P27RemoteConfigFlagRegistryTest`.
+- [x] Accessibility at 200% fontScale (`fontScale = 2.0f`) tested across all 5 primary tabs (Home, Fees, Attendance, Bus, Profile) and TwoStepAddChildCard (`P27AccessibilityAndLargeFontTest`): fixed missing `minimumInteractiveComponentSize()` + `contentDescription` on `notifications_disabled_switch` in `ProfileSettingsScreen.kt`; all touch targets >= 48dp, zero clipping/overlap, 100% strings parity between Hindi and English (0 missing).
+- [x] Play Store Listing aligned (`docs/PLAY_STORE_LISTING.md`): Bus Live GPS tracking marked as feature-flagged / companion capability, AdMob rating corrected to G, school-agnostic synthetic demo data (fake names "आरव शर्मा" / "Aarav Sharma") specified for 8-screenshot plan, zero real school logos.
+- [ ] **Real-phone release APK verification:** [सत्यापित नहीं — sandbox में Robolectric से release APK नहीं चलाया जा सकता] Install release APK/AAB on a real Android phone and verify clean app launch, Google Sign-In, and navigation to main screen.
