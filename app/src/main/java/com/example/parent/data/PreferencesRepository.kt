@@ -113,11 +113,13 @@ interface ParentPreferences {
     suspend fun setAdFirstSessionStartedAtMs(epochMs: Long) {}
     suspend fun setAdDailyInterstitialState(dateIst: String, count: Int) {}
     suspend fun setHomeworkDone(childKey: String, entryId: String, done: Boolean) {}
+    suspend fun clearHomeworkTokensForChild(childKey: String) {}
     suspend fun setVibrationEnabled(enabled: Boolean) {}
     suspend fun setFirstRunTipsDismissed(dismissed: Boolean) {}
     suspend fun markFirstChildLinkCompleted() {}
     suspend fun getCachedBusRoute(orgId: String, busKey: String): CachedBusRouteRecord? = null
     suspend fun saveCachedBusRoute(orgId: String, busKey: String, record: CachedBusRouteRecord) {}
+    suspend fun clearCachedBusRoute(orgId: String, busKey: String) {}
     suspend fun clearAllPreferences() {}
 }
 
@@ -421,6 +423,21 @@ class PreferencesRepository internal constructor(
         }
     }
 
+    override suspend fun clearHomeworkTokensForChild(childKey: String) {
+        val cleanChild = childKey.trim()
+        if (cleanChild.isEmpty()) return
+        val prefix = "$cleanChild\u0000"
+        dataStore.edit { prefs ->
+            val existing = prefs[Keys.HOMEWORK_DONE_TOKENS].orEmpty()
+            val filtered = existing.filterNot { it.startsWith(prefix) }.toSet()
+            if (filtered.isEmpty()) {
+                prefs.remove(Keys.HOMEWORK_DONE_TOKENS)
+            } else if (filtered.size != existing.size) {
+                prefs[Keys.HOMEWORK_DONE_TOKENS] = filtered
+            }
+        }
+    }
+
     override suspend fun setVibrationEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.VIBRATION_ENABLED] = enabled
@@ -470,6 +487,16 @@ class PreferencesRepository internal constructor(
         }.toString()
         dataStore.edit { prefs ->
             prefs[key] = payload
+        }
+    }
+
+    override suspend fun clearCachedBusRoute(orgId: String, busKey: String) {
+        val cleanOrg = orgId.trim()
+        val cleanBus = busKey.trim()
+        if (cleanOrg.isEmpty() || cleanBus.isEmpty()) return
+        val key = busRouteCacheKey(cleanOrg, cleanBus)
+        dataStore.edit { prefs ->
+            prefs.remove(key)
         }
     }
 

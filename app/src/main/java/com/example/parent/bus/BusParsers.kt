@@ -19,8 +19,32 @@ object BusParsers {
     private val SENSITIVE_STRIPPED_KEYS = setOf(
         "driverUid",
         "driverName",
+        "driverPhone",
         "helperUid",
         "helperName",
+        "helperPhone",
+        "conductorName",
+        "conductorPhone",
+        "driverLicenceNo",
+        "licenceNo",
+        "licenseNo",
+        "ownerContractorName",
+        "ownerContractorPhone",
+        "mobile",
+        "phone",
+        "secondMobile",
+        "guardianPhone",
+        "guardianMobile",
+        "guardianName",
+        "fatherName",
+        "motherName",
+        "address",
+        "aadhaar",
+        "aadhaarLast4",
+        "pan",
+        "documentNumber",
+        "contactPhone",
+        "guardianUids",
         "markedBy",
         "markedByUid",
         "markedByName",
@@ -64,6 +88,9 @@ object BusParsers {
             null
         } else {
             asFiniteDoubleOrNull(sanitized["speedMps"])?.takeIf { it >= 0.0 && it <= 80.0 }
+                ?: asFiniteDoubleOrNull(sanitized["speedKmh"])
+                    ?.takeIf { it >= 0.0 && it <= 150.0 }
+                    ?.let { it / 3.6 }
         }
         val headingDeg = if (status == BusTripStatus.ENDED) {
             null
@@ -76,7 +103,18 @@ object BusParsers {
             asFiniteDoubleOrNull(sanitized["accuracyM"])?.takeIf { it >= 0.0 && it <= 5_000.0 }
         }
 
-        val atStopOrder = asIntOrNull(sanitized["atStopOrder"])?.takeIf { it in 1..200 }
+        val explicitAtStopOrder = asIntOrNull(sanitized["atStopOrder"])?.takeIf { it in 0..200 }
+        val atStopFlag = sanitized["atStop"] as? Boolean
+        val atStopOrder = if (status == BusTripStatus.ENDED) {
+            null
+        } else {
+            explicitAtStopOrder
+                ?: if (atStopFlag == true) {
+                    asIntOrNull(sanitized["nextStopOrder"])?.takeIf { it in 0..200 }
+                } else {
+                    null
+                }
+        }
         val atStopId = asCleanString(sanitized["atStopId"])
         val atStopName = asCleanString(sanitized["atStopName"])
         val statusCode = parseBusLiveStatusCode(sanitized["statusCode"])
@@ -137,17 +175,18 @@ object BusParsers {
             ?: 0L).coerceAtLeast(0L)
 
         val shifts = parseRouteShifts(sanitized["shifts"] ?: sanitized["shift"])
+        val shiftStops = parseShiftStopsFromM17Shifts(sanitized["shifts"])
 
         val defaultStops = parseRouteStopsList(sanitized["stops"], preferDropTime = false)
         val stopsByShift = asAnyMap(sanitized["stopsByShift"])
         val rawMorningStops = parseRouteStopsList(
             sanitized["morningStops"] ?: stopsByShift["MORNING"],
             preferDropTime = false,
-        )
+        ).ifEmpty { shiftStops[BusShift.MORNING].orEmpty() }
         val rawEveningStops = parseRouteStopsList(
             sanitized["eveningStops"] ?: stopsByShift["EVENING"],
             preferDropTime = true,
-        )
+        ).ifEmpty { shiftStops[BusShift.EVENING].orEmpty() }
 
         val morningStops = if (rawMorningStops.isNotEmpty()) rawMorningStops else defaultStops
         val eveningStops = if (rawEveningStops.isNotEmpty()) {
@@ -289,7 +328,8 @@ object BusParsers {
         when (raw) {
             is List<*> -> {
                 for (entry in raw) {
-                    val shift = parseShift(entry) ?: continue
+                    val shiftCandidate = if (entry is Map<*, *>) entry["shift"] else entry
+                    val shift = parseShift(shiftCandidate) ?: continue
                     if (shift == BusShift.BOTH) {
                         out += BusShift.MORNING
                         if (out.size < MAX_ROUTE_SHIFTS) out += BusShift.EVENING
@@ -312,6 +352,38 @@ object BusParsers {
         return if (out.isEmpty()) listOf(BusShift.MORNING, BusShift.EVENING) else out.toList()
     }
 
+    private fun parseShiftStopsFromM17Shifts(raw: Any?): Map<BusShift, List<BusRouteStop>> {
+        val list = raw as? List<*> ?: return emptyMap()
+        val out = LinkedHashMap<BusShift, List<BusRouteStop>>(MAX_ROUTE_SHIFTS)
+        for (entry in list) {
+            val map = asAnyMap(entry)
+            if (map.isEmpty()) continue
+            val shift = parseShift(map["shift"]) ?: continue
+            val rawStops = map["stops"] ?: continue
+            when (shift) {
+                BusShift.MORNING -> if (!out.containsKey(BusShift.MORNING)) {
+                    val stops = parseRouteStopsList(rawStops, preferDropTime = false)
+                    if (stops.isNotEmpty()) out[BusShift.MORNING] = stops
+                }
+                BusShift.EVENING -> if (!out.containsKey(BusShift.EVENING)) {
+                    val stops = parseRouteStopsList(rawStops, preferDropTime = true)
+                    if (stops.isNotEmpty()) out[BusShift.EVENING] = stops
+                }
+                BusShift.BOTH -> {
+                    if (!out.containsKey(BusShift.MORNING)) {
+                        val mStops = parseRouteStopsList(rawStops, preferDropTime = false)
+                        if (mStops.isNotEmpty()) out[BusShift.MORNING] = mStops
+                    }
+                    if (!out.containsKey(BusShift.EVENING)) {
+                        val eStops = parseRouteStopsList(rawStops, preferDropTime = true)
+                        if (eStops.isNotEmpty()) out[BusShift.EVENING] = eStops
+                    }
+                }
+            }
+        }
+        return out
+    }
+
     internal fun parseRouteStopsList(raw: Any?, preferDropTime: Boolean): List<BusRouteStop> {
         val list = raw as? List<*> ?: return emptyList()
         val parsed = ArrayList<BusRouteStop>(minOf(list.size, MAX_ROUTE_STOPS))
@@ -327,18 +399,20 @@ object BusParsers {
             if (name.isBlank() && stopId.isBlank()) continue
 
             val order = asIntOrNull(stopMap["order"])
-                ?.takeIf { it in 1..200 }
-                ?: asIntOrNull(stopMap["stopOrder"])?.takeIf { it in 1..200 }
+                ?.takeIf { it in 0..200 }
+                ?: asIntOrNull(stopMap["stopOrder"])?.takeIf { it in 0..200 }
                 ?: (idx + 1)
 
             val scheduledTime = if (preferDropTime) {
                 asCleanString(stopMap["dropTime"])
                     .ifBlank { asCleanString(stopMap["eveningTime"]) }
+                    .ifBlank { asCleanString(stopMap["timeLabel"]) }
                     .ifBlank { asCleanString(stopMap["scheduledTime"]) }
                     .ifBlank { asCleanString(stopMap["time"]) }
             } else {
                 asCleanString(stopMap["pickupTime"])
                     .ifBlank { asCleanString(stopMap["morningTime"]) }
+                    .ifBlank { asCleanString(stopMap["timeLabel"]) }
                     .ifBlank { asCleanString(stopMap["scheduledTime"]) }
                     .ifBlank { asCleanString(stopMap["time"]) }
             }

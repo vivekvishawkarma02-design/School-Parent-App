@@ -490,7 +490,10 @@ class ParentAppViewModel(
                             persistedChildId = null
                             savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
                             preferences?.clearSelectedChildId()
+                            preferences?.clearAllPreferences()
                             dataSource.clearSession()
+                            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
+                            invokeFirestoreWipe()
                         }
                         activeSessionUid = result.user.uid
                         appLockStateMachine.onSessionReady(
@@ -587,7 +590,9 @@ class ParentAppViewModel(
         if (activeSessionUid != null && activeSessionUid != demoUser.uid) {
             persistedChildId = null
             savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+            preferences?.clearAllPreferences()
             dataSource.clearSession()
+            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication())
         }
         activeSessionUid = demoUser.uid
         appLockStateMachine.onSessionReady(
@@ -1023,6 +1028,18 @@ class ParentAppViewModel(
                         persistedChildId = null
                         savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
                         preferences?.clearSelectedChildId()
+                    }
+                    preferences?.clearHomeworkTokensForChild(summary.child.id)
+                    com.example.parent.data.NoticeUnreadStore(getApplication()).clearChild(uid, summary.child.id)
+                    val unlinkedBusKey = summary.child.transport?.busKey.orEmpty().trim()
+                    val unlinkedOrgId = summary.child.orgId.trim()
+                    val stillUsedBySibling = unlinkedBusKey.isNotEmpty() && _uiState.value.children.any {
+                        it.child.id != summary.child.id &&
+                            it.child.orgId.trim() == unlinkedOrgId &&
+                            it.child.transport?.busKey.orEmpty().trim() == unlinkedBusKey
+                    }
+                    if (unlinkedOrgId.isNotEmpty() && unlinkedBusKey.isNotEmpty() && !stillUsedBySibling) {
+                        preferences?.clearCachedBusRoute(unlinkedOrgId, unlinkedBusKey)
                     }
                     dataSource.refreshNow(uid)
                     feedbackController.showSuccess(localizedString(R.string.remove_child_success_banner))
