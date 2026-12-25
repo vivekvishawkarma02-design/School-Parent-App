@@ -55,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.parent.R
 import com.example.parent.data.AttendanceCalendarBuilder
 import com.example.parent.data.AttendanceMonthGrid
@@ -638,12 +637,6 @@ private fun AttendanceMonthCalendarCard(
 
 @Composable
 private fun AttendanceWeekdayHeader() {
-    val fontScale = LocalDensity.current.fontScale
-    val weekdayStyle = if (fontScale >= 1.6f) {
-        MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp)
-    } else {
-        MaterialTheme.typography.labelSmall
-    }
     val weekdayLabels = listOf(
         stringResource(R.string.day_mon),
         stringResource(R.string.day_tue),
@@ -655,12 +648,12 @@ private fun AttendanceWeekdayHeader() {
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         weekdayLabels.forEach { label ->
             Text(
                 text = label,
-                style = weekdayStyle,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
@@ -805,17 +798,6 @@ private fun CalendarDayCell(
     val visual = rememberAttendanceStatusVisual(day.status)
     val toneColors = rememberStatusToneColors(visual.tone)
     val shape = RoundedCornerShape(DesignTokens.Radius.sm)
-    val fontScale = LocalDensity.current.fontScale
-    val dayNumberStyle = if (fontScale >= 1.6f) {
-        MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp)
-    } else {
-        MaterialTheme.typography.labelMedium
-    }
-    val codeStyle = if (fontScale >= 1.6f) {
-        MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp)
-    } else {
-        MaterialTheme.typography.labelSmall
-    }
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = DesignTokens.Touch.minTarget)
@@ -827,7 +809,7 @@ private fun CalendarDayCell(
                 contentDescription = "${day.dayOfMonth}: ${visual.label} (${visual.code})"
             }
             .testTag(testTag)
-            .padding(vertical = DesignTokens.Spacing.xxs, horizontal = 2.dp),
+            .padding(vertical = DesignTokens.Spacing.xxs, horizontal = 1.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -836,7 +818,7 @@ private fun CalendarDayCell(
         ) {
             Text(
                 text = day.dayOfMonth.toString(),
-                style = dayNumberStyle,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,
@@ -844,7 +826,7 @@ private fun CalendarDayCell(
             )
             Text(
                 text = visual.code,
-                style = codeStyle,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,

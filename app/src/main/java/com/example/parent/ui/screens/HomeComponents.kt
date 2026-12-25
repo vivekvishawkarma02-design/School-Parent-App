@@ -228,9 +228,8 @@ internal fun HomeTodayStatsGrid(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
     ) {
         SectionHeader(title = stringResource(R.string.home_today_section))
-        val fontScale = LocalDensity.current.fontScale
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val useSingleColumn = maxWidth < 300.dp || fontScale >= 1.6f
+            val useSingleColumn = maxWidth < 300.dp
             if (useSingleColumn) {
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                     StatCard(
