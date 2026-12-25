@@ -4,20 +4,24 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Campaign
@@ -39,12 +43,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
@@ -123,7 +129,7 @@ internal fun HomeSelectedChildCard(
                         text = classRoll,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -168,10 +174,17 @@ internal fun HomeChildChipRow(
                 } else {
                     summary.child.displayName(isHindi)
                 }
+                val allowTwoLines = LocalDensity.current.fontScale >= 1.5f
                 FilterChip(
                     selected = selected,
                     onClick = { onSelectChild(index) },
-                    label = { Text(text = chipLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = {
+                        Text(
+                            text = chipLabel,
+                            maxLines = if (allowTwoLines) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Person,
@@ -186,6 +199,7 @@ internal fun HomeChildChipRow(
                         borderColor = MaterialTheme.colorScheme.outlineVariant,
                     ),
                     modifier = Modifier
+                        .widthIn(max = 280.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("child_chip_${summary.child.id}"),
                 )
@@ -214,51 +228,98 @@ internal fun HomeTodayStatsGrid(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
     ) {
         SectionHeader(title = stringResource(R.string.home_today_section))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-        ) {
-            StatCard(
-                label = stringResource(R.string.home_stat_attendance),
-                value = attendanceText,
-                icon = Icons.Rounded.CheckCircle,
-                tone = attendanceTone,
-                onClick = onOpenAttendance,
-                testTag = "home_stat_attendance",
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                label = stringResource(R.string.home_stat_homework),
-                value = homeworkDueToday.toString(),
-                icon = Icons.AutoMirrored.Rounded.MenuBook,
-                tone = if (homeworkDueToday > 0) StatusTone.WARNING else StatusTone.INFO,
-                onClick = onOpenDiary,
-                testTag = "home_stat_homework",
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-        ) {
-            StatCard(
-                label = stringResource(R.string.home_stat_fees),
-                value = feeDueText,
-                icon = Icons.Rounded.AccountBalanceWallet,
-                tone = if (hasDueFees) StatusTone.WARNING else StatusTone.SUCCESS,
-                onClick = onOpenFees,
-                testTag = "home_stat_fees",
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                label = stringResource(R.string.home_stat_notices),
-                value = unreadNoticesCount.toString(),
-                icon = Icons.Rounded.Campaign,
-                tone = if (unreadNoticesCount > 0) StatusTone.INFO else StatusTone.NEUTRAL,
-                onClick = onOpenNotices,
-                testTag = "home_stat_notices",
-                modifier = Modifier.weight(1f),
-            )
+        val fontScale = LocalDensity.current.fontScale
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val useSingleColumn = maxWidth < 300.dp || fontScale >= 1.6f
+            if (useSingleColumn) {
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                    StatCard(
+                        label = stringResource(R.string.home_stat_attendance),
+                        value = attendanceText,
+                        icon = Icons.Rounded.CheckCircle,
+                        tone = attendanceTone,
+                        onClick = onOpenAttendance,
+                        testTag = "home_stat_attendance",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.home_stat_homework),
+                        value = homeworkDueToday.toString(),
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        tone = if (homeworkDueToday > 0) StatusTone.WARNING else StatusTone.INFO,
+                        onClick = onOpenDiary,
+                        testTag = "home_stat_homework",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.home_stat_fees),
+                        value = feeDueText,
+                        icon = Icons.Rounded.AccountBalanceWallet,
+                        tone = if (hasDueFees) StatusTone.WARNING else StatusTone.SUCCESS,
+                        onClick = onOpenFees,
+                        testTag = "home_stat_fees",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.home_stat_notices),
+                        value = unreadNoticesCount.toString(),
+                        icon = Icons.Rounded.Campaign,
+                        tone = if (unreadNoticesCount > 0) StatusTone.INFO else StatusTone.NEUTRAL,
+                        onClick = onOpenNotices,
+                        testTag = "home_stat_notices",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    ) {
+                        StatCard(
+                            label = stringResource(R.string.home_stat_attendance),
+                            value = attendanceText,
+                            icon = Icons.Rounded.CheckCircle,
+                            tone = attendanceTone,
+                            onClick = onOpenAttendance,
+                            testTag = "home_stat_attendance",
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatCard(
+                            label = stringResource(R.string.home_stat_homework),
+                            value = homeworkDueToday.toString(),
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            tone = if (homeworkDueToday > 0) StatusTone.WARNING else StatusTone.INFO,
+                            onClick = onOpenDiary,
+                            testTag = "home_stat_homework",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    ) {
+                        StatCard(
+                            label = stringResource(R.string.home_stat_fees),
+                            value = feeDueText,
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            tone = if (hasDueFees) StatusTone.WARNING else StatusTone.SUCCESS,
+                            onClick = onOpenFees,
+                            testTag = "home_stat_fees",
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatCard(
+                            label = stringResource(R.string.home_stat_notices),
+                            value = unreadNoticesCount.toString(),
+                            icon = Icons.Rounded.Campaign,
+                            tone = if (unreadNoticesCount > 0) StatusTone.INFO else StatusTone.NEUTRAL,
+                            onClick = onOpenNotices,
+                            testTag = "home_stat_notices",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -382,6 +443,7 @@ internal fun HomeTransportSummaryCard(
                     shape = RoundedCornerShape(DesignTokens.Radius.button),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     modifier = Modifier
+                        .defaultMinSize(minHeight = DesignTokens.Touch.minTarget)
                         .minimumInteractiveComponentSize()
                         .testTag("home_track_bus_button"),
                 ) {
@@ -394,6 +456,9 @@ internal fun HomeTransportSummaryCard(
                     Text(
                         text = "${stringResource(R.string.track_bus_button)}$etaSuffix",
                         style = MaterialTheme.typography.labelLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -507,13 +572,22 @@ internal fun HomeSummaryCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
