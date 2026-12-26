@@ -78,11 +78,11 @@ class BusContractV11UnitTest {
     )
 
     @Test
-    fun featureFlag_defaultsFalse_andParsesStrictly() {
+    fun featureFlag_defaultsTrue_andParsesStrictly() {
         val defaults = ParentBusConfig.defaultMap()
-        assertEquals(false, defaults[ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT])
+        assertEquals(true, defaults[ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT])
         assertEquals(false, defaults[ParentBusConfig.KEY_BUS_LIVE_ENABLED_PARENT])
-        assertFalse(ParentBusConfig().busContractV11EnabledParent)
+        assertTrue(ParentBusConfig().busContractV11EnabledParent)
 
         assertTrue(
             ParentBusConfig.fromMap(mapOf(ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT to true))
@@ -93,6 +93,10 @@ class BusContractV11UnitTest {
                 .busContractV11EnabledParent,
         )
         assertFalse(
+            ParentBusConfig.fromMap(mapOf(ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT to false))
+                .busContractV11EnabledParent,
+        )
+        assertFalse(
             ParentBusConfig.fromMap(mapOf(ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT to "yes"))
                 .busContractV11EnabledParent,
         )
@@ -100,7 +104,7 @@ class BusContractV11UnitTest {
             ParentBusConfig.fromMap(mapOf(ParentBusConfig.KEY_BUS_CONTRACT_V11_ENABLED_PARENT to 1))
                 .busContractV11EnabledParent,
         )
-        assertFalse(ParentBusConfig.fromMap(emptyMap()).busContractV11EnabledParent)
+        assertTrue(ParentBusConfig.fromMap(emptyMap()).busContractV11EnabledParent)
     }
 
     @Test

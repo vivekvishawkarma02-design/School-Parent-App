@@ -46,7 +46,7 @@ data class ParentBusConfig(
         const val KEY_BUS_ROUTE_CACHE_MINUTES = "bus_route_cache_minutes"
 
         const val DEFAULT_BUS_LIVE_ENABLED_PARENT = false
-        const val DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT = false
+        const val DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT = true
         const val DEFAULT_BUS_LIVE_STALE_MINUTES = 10L
         const val DEFAULT_BUS_LIVE_MAX_LISTEN_MINUTES = 30L
         const val DEFAULT_BUS_STATUS_REFRESH_SEC = 60L
@@ -75,7 +75,11 @@ data class ParentBusConfig(
 
         fun fromMap(raw: Map<String, Any?>): ParentBusConfig {
             val enabled = parseStrictBooleanFalseDefault(raw[KEY_BUS_LIVE_ENABLED_PARENT])
-            val contractV11Enabled = parseStrictBooleanFalseDefault(raw[KEY_BUS_CONTRACT_V11_ENABLED_PARENT])
+            val contractV11Enabled = if (raw.containsKey(KEY_BUS_CONTRACT_V11_ENABLED_PARENT)) {
+                parseStrictBooleanFalseDefault(raw[KEY_BUS_CONTRACT_V11_ENABLED_PARENT])
+            } else {
+                DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT
+            }
             val staleMin = parseLongOrDefault(raw[KEY_BUS_LIVE_STALE_MINUTES], DEFAULT_BUS_LIVE_STALE_MINUTES)
             val maxListenMin = parseLongOrDefault(
                 raw[KEY_BUS_LIVE_MAX_LISTEN_MINUTES],
@@ -95,7 +99,11 @@ data class ParentBusConfig(
 
         fun fromRemoteConfig(remoteConfig: FirebaseRemoteConfig): ParentBusConfig {
             val enabled = readStrictBooleanFlag(remoteConfig, KEY_BUS_LIVE_ENABLED_PARENT)
-            val contractV11Enabled = readStrictBooleanFlag(remoteConfig, KEY_BUS_CONTRACT_V11_ENABLED_PARENT)
+            val contractV11Enabled = readStrictBooleanFlag(
+                remoteConfig,
+                KEY_BUS_CONTRACT_V11_ENABLED_PARENT,
+                defaultWhenStatic = DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT,
+            )
 
             val staleMin = runCatching {
                 remoteConfig.getLong(KEY_BUS_LIVE_STALE_MINUTES)
@@ -123,15 +131,19 @@ data class ParentBusConfig(
             ).clamped()
         }
 
-        private fun readStrictBooleanFlag(remoteConfig: FirebaseRemoteConfig, key: String): Boolean {
+        private fun readStrictBooleanFlag(
+            remoteConfig: FirebaseRemoteConfig,
+            key: String,
+            defaultWhenStatic: Boolean = false,
+        ): Boolean {
             return runCatching {
                 val value = remoteConfig.getValue(key)
                 if (value.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) {
-                    false
+                    defaultWhenStatic
                 } else {
                     value.asString().trim().equals("true", ignoreCase = true)
                 }
-            }.getOrDefault(false)
+            }.getOrDefault(defaultWhenStatic)
         }
 
         internal fun parseStrictBooleanFalseDefault(raw: Any?): Boolean {

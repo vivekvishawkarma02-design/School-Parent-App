@@ -37,8 +37,8 @@ class P27RemoteConfigFlagRegistryTest {
             "bus_live_enabled_parent must default to false until enabled in Remote Config",
             ParentBusConfig.DEFAULT_BUS_LIVE_ENABLED_PARENT,
         )
-        assertFalse(
-            "bus_contract_v11_enabled_parent must default to false until backend contract is verified",
+        assertTrue(
+            "bus_contract_v11_enabled_parent defaults to true (matching deployed rules contract)",
             ParentBusConfig.DEFAULT_BUS_CONTRACT_V11_ENABLED_PARENT,
         )
         assertFalse(
@@ -48,7 +48,7 @@ class P27RemoteConfigFlagRegistryTest {
 
         val busDefaults = ParentBusConfig()
         assertFalse(busDefaults.busLiveEnabledParent)
-        assertFalse(busDefaults.busContractV11EnabledParent)
+        assertTrue(busDefaults.busContractV11EnabledParent)
     }
 
     @Test

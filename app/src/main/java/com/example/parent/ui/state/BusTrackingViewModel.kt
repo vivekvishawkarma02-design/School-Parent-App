@@ -565,7 +565,7 @@ class BusTrackingController(
 
         val isFreeDemoBus = currentDemoSession && busKey == DemoBusSimulator.DEMO_BUS_FREE_KEY
         val effectiveFlagForState = if (isFreeDemoBus) false else featureEnabled
-        val contractV11Enabled = !currentDemoSession && cfg.busContractV11EnabledParent
+        val contractV11Enabled = cfg.busContractV11EnabledParent && !isFreeDemoBus
         val childTransportShift = BusParsers.parseShift(transport?.shift)
 
         val liveState = BusTrackingEngine.resolveLiveState(
@@ -656,8 +656,20 @@ class BusTrackingController(
             googleMapsTarget = mapsTarget,
             isContractV11Enabled = contractV11Enabled,
             childTransportShift = childTransportShift,
-            morningBoardingStatus = if (contractV11Enabled) cachedBoardingMorning else null,
-            eveningBoardingStatus = if (contractV11Enabled) cachedBoardingEvening else null,
+            morningBoardingStatus = when {
+                !contractV11Enabled -> null
+                currentDemoSession && busKey == DemoBusSimulator.DEMO_BUS_LIVE_KEY ->
+                    if (activeShift == BusShift.MORNING) boardingStatus else waitingStatus
+                currentDemoSession -> null
+                else -> cachedBoardingMorning
+            },
+            eveningBoardingStatus = when {
+                !contractV11Enabled -> null
+                currentDemoSession && busKey == DemoBusSimulator.DEMO_BUS_LIVE_KEY ->
+                    if (activeShift == BusShift.EVENING) boardingStatus else waitingStatus
+                currentDemoSession -> null
+                else -> cachedBoardingEvening
+            },
         )
 
         val updateAgeSec = liveSnapshot?.updatedAtMs
