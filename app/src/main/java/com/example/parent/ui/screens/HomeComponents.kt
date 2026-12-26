@@ -110,12 +110,28 @@ internal fun HomeSelectedChildCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
         ) {
-            AppAvatar(
-                name = childName,
-                photoUrl = summary.child.photoUrl,
-                contentDescription = stringResource(R.string.single_child_label),
-                size = 46.dp,
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                AppAvatar(
+                    name = childName,
+                    photoUrl = summary.child.photoUrl,
+                    contentDescription = stringResource(R.string.single_child_label),
+                    size = 42.dp,
+                )
+                androidx.compose.material3.FilledTonalIconButton(
+                    onClick = { showIdCardSheetState.value = true },
+                    modifier = Modifier
+                        .size(DesignTokens.Touch.minTarget)
+                        .testTag("home_digital_id_card_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = stringResource(R.string.home_digital_id_card_button),
+                    )
+                }
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = childName,
@@ -137,7 +153,7 @@ internal fun HomeSelectedChildCard(
                         text = classRoll,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -159,17 +175,6 @@ internal fun HomeSelectedChildCard(
             }
             if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
-            }
-            androidx.compose.material3.FilledTonalIconButton(
-                onClick = { showIdCardSheetState.value = true },
-                modifier = Modifier
-                    .size(DesignTokens.Touch.minTarget)
-                    .testTag("home_digital_id_card_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.VerifiedUser,
-                    contentDescription = stringResource(R.string.home_digital_id_card_button),
-                )
             }
             if (onOpenSwitcher != null) {
                 Icon(
