@@ -160,8 +160,10 @@ class ParentChildDetailAndSweepTest {
     @Test
     fun `BusShiftBoardingCards displays resolved boarding stop name at 320dp 2_0x scale`() {
         val route = BusRoute(
+            orgId = "org1",
             busKey = "BUS-01",
             busName = "Bus 1",
+            busNumber = "MH-01-1234",
             morningStops = listOf(
                 BusRouteStop(order = 1, stopId = "s1", name = "Main Chowk", scheduledTime = "07:15"),
                 BusRouteStop(order = 2, stopId = "s2", name = "Green Park Gate", scheduledTime = "07:25"),
