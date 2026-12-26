@@ -450,11 +450,11 @@ class BusReadersAndViewModelTest {
         val child = sampleLiveChild()
         runCurrent()
 
-        // Home only -> status fetch runs, 0 live listeners, 0 route fetches
+        // Home only -> shift-aware status fetch runs (MORNING + EVENING for shift=BOTH under v1.1 default), 0 live listeners, 0 route fetches
         controller.updateEnvironment(child, true, false, true, true, isHomeVisible = true, isBusScreenVisible = false)
         runCurrent()
         assertEquals(0, liveSrc.listenCalls)
-        assertEquals(1, statusSrc.fetchCount)
+        assertEquals(2, statusSrc.fetchCount)
         assertEquals(0, routeSrc.fetchCount)
         assertTrue(controller.uiState.value.toHomeRowState().visible)
 
