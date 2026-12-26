@@ -1,0 +1,245 @@
+package com.example.parent.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.ParentInstitutionMode
+import com.example.parent.model.ParentInstitutionModeResolver
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.theme.StatusTone
+
+/**
+ * Adaptive School vs Coaching Mode & Student/Batch Grouping Hub for the Parent app.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ParentInstitutionModeSelectorCard(
+    children: List<ChildSummary>,
+    isHindi: Boolean,
+    showGroupingSummary: Boolean = true,
+    onOpenResultsOrTests: (() -> Unit)? = null,
+    onOpenFees: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val overrideState = ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
+    val resolvedMode = remember(overrideState.value, children) {
+        ParentInstitutionModeResolver.resolve(overrideState.value, children)
+    }
+    val groups = remember(children, isHindi) {
+        ParentInstitutionModeResolver.groupChildrenByBatchOrClass(children, isHindi)
+    }
+
+    InfoCard(
+        elevated = false,
+        modifier = modifier.testTag("parent_institution_mode_card")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = if (resolvedMode == ParentInstitutionMode.COACHING) {
+                        Icons.Rounded.AutoAwesome
+                    } else {
+                        Icons.Rounded.School
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (isHindi) {
+                        if (resolvedMode == ParentInstitutionMode.COACHING) "कोचिंग व बैच मोड" else "स्कूल मोड"
+                    } else {
+                        if (resolvedMode == ParentInstitutionMode.COACHING) "Coaching & Batch Mode" else "School Mode"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            DesignStatusChip(
+                text = if (isHindi) resolvedMode.labelHi else resolvedMode.labelEn,
+                tone = if (resolvedMode == ParentInstitutionMode.COACHING) StatusTone.INFO else StatusTone.SUCCESS,
+                testTag = "parent_institution_mode_badge"
+            )
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            ParentInstitutionMode.entries.forEach { mode ->
+                val selected = resolvedMode == mode
+                FilterChip(
+                    selected = selected,
+                    onClick = { ParentSuiteLocalPrefs.setInstitutionModeOverride(context, mode) },
+                    label = { Text(if (isHindi) mode.labelHi else mode.labelEn) },
+                    leadingIcon = if (selected) {
+                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("parent_mode_chip_${mode.wireValue}")
+                )
+            }
+        }
+
+        AnimatedContent(
+            targetState = resolvedMode,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "parent_institution_mode_details"
+        ) { mode ->
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                Text(
+                    text = if (mode == ParentInstitutionMode.COACHING) {
+                        if (isHindi) {
+                            "टेस्ट सीरीज़, बैच शेड्यूल और कोचिंग प्रोग्रेस कार्ड के अनुसार लेआउट सक्रिय है।"
+                        } else {
+                            "Organised around coaching batches, test-series ranks, and batch fee slips."
+                        }
+                    } else {
+                        if (isHindi) {
+                            "कक्षा, सेक्शन, होमवर्क और वार्षिक रिपोर्ट कार्ड लेआउट सक्रिय है।"
+                        } else {
+                            "Organised around classes, sections, daily diary, and report cards."
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (showGroupingSummary && groups.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                    ) {
+                        groups.forEach { grp ->
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(
+                                        horizontal = DesignTokens.Spacing.sm,
+                                        vertical = DesignTokens.Spacing.xs
+                                    )
+                                ) {
+                                    Text(
+                                        text = grp.trackName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = grp.childNames.joinToString(", "),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (onOpenResultsOrTests != null || onOpenFees != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                    ) {
+                        onOpenResultsOrTests?.let { openTests ->
+                            FilterChip(
+                                selected = false,
+                                onClick = openTests,
+                                label = {
+                                    Text(
+                                        if (mode == ParentInstitutionMode.COACHING) {
+                                            if (isHindi) "टेस्ट सीरीज़" else "Test Series"
+                                        } else {
+                                            if (isHindi) "परिणाम" else "Results"
+                                        }
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Quiz, contentDescription = null)
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                        onOpenFees?.let { openFees ->
+                            FilterChip(
+                                selected = false,
+                                onClick = openFees,
+                                label = {
+                                    Text(
+                                        if (mode == ParentInstitutionMode.COACHING) {
+                                            if (isHindi) "बैच फ़ीस" else "Batch Fees"
+                                        } else {
+                                            if (isHindi) "फ़ीस विवरण" else "Fee Summary"
+                                        }
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Groups, contentDescription = null)
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

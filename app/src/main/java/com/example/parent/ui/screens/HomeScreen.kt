@@ -680,6 +680,16 @@ private fun HomeLoadedBody(
                 }
             }
 
+            StaggeredGlassEntrance(index = 12) {
+                ParentInstitutionModeSelectorCard(
+                    children = children,
+                    isHindi = isHindi,
+                    showGroupingSummary = true,
+                    onOpenResultsOrTests = onOpenResults,
+                    onOpenFees = onOpenFees,
+                )
+            }
+
             val effectiveUpdatedMs = activeSummary.child.publishedAtMs
                 ?.takeIf { it > 0L }
                 ?: activeSummary.child.updatedAtMs

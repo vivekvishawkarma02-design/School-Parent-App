@@ -302,6 +302,13 @@ fun SignInScreen(
                         testTag = "enter_demo_button",
                     )
                 }
+
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                ParentInstitutionModeSelectorCard(
+                    children = emptyList(),
+                    isHindi = false,
+                    showGroupingSummary = false,
+                )
             }
         }
     }
