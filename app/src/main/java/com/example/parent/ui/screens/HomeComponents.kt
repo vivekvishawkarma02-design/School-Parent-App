@@ -92,6 +92,9 @@ internal fun HomeSelectedChildCard(
         isHindi = isHindi,
     )
     val childName = summary.child.displayName(isHindi)
+    val showIdCardSheetState = androidx.compose.runtime.remember(summary.child.id) {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
 
     InfoCard(
         elevated = true,
@@ -157,6 +160,17 @@ internal fun HomeSelectedChildCard(
             if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
             }
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = { showIdCardSheetState.value = true },
+                modifier = Modifier
+                    .size(DesignTokens.Touch.minTarget)
+                    .testTag("home_digital_id_card_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.VerifiedUser,
+                    contentDescription = stringResource(R.string.home_digital_id_card_button),
+                )
+            }
             if (onOpenSwitcher != null) {
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -164,43 +178,6 @@ internal fun HomeSelectedChildCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        val showIdCardSheetState = androidx.compose.runtime.remember(summary.child.id) {
-            androidx.compose.runtime.mutableStateOf(false)
-        }
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
-        androidx.compose.material3.OutlinedButton(
-            onClick = { showIdCardSheetState.value = true },
-            shape = RoundedCornerShape(DesignTokens.Radius.button),
-            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.primary,
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            contentPadding = PaddingValues(
-                horizontal = DesignTokens.Spacing.md,
-                vertical = DesignTokens.Spacing.xxs,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(
-                    minWidth = DesignTokens.Touch.minTarget,
-                    minHeight = DesignTokens.Touch.minTarget,
-                )
-                .testTag("home_digital_id_card_button"),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.VerifiedUser,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.size(DesignTokens.Spacing.xs))
-            Text(
-                text = stringResource(R.string.home_digital_id_card_button),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
         }
         if (showIdCardSheetState.value) {
             ChildDigitalIdCardSheet(
