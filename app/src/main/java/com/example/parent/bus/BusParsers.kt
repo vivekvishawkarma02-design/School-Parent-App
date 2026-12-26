@@ -88,9 +88,7 @@ object BusParsers {
             null
         } else {
             asFiniteDoubleOrNull(sanitized["speedMps"])?.takeIf { it >= 0.0 && it <= 80.0 }
-                ?: asFiniteDoubleOrNull(sanitized["speedKmh"])
-                    ?.takeIf { it >= 0.0 && it <= 150.0 }
-                    ?.let { it / 3.6 }
+                ?: asFiniteDoubleOrNull(sanitized["speedKmh"])?.takeIf { it in 0.0..150.0 }?.let { it / 3.6 }
         }
         val headingDeg = if (status == BusTripStatus.ENDED) {
             null
@@ -104,12 +102,12 @@ object BusParsers {
         }
 
         val explicitAtStopOrder = asIntOrNull(sanitized["atStopOrder"])?.takeIf { it in 0..200 }
-        val atStopFlag = sanitized["atStop"] as? Boolean
+        val atStopFlag = (sanitized["atStop"] as? Boolean) == true
         val atStopOrder = if (status == BusTripStatus.ENDED) {
             null
         } else {
             explicitAtStopOrder
-                ?: if (atStopFlag == true) {
+                ?: if (atStopFlag) {
                     asIntOrNull(sanitized["nextStopOrder"])?.takeIf { it in 0..200 }
                 } else {
                     null
@@ -464,10 +462,26 @@ object BusParsers {
         val cleaned = LinkedHashMap<String, Any?>(raw.size)
         for ((k, v) in raw) {
             if (k !in SENSITIVE_STRIPPED_KEYS) {
-                cleaned[k] = v
+                cleaned[k] = sanitizeNestedValue(v)
             }
         }
         return cleaned
+    }
+
+    private fun sanitizeNestedValue(value: Any?, depth: Int = 0): Any? {
+        if (depth >= 8) return value
+        return when (value) {
+            is Map<*, *> -> {
+                val out = LinkedHashMap<Any?, Any?>(value.size)
+                for ((k, v) in value) {
+                    if (k is String && k in SENSITIVE_STRIPPED_KEYS) continue
+                    out[k] = sanitizeNestedValue(v, depth + 1)
+                }
+                out
+            }
+            is List<*> -> value.map { sanitizeNestedValue(it, depth + 1) }
+            else -> value
+        }
     }
 
     private fun jsonObjectToMap(obj: JSONObject): Map<String, Any?> {

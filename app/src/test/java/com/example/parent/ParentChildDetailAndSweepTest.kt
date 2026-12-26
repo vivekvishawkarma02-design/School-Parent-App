@@ -201,7 +201,7 @@ class ParentChildDetailAndSweepTest {
             }
         }
         composeRule.onNodeWithTag("bus_shift_card_morning").assertIsDisplayed()
-        composeRule.onNodeWithTag("bus_shift_stop_morning")
+        composeRule.onNodeWithTag("bus_shift_stop_morning", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertTextContains("Green Park Gate")
     }

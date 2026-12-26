@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
@@ -469,7 +470,7 @@ private fun HomeworkFilterChipItem(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text = label, maxLines = 1) },
+        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         shape = RoundedCornerShape(DesignTokens.Radius.button),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,

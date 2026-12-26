@@ -165,6 +165,7 @@ class BusTrackingController(
     private var ageTickerJob: Job? = null
     private var demoTick: Int = 0
     private var demoLatestFrame: DemoBusSimulator.DemoTickFrame? = null
+    private var sessionCleared: Boolean = false
 
     init {
         scope.launch {
@@ -202,6 +203,7 @@ class BusTrackingController(
         isHomeVisible: Boolean,
         isBusScreenVisible: Boolean,
     ) {
+        sessionCleared = false
         val prevChildKey = currentChildSummary?.child?.id.orEmpty()
         val prevBusKey = currentChildSummary?.child?.transport?.busKey.orEmpty()
         val prevBusScreen = currentBusScreenVisible
@@ -503,6 +505,11 @@ class BusTrackingController(
     }
 
     private fun publishUiState(readerStatus: BusLiveReaderStatus) {
+        if (sessionCleared) {
+            _uiState.value = BusTrackingUiState()
+            BusDiagnosticsStore.reset()
+            return
+        }
         val nowMs = nowProvider()
         val cfg = configFlow.value
         val child = currentChildSummary
@@ -674,6 +681,27 @@ class BusTrackingController(
                 errorCodes = errors,
             ),
         )
+    }
+
+    fun clearSessionCaches() {
+        sessionCleared = true
+        stopAll()
+        childStatusReader.clearCache()
+        currentChildSummary = null
+        userSelectedShift = null
+        cachedRoute = null
+        cachedRouteOrigin = RouteCacheOrigin.NONE
+        cachedRouteAgeSec = null
+        routeErrorCode = null
+        loadedRouteKey = ""
+        cachedBoardingStatus = null
+        cachedBoardingMorning = null
+        cachedBoardingEvening = null
+        boardingErrorCode = null
+        demoTick = 0
+        demoLatestFrame = null
+        _uiState.value = BusTrackingUiState()
+        BusDiagnosticsStore.reset()
     }
 
     fun stopAll() {

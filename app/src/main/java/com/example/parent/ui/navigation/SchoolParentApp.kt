@@ -160,6 +160,26 @@ fun SchoolParentApp(
         viewModel.setBannerRouteVisible(showBannerOnCurrentDestination)
     }
 
+    var lastBusSessionUid by remember { mutableStateOf<String?>(null) }
+    var lastLinkedChildIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(uiState.currentUser?.uid, uiState.children, uiState.childrenState) {
+        val currentUid = uiState.currentUser?.uid
+        val isContentLoaded = uiState.childrenState is com.example.parent.ui.state.ScreenDataState.Content
+        val currentChildIds = uiState.children.map { it.child.id }.toSet()
+        val childRemoved = isContentLoaded &&
+            lastLinkedChildIds.isNotEmpty() &&
+            !currentChildIds.containsAll(lastLinkedChildIds)
+        if (currentUid == null || (lastBusSessionUid != null && lastBusSessionUid != currentUid) || childRemoved) {
+            busViewModel.clearSessionCaches()
+        }
+        lastBusSessionUid = currentUid
+        if (currentUid == null) {
+            lastLinkedChildIds = emptySet()
+        } else if (isContentLoaded) {
+            lastLinkedChildIds = currentChildIds
+        }
+    }
+
     LaunchedEffect(
         uiState.selectedChild, uiState.isOnline, uiState.isDemoSession, uiState.isUsingFirestore,
         uiState.currentScreen, uiState.appLock.isLocked, uiState.currentTab, subScreen,

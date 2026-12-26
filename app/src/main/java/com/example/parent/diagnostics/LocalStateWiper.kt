@@ -30,4 +30,21 @@ object LocalStateWiper {
         clearDiagnosticsAndCaches()
         runCatching { NoticeUnreadStore(context.applicationContext).clearAll() }
     }
+
+    suspend fun clearChildSessionStores(
+        context: Context,
+        uid: String?,
+        childId: String,
+        preferences: com.example.parent.data.ParentPreferences?,
+        orgId: String = "",
+        busKey: String = "",
+    ) {
+        runCatching { NoticeUnreadStore(context.applicationContext).clearChild(uid, childId) }
+        preferences?.clearHomeworkTokensForChild(childId)
+        val cleanOrg = orgId.trim()
+        val cleanBus = busKey.trim()
+        if (cleanOrg.isNotEmpty() && cleanBus.isNotEmpty()) {
+            preferences?.clearCachedBusRoute(cleanOrg, cleanBus)
+        }
+    }
 }

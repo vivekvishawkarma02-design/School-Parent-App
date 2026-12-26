@@ -71,6 +71,16 @@ class NoticeUnreadStore(
         _revision.value = _revision.value + 1
     }
 
+    fun clearChild(uid: String?, childId: String) {
+        val cleanChild = childId.trim()
+        if (cleanChild.isEmpty()) return
+        prefs.edit()
+            .remove(bucketKey(uid, cleanChild))
+            .remove(diaryBucketKey(uid, cleanChild))
+            .apply()
+        _revision.value = _revision.value + 1
+    }
+
     fun clearAll() {
         prefs.edit().clear().apply()
         _revision.value = _revision.value + 1

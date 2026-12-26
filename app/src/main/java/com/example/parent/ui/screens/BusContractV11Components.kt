@@ -347,7 +347,7 @@ private fun ShiftBoardingCardItem(
                 text = boardingStopLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale >= 1.5f) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag(stopTag),
             )
