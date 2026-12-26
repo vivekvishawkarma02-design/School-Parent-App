@@ -683,6 +683,17 @@ class BusTrackingController(
         )
     }
 
+    fun stopAll() {
+        busLiveReader.stopListening()
+        stopStatusRefreshTimer()
+        stopDemoLoop()
+        stopAgeTicker()
+    }
+
+    fun clearChildStatusCache() {
+        childStatusReader.clearCache()
+    }
+
     fun clearSessionCaches() {
         sessionCleared = true
         stopAll()
@@ -700,39 +711,9 @@ class BusTrackingController(
         boardingErrorCode = null
         demoTick = 0
         demoLatestFrame = null
-        _uiState.value = BusTrackingUiState()
-        BusDiagnosticsStore.reset()
-    }
-
-    fun stopAll() {
-        busLiveReader.stopListening()
-        stopStatusRefreshTimer()
-        stopDemoLoop()
-        stopAgeTicker()
-    }
-
-    fun clearChildStatusCache() {
-        childStatusReader.clearCache()
-    }
-
-    fun clearSessionCaches() {
-        stopAll()
-        childStatusReader.clearCache()
-        currentChildSummary = null
-        userSelectedShift = null
-        cachedRoute = null
-        cachedRouteOrigin = RouteCacheOrigin.NONE
-        cachedRouteAgeSec = null
-        routeErrorCode = null
-        loadedRouteKey = ""
-        cachedBoardingStatus = null
-        cachedBoardingMorning = null
-        cachedBoardingEvening = null
-        boardingErrorCode = null
-        demoTick = 0
-        demoLatestFrame = null
         BusDiagnosticsStore.replace(BusDiagnosticsSnapshot())
         _uiState.value = BusTrackingUiState()
+        BusDiagnosticsStore.reset()
     }
 }
 

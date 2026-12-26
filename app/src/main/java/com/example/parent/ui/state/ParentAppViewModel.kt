@@ -694,7 +694,7 @@ class ParentAppViewModel(
         val childId = childSummary.child.id
         persistedChildId = childId
         savedStateHandle[KEY_SELECTED_CHILD_ID] = childId
-        val months = computeMonthsForChild(childSummary)
+        val months = childSummary.monthlyAttendance.keys.sorted().ifEmpty { ParentUiState.AVAILABLE_MONTHS }
         val activeMonth = if (_uiState.value.selectedAttendanceMonth in months) {
             _uiState.value.selectedAttendanceMonth
         } else {
