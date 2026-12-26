@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -166,7 +167,7 @@ internal fun HomeSelectedChildCard(
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         com.example.parent.ui.design.SecondaryButton(
             text = stringResource(R.string.home_digital_id_card_button),
-            icon = androidx.compose.material.icons.Icons.Rounded.VerifiedUser,
+            icon = Icons.Rounded.VerifiedUser,
             onClick = { showIdCardSheetState.value = true },
             modifier = Modifier.fillMaxWidth(),
             testTag = "home_digital_id_card_button",
