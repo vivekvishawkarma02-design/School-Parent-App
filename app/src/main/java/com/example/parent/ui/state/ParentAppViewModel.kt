@@ -490,7 +490,10 @@ class ParentAppViewModel(
                             persistedChildId = null
                             savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
                             preferences?.clearSelectedChildId()
+                            preferences?.clearAllPreferences()
                             dataSource.clearSession()
+                            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication<Application>())
+                            invokeFirestoreWipe()
                         }
                         activeSessionUid = result.user.uid
                         appLockStateMachine.onSessionReady(
@@ -587,7 +590,9 @@ class ParentAppViewModel(
         if (activeSessionUid != null && activeSessionUid != demoUser.uid) {
             persistedChildId = null
             savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID)
+            viewModelScope.launch { preferences?.clearAllPreferences() }
             dataSource.clearSession()
+            com.example.parent.diagnostics.LocalStateWiper.clearAllSessionStores(getApplication<Application>())
         }
         activeSessionUid = demoUser.uid
         appLockStateMachine.onSessionReady(
@@ -689,7 +694,7 @@ class ParentAppViewModel(
         val childId = childSummary.child.id
         persistedChildId = childId
         savedStateHandle[KEY_SELECTED_CHILD_ID] = childId
-        val months = computeMonthsForChild(childSummary)
+        val months = childSummary.monthlyAttendance.keys.sorted().ifEmpty { ParentUiState.AVAILABLE_MONTHS }
         val activeMonth = if (_uiState.value.selectedAttendanceMonth in months) {
             _uiState.value.selectedAttendanceMonth
         } else {
@@ -1023,7 +1028,14 @@ class ParentAppViewModel(
                     if (persistedChildId == removedId) {
                         persistedChildId = null; savedStateHandle.remove<String>(KEY_SELECTED_CHILD_ID); preferences?.clearSelectedChildId()
                     }
-                    com.example.parent.diagnostics.LocalStateWiper.clearChildSessionStores(getApplication(), uid, removedId, preferences, summary.child.orgId, summary.child.transport?.busKey.orEmpty())
+                    com.example.parent.diagnostics.LocalStateWiper.clearChildSessionStores(
+                        context = getApplication(),
+                        uid = uid,
+                        childId = removedId,
+                        preferences = preferences,
+                        orgId = summary.child.orgId.trim(),
+                        busKey = resolveUnlinkedChildBusKey(_uiState.value.children, summary.child),
+                    )
                     dataSource.refreshNow(uid)
                     feedbackController.showSuccess(localizedString(R.string.remove_child_success_banner))
                 }
@@ -1322,23 +1334,17 @@ class ParentAppViewModel(
                     return
                 }
 
-                val matchedIdx = persistedChildId?.let { saved ->
-                    list.indexOfFirst { it.child.id == saved }.takeIf { it >= 0 }
-                }
-                val selectedIdx = matchedIdx
-                    ?: _uiState.value.selectedChildIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
-                val chosen = list[selectedIdx]
-                val months = computeMonthsForChild(chosen)
-                val targetMonth = if (_uiState.value.selectedAttendanceMonth in months) {
-                    _uiState.value.selectedAttendanceMonth
-                } else {
-                    months.lastOrNull() ?: ParentUiState.AVAILABLE_MONTHS.last()
-                }
+                val selection = resolveChildSelection(
+                    list = list,
+                    persistedChildId = persistedChildId,
+                    currentSelectedIndex = _uiState.value.selectedChildIndex,
+                    currentAttendanceMonth = _uiState.value.selectedAttendanceMonth,
+                )
                 applyChildSelection(
                     children = list,
-                    selectedIndex = selectedIdx,
-                    availableMonths = months,
-                    monthKey = targetMonth,
+                    selectedIndex = selection.selectedIndex,
+                    availableMonths = selection.availableMonths,
+                    monthKey = selection.targetMonth,
                     isFromCache = loadState.isFromCache,
                 )
             }
@@ -1363,11 +1369,6 @@ class ParentAppViewModel(
                 isFromCache = isFromCache,
             )
         }
-    }
-
-    private fun computeMonthsForChild(summary: ChildSummary): List<String> {
-        val keys = summary.monthlyAttendance.keys.sorted()
-        return if (keys.isNotEmpty()) keys else ParentUiState.AVAILABLE_MONTHS
     }
 
     private suspend fun loadAttendanceFromSource(childId: String, month: String) {

@@ -234,7 +234,7 @@ class AppLockTest {
     }
 
     @Test
-    fun `enabling App Lock requires auth success and stays OFF if no device credential or cancelled`() = runTest {
+    fun `enabling App Lock requires auth success and stays OFF if no device credential or cancelled`() = runTest(testDispatcher) {
         val prefs = FakePreferences(initialLockEnabled = false)
         val authenticator = FakeBiometricAuthenticator(
             availability = BiometricAvailability.NO_CREDENTIAL_ENROLLED,
@@ -285,7 +285,7 @@ class AppLockTest {
     }
 
     @Test
-    fun `cold start with App Lock enabled locks before loading child data and unlocks cleanly`() = runTest {
+    fun `cold start with App Lock enabled locks before loading child data and unlocks cleanly`() = runTest(testDispatcher) {
         val prefs = FakePreferences(
             initialLockEnabled = true,
             initialGraceDelay = AppLockGraceDelay.SECONDS_30,
@@ -317,7 +317,7 @@ class AppLockTest {
     }
 
     @Test
-    fun `SchoolParentApp composes zero child data or ads when locked and OfflineBlockingDialog still renders`() = runTest {
+    fun `SchoolParentApp composes zero child data or ads when locked and OfflineBlockingDialog still renders`() = runTest(testDispatcher) {
         val prefs = FakePreferences(initialLockEnabled = true)
         val connectivity = StubConnectivity(initialOnline = false)
         val vm = ParentAppViewModel(
@@ -348,6 +348,7 @@ class AppLockTest {
         composeRule.onNodeWithTag("home_today_glance").assertDoesNotExist()
         composeRule.onNodeWithTag("floating_bottom_bar").assertDoesNotExist()
         composeRule.onNodeWithTag("ad_banner_container").assertDoesNotExist()
+        advanceUntilIdle()
     }
 
     @Test
@@ -396,7 +397,7 @@ class AppLockTest {
     }
 
     @Test
-    fun `SavedStateHandle and Preferences restore last selected tab and child after process death`() = runTest {
+    fun `SavedStateHandle and Preferences restore last selected tab and child after process death`() = runTest(testDispatcher) {
         val handle = SavedStateHandle(
             mapOf(
                 "parent_last_tab" to MainTab.FEES.name,

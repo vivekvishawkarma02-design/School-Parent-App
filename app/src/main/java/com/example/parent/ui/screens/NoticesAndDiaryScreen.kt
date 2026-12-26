@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Campaign
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -98,8 +100,33 @@ fun NoticesAndDiaryScreen(
     isOffline: Boolean = false,
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(initialSegment.coerceIn(0, 1)) }
+    var noticeQuery by rememberSaveable { mutableStateOf("") }
+    var noticeFilter by rememberSaveable { mutableStateOf(NoticeFilterKind.ALL) }
     var diaryQuery by rememberSaveable { mutableStateOf("") }
     var diaryFilter by rememberSaveable { mutableStateOf(DiaryFilterKind.ALL) }
+    val loadedNotices = (noticesState as? ScreenDataState.Content)?.data.orEmpty()
+    val sortedNotices = remember(loadedNotices) {
+        loadedNotices.sortedWith(
+            compareByDescending<NoticeItem> { it.pinned }
+                .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
+        )
+    }
+    val unreadCount = remember(sortedNotices, readNoticeIds) {
+        if (readNoticeIds != null) {
+            sortedNotices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
+        } else {
+            0
+        }
+    }
+    val filteredNotices = remember(sortedNotices, noticeQuery, noticeFilter, readNoticeIds, isHindi) {
+        ScreenViewStateMappers.filterNotices(
+            notices = sortedNotices,
+            query = noticeQuery,
+            filter = noticeFilter,
+            readNoticeIds = readNoticeIds,
+            isHindi = isHindi,
+        )
+    }
     val loadedDiaryEntries = (diaryState as? ScreenDataState.Content)?.data.orEmpty()
     val filteredDiary = remember(loadedDiaryEntries, diaryQuery, diaryFilter, isHindi) {
         ScreenViewStateMappers.filterDiaryEntries(
@@ -211,14 +238,78 @@ fun NoticesAndDiaryScreen(
                         }
 
                         is ScreenDataState.Content -> {
-                            val sortedNotices = noticesState.data.sortedWith(
-                                compareByDescending<NoticeItem> { it.pinned }
-                                    .thenByDescending { it.publishedAtMs ?: Long.MIN_VALUE },
-                            )
-                            val unreadCount = if (readNoticeIds != null) {
-                                sortedNotices.count { it.id.isNotBlank() && it.id !in readNoticeIds }
-                            } else {
-                                0
+                            item(key = "notices_search") {
+                                FormField(
+                                    value = noticeQuery,
+                                    onValueChange = { noticeQuery = it },
+                                    label = stringResource(R.string.notices_search_label),
+                                    placeholder = stringResource(R.string.notices_search_placeholder),
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    trailingIcon = if (noticeQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(
+                                                onClick = { noticeQuery = "" },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("notices_search_clear_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    testTag = "notices_search_input",
+                                )
+                            }
+                            item(key = "notices_filters") {
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                ) {
+                                    item(key = "notice_filter_all") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_all),
+                                            selected = noticeFilter == NoticeFilterKind.ALL,
+                                            testTag = "notices_filter_all_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.ALL },
+                                        )
+                                    }
+                                    item(key = "notice_filter_important") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_important),
+                                            selected = noticeFilter == NoticeFilterKind.IMPORTANT,
+                                            testTag = "notices_filter_important_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.IMPORTANT },
+                                        )
+                                    }
+                                    item(key = "notice_filter_pinned") {
+                                        DiaryFilterChip(
+                                            label = stringResource(R.string.notices_filter_pinned),
+                                            selected = noticeFilter == NoticeFilterKind.PINNED,
+                                            testTag = "notices_filter_pinned_chip",
+                                            onClick = { noticeFilter = NoticeFilterKind.PINNED },
+                                        )
+                                    }
+                                    if (readNoticeIds != null) {
+                                        item(key = "notice_filter_unread") {
+                                            DiaryFilterChip(
+                                                label = stringResource(R.string.notices_filter_unread),
+                                                selected = noticeFilter == NoticeFilterKind.UNREAD,
+                                                testTag = "notices_filter_unread_chip",
+                                                onClick = { noticeFilter = NoticeFilterKind.UNREAD },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             if (readNoticeIds != null && onMarkAllRead != null && unreadCount > 0) {
                                 item(key = "notices_unread_bar") {
@@ -241,20 +332,37 @@ fun NoticesAndDiaryScreen(
                                     }
                                 }
                             }
-                            itemsIndexed(
-                                items = sortedNotices,
-                                key = { idx, notice -> "notice_${notice.id}_$idx" },
-                            ) { _, notice ->
-                                val isUnread = readNoticeIds != null &&
-                                    notice.id.isNotBlank() &&
-                                    notice.id !in readNoticeIds
-                                NoticeListCard(
-                                    notice = notice,
-                                    isUnread = isUnread,
-                                    isHindi = isHindi,
-                                    isDemoSession = isDemoSession,
-                                    onClick = { onOpenNoticeDetail(notice) },
-                                )
+                            if (filteredNotices.isEmpty()) {
+                                item(key = "notices_no_match") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.Campaign,
+                                        title = stringResource(R.string.notices_no_match_title),
+                                        subtitle = stringResource(R.string.notices_no_match_subtitle),
+                                        actionLabel = stringResource(R.string.notices_reset_filters),
+                                        onActionClick = {
+                                            noticeQuery = ""
+                                            noticeFilter = NoticeFilterKind.ALL
+                                        },
+                                        actionTestTag = "notices_reset_filters_button",
+                                        testTag = "notices_no_match_state",
+                                    )
+                                }
+                            } else {
+                                itemsIndexed(
+                                    items = filteredNotices,
+                                    key = { idx, notice -> "notice_${notice.id}_$idx" },
+                                ) { _, notice ->
+                                    val isUnread = readNoticeIds != null &&
+                                        notice.id.isNotBlank() &&
+                                        notice.id !in readNoticeIds
+                                    NoticeListCard(
+                                        notice = notice,
+                                        isUnread = isUnread,
+                                        isHindi = isHindi,
+                                        isDemoSession = isDemoSession,
+                                        onClick = { onOpenNoticeDetail(notice) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -406,10 +514,17 @@ private fun DiaryFilterChip(
     testTag: String,
     onClick: () -> Unit,
 ) {
+    val allowTwoLines = LocalDensity.current.fontScale >= 1.5f
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = {
+            Text(
+                text = label,
+                maxLines = if (allowTwoLines) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         shape = RoundedCornerShape(DesignTokens.Radius.button),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
@@ -502,6 +617,8 @@ private fun NoticeListCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
         val noticeBody = (if (isHindi) notice.bodyHi else notice.bodyEn).trim()
         if (noticeBody.isNotBlank()) {
@@ -523,12 +640,20 @@ private fun NoticeListCard(
             if (isDemoSession) {
                 DemoBadge()
             }
-            Text(
-                text = stringResource(R.string.tap_to_view),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tap_to_view),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -606,6 +731,8 @@ private fun DiaryListCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
         val diaryDescription = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
         if (diaryDescription.isNotBlank()) {
@@ -656,12 +783,20 @@ private fun DiaryListCard(
             if (isDemoSession) {
                 DemoBadge()
             }
-            Text(
-                text = stringResource(R.string.tap_to_view),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tap_to_view),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }

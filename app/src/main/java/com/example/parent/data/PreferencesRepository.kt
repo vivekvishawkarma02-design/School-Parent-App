@@ -429,8 +429,10 @@ class PreferencesRepository internal constructor(
         val prefix = "$cleanChild\u0000"
         dataStore.edit { prefs ->
             val existing = prefs[Keys.HOMEWORK_DONE_TOKENS].orEmpty()
-            val filtered = existing.filterNot { token -> token.startsWith(prefix) }.toSet()
-            if (filtered.size != existing.size) {
+            val filtered = existing.filterNot { it.startsWith(prefix) }.toSet()
+            if (filtered.isEmpty()) {
+                prefs.remove(Keys.HOMEWORK_DONE_TOKENS)
+            } else if (filtered.size != existing.size) {
                 prefs[Keys.HOMEWORK_DONE_TOKENS] = filtered
             }
         }

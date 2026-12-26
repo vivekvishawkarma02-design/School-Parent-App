@@ -31,7 +31,7 @@ data class AppLockUiState(
  * configurable background grace delays, failure/lockout recovery, and zero-data-leak gating.
  */
 class AppLockStateMachine(
-    private val timeProvider: () -> Long = { SystemClock.elapsedRealtime() },
+    private val timeProvider: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val _state = MutableStateFlow(AppLockUiState())
     val state: StateFlow<AppLockUiState> = _state.asStateFlow()

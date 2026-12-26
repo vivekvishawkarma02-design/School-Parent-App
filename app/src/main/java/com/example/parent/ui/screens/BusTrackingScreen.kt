@@ -192,6 +192,7 @@ fun BusTrackingScreen(
                                 eveningStatus = uiState.eveningBoardingStatus,
                                 activeShift = uiState.activeShift,
                                 onSelectShift = onSelectShift,
+                                route = uiState.route,
                             )
                         } else {
                             BusBoardingAndShiftCard(

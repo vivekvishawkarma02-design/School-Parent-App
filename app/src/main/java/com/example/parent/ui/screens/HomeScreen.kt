@@ -654,7 +654,7 @@ private fun HomeLoadedBody(
                         iconTone = StatusTone.SUCCESS,
                         showDemoBadge = isDemoSession && activeSummary.child.isDemo,
                         testTag = "home_card_event",
-                        onClick = onOpenResults,
+                        onClick = onOpenCalendar,
                     )
                 }
             }

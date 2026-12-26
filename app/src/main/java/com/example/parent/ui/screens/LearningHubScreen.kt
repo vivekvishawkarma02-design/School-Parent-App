@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Schedule
@@ -23,7 +24,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -366,5 +370,19 @@ private fun LearningHubCards(
             onClick = onOpenLibrary,
             testTag = "learning_card_library",
         )
+        var showHandbookSheet by remember { mutableStateOf(false) }
+        ActionCard(
+            title = stringResource(R.string.learning_handbook_title),
+            subtitle = stringResource(R.string.learning_handbook_subtitle),
+            icon = Icons.Rounded.Info,
+            tone = StatusTone.INFO,
+            onClick = { showHandbookSheet = true },
+            testTag = "learning_card_handbook",
+        )
+        if (showHandbookSheet) {
+            ParentHandbookSheet(
+                onDismiss = { showHandbookSheet = false },
+            )
+        }
     }
 }

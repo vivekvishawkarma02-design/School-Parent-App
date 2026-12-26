@@ -235,6 +235,9 @@ class BusTrackingController(
             boardingErrorCode = null
             demoTick = 0
             demoLatestFrame = null
+            if (prevChildKey.isNotEmpty() && newChildKey.isEmpty()) {
+                childStatusReader.clearCache()
+            }
         }
 
         val routeNeededNow = newBusKey.isNotBlank() &&
@@ -680,6 +683,17 @@ class BusTrackingController(
         )
     }
 
+    fun stopAll() {
+        busLiveReader.stopListening()
+        stopStatusRefreshTimer()
+        stopDemoLoop()
+        stopAgeTicker()
+    }
+
+    fun clearChildStatusCache() {
+        childStatusReader.clearCache()
+    }
+
     fun clearSessionCaches() {
         sessionCleared = true
         stopAll()
@@ -697,15 +711,9 @@ class BusTrackingController(
         boardingErrorCode = null
         demoTick = 0
         demoLatestFrame = null
+        BusDiagnosticsStore.replace(BusDiagnosticsSnapshot())
         _uiState.value = BusTrackingUiState()
         BusDiagnosticsStore.reset()
-    }
-
-    fun stopAll() {
-        busLiveReader.stopListening()
-        stopStatusRefreshTimer()
-        stopDemoLoop()
-        stopAgeTicker()
     }
 }
 
@@ -747,6 +755,7 @@ class BusTrackingViewModel(
     fun refreshBoardingStatus() = controller.refreshBoardingStatus()
     fun retryRouteAndResume() = controller.retryRouteAndResume()
     fun resumeLiveAfterTimeout() = controller.resumeLiveAfterTimeout()
+    fun clearChildStatusCache() = controller.clearChildStatusCache()
     fun clearSessionCaches() = controller.clearSessionCaches()
 
     override fun onCleared() {

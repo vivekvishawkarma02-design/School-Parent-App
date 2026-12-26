@@ -336,3 +336,45 @@ internal suspend fun executeSignOutSequence(
     onFinalize()
 }
 
+internal data class ResolvedChildSelection(
+    val selectedIndex: Int,
+    val availableMonths: List<String>,
+    val targetMonth: String,
+)
+
+internal fun resolveChildSelection(
+    list: List<ChildSummary>,
+    persistedChildId: String?,
+    currentSelectedIndex: Int,
+    currentAttendanceMonth: String,
+): ResolvedChildSelection {
+    val matchedIdx = persistedChildId?.let { saved ->
+        list.indexOfFirst { it.child.id == saved }.takeIf { it >= 0 }
+    }
+    val selectedIdx = matchedIdx
+        ?: currentSelectedIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
+    val monthKeys = list[selectedIdx].monthlyAttendance.keys.sorted()
+    val months = if (monthKeys.isNotEmpty()) monthKeys else ParentUiState.AVAILABLE_MONTHS
+    val targetMonth = if (currentAttendanceMonth in months) {
+        currentAttendanceMonth
+    } else {
+        months.lastOrNull() ?: ParentUiState.AVAILABLE_MONTHS.last()
+    }
+    return ResolvedChildSelection(selectedIdx, months, targetMonth)
+}
+
+internal fun resolveUnlinkedChildBusKey(
+    children: List<ChildSummary>,
+    unlinkedChild: com.example.parent.model.ChildProfile,
+): String {
+    val busKey = unlinkedChild.transport?.busKey.orEmpty().trim()
+    val orgId = unlinkedChild.orgId.trim()
+    if (busKey.isEmpty() || orgId.isEmpty()) return ""
+    val stillUsedBySibling = children.any {
+        it.child.id != unlinkedChild.id &&
+            it.child.orgId.trim() == orgId &&
+            it.child.transport?.busKey.orEmpty().trim() == busKey
+    }
+    return if (stillUsedBySibling) "" else busKey
+}
+

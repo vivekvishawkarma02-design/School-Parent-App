@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -647,7 +648,7 @@ private fun AttendanceWeekdayHeader() {
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         weekdayLabels.forEach { label ->
             Text(
@@ -657,7 +658,7 @@ private fun AttendanceWeekdayHeader() {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -808,7 +809,7 @@ private fun CalendarDayCell(
                 contentDescription = "${day.dayOfMonth}: ${visual.label} (${visual.code})"
             }
             .testTag(testTag)
-            .padding(vertical = DesignTokens.Spacing.xxs, horizontal = 2.dp),
+            .padding(vertical = DesignTokens.Spacing.xxs, horizontal = 1.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -821,7 +822,7 @@ private fun CalendarDayCell(
                 fontWeight = FontWeight.SemiBold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = visual.code,
@@ -829,7 +830,7 @@ private fun CalendarDayCell(
                 fontWeight = FontWeight.Bold,
                 color = toneColors.onContainerColor,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
