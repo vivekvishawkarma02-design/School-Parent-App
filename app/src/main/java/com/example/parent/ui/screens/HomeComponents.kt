@@ -276,7 +276,8 @@ internal fun HomeTodayStatsGrid(
     ) {
         SectionHeader(title = stringResource(R.string.home_today_section))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val useSingleColumn = maxWidth < 300.dp
+            // Keep 2x2 grid on 320dp phones (288dp inner width -> ~140dp/card) so cards stay above fold at 2.0x font scale; collapse only for split-screen (<292dp).
+            val useSingleColumn = maxWidth < 260.dp
             if (useSingleColumn) {
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                     StatCard(
