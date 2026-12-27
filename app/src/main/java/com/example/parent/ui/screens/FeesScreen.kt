@@ -31,12 +31,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -45,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
+import com.example.parent.data.ParentSuiteCloudSync
+import com.example.parent.data.ParentSyncedSuitePolicy
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.ui.design.DesignDataErrorState
@@ -91,9 +95,17 @@ fun FeesScreen(
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     isOffline: Boolean = false,
+    orgId: String = "",
     nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
+    val context = LocalContext.current
     var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
+    var syncedPolicy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
+    LaunchedEffect(orgId) {
+        if (orgId.isNotBlank()) {
+            ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { syncedPolicy = it }
+        }
+    }
     val semantics = LocalSemanticColors.current
     val todayIso = remember(nowMsProvider()) { ScreenViewStateMappers.todayIsoIst(nowMsProvider()) }
 
@@ -275,6 +287,7 @@ fun FeesScreen(
                             FeesMultiTemplateAndGatewayCard(
                                 feesSummary = data,
                                 isHindi = isHindi,
+                                gatewayEnabled = syncedPolicy.allowParentOnlineFeeGateway,
                             )
 
                             SectionHeader(

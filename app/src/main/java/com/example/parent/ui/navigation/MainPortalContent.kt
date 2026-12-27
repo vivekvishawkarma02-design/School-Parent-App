@@ -474,6 +474,7 @@ private fun PrimaryTabDestination(
             requiresAppUpdate = uiState.requiresAppUpdate,
             dataErrorKind = uiState.dataErrorKind,
             isOffline = isOffline,
+            orgId = uiState.selectedChild?.child?.orgId.orEmpty(),
             nowMsProvider = env.nowMsProvider,
             modifier = contentModifier,
         )

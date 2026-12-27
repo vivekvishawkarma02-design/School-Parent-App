@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.parent.data.ParentUiPattern
+import com.example.parent.ui.theme.LocalParentUiPattern
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
 
@@ -55,7 +57,25 @@ fun InfoCard(
     testTag: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(DesignTokens.Radius.card)
+    val uiPattern = LocalParentUiPattern.current
+    val cornerRadius = when (uiPattern) {
+        ParentUiPattern.AURORA_GLASS -> DesignTokens.Radius.card
+        ParentUiPattern.CLEAN_PAPER -> 10.dp
+        ParentUiPattern.ROYAL_CAMPUS -> 14.dp
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+    val isDark = MaterialTheme.colorScheme.background.red < 0.25f
+    val borderStroke = when (uiPattern) {
+        ParentUiPattern.AURORA_GLASS -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ParentUiPattern.CLEAN_PAPER -> BorderStroke(
+            1.dp,
+            if (isDark) Color(0xFF475569) else Color(0xFF94A3B8),
+        )
+        ParentUiPattern.ROYAL_CAMPUS -> BorderStroke(
+            1.25.dp,
+            if (isDark) Color(0xFFD9B25F) else Color(0xFFB48228),
+        )
+    }
     val containerColor = if (elevated) {
         MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
@@ -74,7 +94,7 @@ fun InfoCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = DesignTokens.Elevation.none,
         shadowElevation = DesignTokens.Elevation.none,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = borderStroke,
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)

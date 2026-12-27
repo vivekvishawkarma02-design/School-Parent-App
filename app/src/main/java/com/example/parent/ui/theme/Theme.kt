@@ -13,11 +13,14 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.data.ParentUiPattern
 
 data class GlassColors(
     val isDark: Boolean,
@@ -38,6 +41,7 @@ data class SemanticColors(
 )
 
 val LocalReduceMotion = staticCompositionLocalOf { false }
+val LocalParentUiPattern = staticCompositionLocalOf { ParentUiPattern.AURORA_GLASS }
 
 val LocalSemanticColors = staticCompositionLocalOf {
     SemanticColors(
@@ -152,6 +156,7 @@ fun SchoolParentTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val resolvedUiPattern by ParentSuiteLocalPrefs.rememberParentUiPattern(context)
     val resolvedReduceMotion = reduceMotion ?: rememberSystemReduceMotion()
     val resolvedGlassCapability = glassCapability ?: remember(context) {
         GlassCapabilityResolver.detect(context)
@@ -205,16 +210,35 @@ fun SchoolParentTheme(
         )
     }
 
+    val patternShapes = remember(resolvedUiPattern) {
+        when (resolvedUiPattern) {
+            ParentUiPattern.AURORA_GLASS -> GlassShapes
+            ParentUiPattern.CLEAN_PAPER -> Shapes(
+                small = RoundedCornerShape(6.dp),
+                medium = RoundedCornerShape(10.dp),
+                large = RoundedCornerShape(12.dp),
+                extraLarge = RoundedCornerShape(16.dp),
+            )
+            ParentUiPattern.ROYAL_CAMPUS -> Shapes(
+                small = RoundedCornerShape(8.dp),
+                medium = RoundedCornerShape(14.dp),
+                large = RoundedCornerShape(18.dp),
+                extraLarge = RoundedCornerShape(22.dp),
+            )
+        }
+    }
+
     CompositionLocalProvider(
         LocalGlassColors provides glassColors,
         LocalSemanticColors provides semanticColors,
         LocalReduceMotion provides resolvedReduceMotion,
         LocalGlassCapability provides resolvedGlassCapability,
+        LocalParentUiPattern provides resolvedUiPattern,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = schoolParentTypography(isHindi = isHindi),
-            shapes = GlassShapes,
+            shapes = patternShapes,
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides colorScheme.onBackground,

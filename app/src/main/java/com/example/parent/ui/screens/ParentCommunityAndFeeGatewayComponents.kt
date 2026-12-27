@@ -2,6 +2,7 @@ package com.example.parent.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.ThumbUp
@@ -24,14 +27,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +46,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.parent.data.ParentStudyResourceItem
+import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.data.ParentSyncedSuitePolicy
+import com.example.parent.data.ParentVideoRoomItem
+import kotlinx.coroutines.launch
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.FeesSummary
 import com.example.parent.ui.design.DesignKeyValueRow
@@ -157,6 +169,7 @@ internal fun answerParentAiQuery(
 fun FeesMultiTemplateAndGatewayCard(
     feesSummary: FeesSummary,
     isHindi: Boolean,
+    gatewayEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -252,9 +265,16 @@ fun FeesMultiTemplateAndGatewayCard(
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
         SecondaryButton(
-            text = if (isHindi) "ऑनलाइन फ़ीस QR व रसीद देखें" else "UPI Checkout & Receipt Preview",
+            text = if (!gatewayEnabled) {
+                if (isHindi) "ऑनलाइन गेटवे स्कूल द्वारा नियंत्रित" else "Online Pay Restricted by Owner"
+            } else if (isHindi) {
+                "ऑनलाइन फ़ीस QR व रसीद देखें"
+            } else {
+                "UPI Checkout & Receipt Preview"
+            },
             icon = Icons.Rounded.Payments,
-            onClick = { showPaySheet = true },
+            onClick = { if (gatewayEnabled) showPaySheet = true },
+            enabled = gatewayEnabled,
             modifier = Modifier.fillMaxWidth(),
             testTag = "parent_open_fee_gateway_button"
         )
@@ -296,12 +316,58 @@ fun ParentCommunityAndAiModalSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val orgId = summary?.child?.orgId.orEmpty()
+    val schoolLabel = summary?.let { if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn }.orEmpty()
+    val classTag = summary?.child?.className?.ifBlank { "General" } ?: "General"
     var activeTab by remember { mutableIntStateOf(0) }
+    var policy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
     var posts by remember { mutableStateOf(parsePosts(ParentSuiteLocalPrefs.loadCommunityPostsJson(context))) }
+    var studyResources by remember {
+        mutableStateOf(
+            listOf(
+                ParentStudyResourceItem(
+                    id = "seed_parent_card",
+                    kind = "STUDY_CARD",
+                    title = "Daily 5-Minute Active Recall",
+                    subjectOrRoute = classTag,
+                    body = "Have your child summarize today's favorite lesson in 3 clear points before opening notebooks."
+                )
+            )
+        )
+    }
+    var videoRooms by remember { mutableStateOf<List<ParentVideoRoomItem>>(emptyList()) }
+    val selectedQuizAnswers = remember { mutableStateMapOf<String, Int>() }
+    var completedStudyIds by remember { mutableStateOf(ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)) }
     var selectedChannel by remember { mutableStateOf("Class Group") }
     var draftText by remember { mutableStateOf("") }
     var aiInput by remember { mutableStateOf("") }
     var aiOutput by remember { mutableStateOf(answerParentAiQuery("", summary, isHindi)) }
+
+    LaunchedEffect(orgId) {
+        if (orgId.isNotBlank()) {
+            ParentSuiteCloudSync.tryRegisterGuardianSuiteAccess(context, orgId)
+            ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
+                policy = remote
+                ParentSuiteLocalPrefs.setParentUiPattern(context, remote.uiPattern)
+            }
+            ParentSuiteCloudSync.fetchStudyResources(context, orgId).onSuccess { remoteRes ->
+                if (remoteRes.isNotEmpty()) studyResources = remoteRes
+            }
+            ParentSuiteCloudSync.fetchVideoRooms(context, orgId).onSuccess { remoteRooms ->
+                videoRooms = remoteRooms
+            }
+            ParentSuiteCloudSync.fetchCommunityPosts(context, orgId, policy.allowCrossSchoolNetwork).onSuccess { remotePosts ->
+                if (remotePosts.isNotEmpty()) {
+                    val mapped = remotePosts.map {
+                        ParentCommunityPostItem(it.id, it.channel, it.authorAlias, it.body, it.likes)
+                    }
+                    posts = mapped
+                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(mapped))
+                }
+            }
+        }
+    }
 
     FormModalSheet(
         title = if (isHindi) "अभिभावक कम्युनिटी, AI व वीडियो PTM" else "Community Groups, AI Helper & PTM Video",
@@ -315,11 +381,15 @@ fun ParentCommunityAndAiModalSheet(
             )
         }
     ) {
+        if (policy.announcementBanner.isNotBlank()) {
+            StatusMessageBox(tone = StatusTone.INFO, message = policy.announcementBanner)
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
-            listOf("Class Chat", "Parent AI", "Video PTM").forEachIndexed { idx, label ->
+            listOf("Class Chat", "Parent AI", "Video PTM", "Study Hub").forEachIndexed { idx, label ->
                 FilterChip(
                     selected = activeTab == idx,
                     onClick = { activeTab = idx },
@@ -329,7 +399,8 @@ fun ParentCommunityAndAiModalSheet(
                             imageVector = when (idx) {
                                 0 -> Icons.Rounded.Forum
                                 1 -> Icons.Rounded.AutoAwesome
-                                else -> Icons.Rounded.VideoCall
+                                2 -> Icons.Rounded.VideoCall
+                                else -> Icons.Rounded.MenuBook
                             },
                             contentDescription = null
                         )
@@ -343,77 +414,106 @@ fun ParentCommunityAndAiModalSheet(
 
         when (activeTab) {
             0 -> {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-                    listOf("Class Group", "Cross-School Forum").forEach { ch ->
-                        FilterChip(
-                            selected = selectedChannel == ch,
-                            onClick = { selectedChannel = ch },
-                            label = { Text(ch) },
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        )
-                    }
-                }
-                posts.filter { it.channel == selectedChannel }.takeLast(5).forEach { post ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = DesignTokens.Spacing.xxs)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(DesignTokens.Spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${post.authorAlias} · ${post.channel}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(text = post.body, style = MaterialTheme.typography.bodySmall)
-                            }
-                            IconButton(
-                                onClick = {
-                                    val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
-                                    posts = next
-                                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
-                                },
+                if (!policy.allowParentCommunityAccess) {
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = "Community channels are currently restricted by the School Owner."
+                    )
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                        listOf("Class Group", "Cross-School Forum").forEach { ch ->
+                            if (ch == "Cross-School Forum" && !policy.allowCrossSchoolNetwork) return@forEach
+                            FilterChip(
+                                selected = selectedChannel == ch,
+                                onClick = { selectedChannel = ch },
+                                label = { Text(ch) },
                                 modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+                    posts.filter { it.channel == selectedChannel }.takeLast(5).forEach { post ->
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = DesignTokens.Spacing.xxs)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(DesignTokens.Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.ThumbUp, contentDescription = "Like post ${post.likes}")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${post.authorAlias} · ${post.channel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(text = post.body, style = MaterialTheme.typography.bodySmall)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
+                                        posts = next
+                                        ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
+                                        ParentSuiteCloudSync.likeCommunityPost(
+                                            context = context,
+                                            orgId = orgId,
+                                            postId = post.id,
+                                            isCrossSchool = post.channel == "Cross-School Forum"
+                                        )
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.Rounded.ThumbUp, contentDescription = "Like post ${post.likes}")
+                                }
                             }
                         }
                     }
+                    FormField(
+                        value = draftText,
+                        onValueChange = { draftText = it.take(200) },
+                        label = if (isHindi) "नया संदेश या प्रश्न लिखें" else "Ask a class question or post",
+                        singleLine = true
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                    PrimaryButton(
+                        text = if (isHindi) "पोस्ट करें" else "Post to Group",
+                        icon = Icons.AutoMirrored.Rounded.Send,
+                        onClick = {
+                            if (draftText.isNotBlank()) {
+                                val textToSend = draftText.trim()
+                                val isCross = selectedChannel == "Cross-School Forum"
+                                val newPost = ParentCommunityPostItem(
+                                    id = "p_${System.currentTimeMillis()}",
+                                    channel = selectedChannel,
+                                    authorAlias = "$classTag Parent",
+                                    body = textToSend,
+                                    likes = 0
+                                )
+                                val next = posts + newPost
+                                posts = next
+                                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
+                                draftText = ""
+                                if (orgId.isNotBlank()) {
+                                    coroutineScope.launch {
+                                        ParentSuiteCloudSync.publishCommunityPost(
+                                            context = context,
+                                            orgId = orgId,
+                                            schoolName = schoolLabel,
+                                            classTag = classTag,
+                                            authorName = "$classTag Parent",
+                                            body = textToSend,
+                                            isCrossSchool = isCross
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                FormField(
-                    value = draftText,
-                    onValueChange = { draftText = it.take(200) },
-                    label = if (isHindi) "नया संदेश या प्रश्न लिखें" else "Ask a class question or post",
-                    singleLine = true
-                )
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                PrimaryButton(
-                    text = if (isHindi) "पोस्ट करें" else "Post to Group",
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    onClick = {
-                        if (draftText.isNotBlank()) {
-                            val newPost = ParentCommunityPostItem(
-                                id = "p_${System.currentTimeMillis()}",
-                                channel = selectedChannel,
-                                authorAlias = summary?.child?.className?.ifBlank { "Parent" } ?: "Parent",
-                                body = draftText.trim(),
-                                likes = 0
-                            )
-                            val next = posts + newPost
-                            posts = next
-                            ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
-                            draftText = ""
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
             1 -> {
@@ -434,22 +534,156 @@ fun ParentCommunityAndAiModalSheet(
                 StatusMessageBox(tone = StatusTone.INFO, message = aiOutput)
             }
 
+            2 -> {
+                if (!policy.allowParentVideoPtm) {
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = "Video PTM rooms are currently paused by the School Owner."
+                    )
+                } else {
+                    if (videoRooms.isNotEmpty()) {
+                        videoRooms.take(4).forEach { room ->
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = DesignTokens.Spacing.xxs)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(DesignTokens.Spacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = room.topic, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = "Host: ${room.createdByName} · Code: ${room.roomCode}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    SecondaryButton(
+                                        text = if (isHindi) "जुड़ें" else "Join",
+                                        onClick = {
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(room.joinUrl))) }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        val roomCode = "PTM_${summary?.child?.className?.replace(Regex("[^A-Za-z0-9]"), "").orEmpty().ifBlank { "CLASS" }}"
+                        val roomUrl = "https://meet.jit.si/StudySuite_$roomCode"
+                        StatusMessageBox(
+                            tone = StatusTone.INFO,
+                            message = "Join school-controlled PTM & Live Doubt Video Room: $roomCode"
+                        )
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                        SecondaryButton(
+                            text = if (isHindi) "वीडियो रूम खोलें" else "Join PTM Video Room",
+                            icon = Icons.Rounded.VideoCall,
+                            onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(roomUrl))) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
             else -> {
-                val roomCode = "PTM_${summary?.child?.className?.replace(Regex("[^A-Za-z0-9]"), "").orEmpty().ifBlank { "CLASS" }}"
-                val roomUrl = "https://meet.jit.si/StudySuite_$roomCode"
-                StatusMessageBox(
-                    tone = StatusTone.INFO,
-                    message = "Join school-controlled PTM & Live Doubt Video Room: $roomCode"
-                )
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                SecondaryButton(
-                    text = if (isHindi) "वीडियो रूम खोलें" else "Join PTM Video Room",
-                    icon = Icons.Rounded.VideoCall,
-                    onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(roomUrl))) }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!policy.studyToolsEnabled) {
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = "Study flashcards and polls are paused by your school administrator."
+                    )
+                } else {
+                    Text(
+                        text = if (isHindi) {
+                            "स्कूल द्वारा साझा किए गए फ्लैशकार्ड, क्विज़ और पोल (${completedStudyIds.size} पूर्ण):"
+                        } else {
+                            "Teacher-shared Study Flashcards, Quizzes & Polls (${completedStudyIds.size} done):"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                    studyResources.take(6).forEach { res ->
+                        val isDone = res.id in completedStudyIds
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = DesignTokens.Spacing.xxs)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(DesignTokens.Spacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${res.subjectOrRoute} · ${res.kind.replace('_', ' ')}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (isDone) {
+                                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Completed", tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                                Text(text = res.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(text = res.body, style = MaterialTheme.typography.bodySmall)
+                                if (res.quizOptions.isNotEmpty()) {
+                                    val picked = selectedQuizAnswers[res.id]
+                                    res.quizOptions.forEachIndexed { idx, opt ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    selectedQuizAnswers[res.id] = idx
+                                                    ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
+                                                    completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
+                                                },
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = picked == idx,
+                                                onClick = {
+                                                    selectedQuizAnswers[res.id] = idx
+                                                    ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
+                                                    completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
+                                                }
+                                            )
+                                            Text(text = opt, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                    if (picked != null && res.correctOptionIdx >= 0) {
+                                        val isRight = picked == res.correctOptionIdx
+                                        DesignStatusChip(
+                                            text = if (isRight) "Great answer!" else "Option ${res.correctOptionIdx + 1} is highlighted",
+                                            tone = if (isRight) StatusTone.SUCCESS else StatusTone.INFO
+                                        )
+                                    }
+                                } else {
+                                    SecondaryButton(
+                                        text = if (isDone) "Reviewed ✓" else "Mark Reviewed",
+                                        onClick = {
+                                            ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
+                                            completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

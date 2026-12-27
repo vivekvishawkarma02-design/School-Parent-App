@@ -19,8 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,9 +153,15 @@ fun ReportProblemSheet(
     onShareOverride: ((String) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
+    var selectedCategory by rememberSaveable { mutableStateOf("General Feedback") }
     var noteText by rememberSaveable { mutableStateOf("") }
-    val previewText = remember(baseInput, noteText) {
-        SupportReportBuilder.build(baseInput.copy(optionalNote = noteText))
+    val previewText = remember(baseInput, selectedCategory, noteText) {
+        val taggedNote = if (noteText.isBlank()) {
+            "[$selectedCategory]"
+        } else {
+            "[$selectedCategory] $noteText"
+        }
+        SupportReportBuilder.build(baseInput.copy(optionalNote = taggedNote))
     }
 
     val titleText = stringResource(R.string.report_problem_title)
@@ -230,6 +238,22 @@ fun ReportProblemSheet(
         )
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.md))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        ) {
+            listOf("General Feedback", "Academic Query", "Fee / Receipt", "Bus Route", "App Issue").forEach { cat ->
+                FilterChip(
+                    selected = selectedCategory == cat,
+                    onClick = { selectedCategory = cat },
+                    label = { Text(cat) },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
 
         FormField(
             value = noteText,

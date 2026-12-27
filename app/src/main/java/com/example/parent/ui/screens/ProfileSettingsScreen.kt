@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +50,8 @@ import com.example.parent.R
 import com.example.parent.ads.DebugConsentGeography
 import com.example.parent.auth.AuthUser
 import com.example.parent.data.LegalSupportConfig
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.data.ParentUiPattern
 import com.example.parent.model.AppLanguage
 import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildSummary
@@ -324,6 +327,32 @@ fun ProfileSettingsScreen(
                         label = { Text(stringResource(R.string.theme_dark)) },
                         modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_dark_chip"),
                     )
+                }
+
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                val context = LocalContext.current
+                val currentPattern by ParentSuiteLocalPrefs.rememberParentUiPattern(context)
+                Text(
+                    text = if (isHindi) "सूट UI स्टाइल पैटर्न" else "Suite UI Pattern",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                ) {
+                    ParentUiPattern.entries.forEach { pattern ->
+                        FilterChip(
+                            selected = currentPattern == pattern,
+                            onClick = { ParentSuiteLocalPrefs.setParentUiPattern(context, pattern) },
+                            label = { Text(if (isHindi) pattern.labelHi else pattern.labelEn) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("parent_ui_pattern_${pattern.wireValue}"),
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))

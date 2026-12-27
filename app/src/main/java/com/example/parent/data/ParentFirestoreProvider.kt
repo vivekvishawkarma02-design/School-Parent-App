@@ -283,6 +283,26 @@ object ParentFirestoreProvider {
         return lifecycleController.getOrCreate(dbId)
     }
 
+    fun pauseNetwork(context: Context? = null) {
+        val target = context?.applicationContext ?: appContextRef ?: return
+        appContextRef = target
+        runCatching {
+            if (FirebaseApp.getApps(target).isNotEmpty()) {
+                getFirestore(target).disableNetwork()
+            }
+        }
+    }
+
+    fun resumeNetwork(context: Context? = null) {
+        val target = context?.applicationContext ?: appContextRef ?: return
+        appContextRef = target
+        runCatching {
+            if (FirebaseApp.getApps(target).isNotEmpty()) {
+                getFirestore(target).enableNetwork()
+            }
+        }
+    }
+
     suspend fun retryPendingWipeIfNeeded(context: Context? = null): Boolean {
         val target = context?.applicationContext ?: appContextRef
         if (target != null) {

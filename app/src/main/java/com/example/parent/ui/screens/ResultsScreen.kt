@@ -1,5 +1,9 @@
 package com.example.parent.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,9 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -29,10 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.model.ExamResult
@@ -154,6 +163,41 @@ fun ResultsScreen(
                         if (trend != null) {
                             item(key = "results_trend") {
                                 ResultsTrendChip(trend = trend)
+                            }
+                        }
+                        if (resultsState.data.isNotEmpty()) {
+                            item(key = "results_academic_summary") {
+                                val avgPct = (resultsState.data.sumOf { it.percentage } / resultsState.data.size)
+                                val bestPct = resultsState.data.maxOf { it.percentage }
+                                InfoCard(
+                                    elevated = false,
+                                    testTag = "results_academic_overview_card",
+                                ) {
+                                    Text(
+                                        text = if (isHindi) "शैक्षणिक प्रदर्शन सारांश" else "Academic Performance Overview",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                    ) {
+                                        DesignStatusChip(
+                                            text = if (isHindi) "औसत: $avgPct%" else "Average: $avgPct%",
+                                            tone = StatusTone.INFO,
+                                        )
+                                        DesignStatusChip(
+                                            text = if (isHindi) "सर्वश्रेष्ठ: $bestPct%" else "Highest: $bestPct%",
+                                            tone = StatusTone.SUCCESS,
+                                        )
+                                        DesignStatusChip(
+                                            text = if (isHindi) "${resultsState.data.size} परीक्षाएँ" else "${resultsState.data.size} Exams",
+                                            tone = StatusTone.NEUTRAL,
+                                        )
+                                    }
+                                }
                             }
                         }
                         itemsIndexed(
@@ -368,21 +412,74 @@ private fun ExamResultDetailSheet(
     isDemoSession: Boolean,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var copiedNotice by remember { mutableStateOf(false) }
+    val summaryExportText = remember(exam, isHindi) {
+        buildString {
+            appendLine(if (isHindi) exam.examNameHi else exam.examNameEn)
+            appendLine("${ParentDisplayFormatters.safePercentage(exam.percentage)}% ${exam.grade}")
+            exam.subjects.forEach { s ->
+                val label = if (isHindi) s.subjectHi else s.subjectEn
+                appendLine("• $label: ${ParentDisplayFormatters.formatScoreNumber(s.obtained)}/${s.maxMarks} ${s.grade}")
+            }
+            val remarks = if (isHindi) exam.remarksHi else exam.remarksEn
+            if (remarks.isNotBlank()) appendLine(remarks)
+        }.trim()
+    }
     FormModalSheet(
         title = stringResource(R.string.results_detail_title),
         subtitle = if (isHindi) exam.examNameHi else exam.examNameEn,
         onDismissRequest = onClose,
         testTag = "result_detail_dialog",
         actions = {
-            PrimaryButton(
-                text = stringResource(R.string.close_label),
-                onClick = onClose,
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                testTag = "result_detail_close_button",
-            )
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            ) {
+                SecondaryButton(
+                    text = if (isHindi) "रिपोर्ट कॉपी" else "Copy Summary",
+                    icon = Icons.Rounded.ContentCopy,
+                    onClick = {
+                        runCatching {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cb?.setPrimaryClip(ClipData.newPlainText("Report Summary", summaryExportText))
+                            copiedNotice = true
+                        }
+                    },
+                    testTag = "result_copy_summary_button",
+                )
+                SecondaryButton(
+                    text = if (isHindi) "शेयर" else "Share",
+                    icon = Icons.Rounded.Share,
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, if (isHindi) exam.examNameHi else exam.examNameEn)
+                                putExtra(Intent.EXTRA_TEXT, summaryExportText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, if (isHindi) exam.examNameHi else exam.examNameEn))
+                        }
+                    },
+                    testTag = "result_share_summary_button",
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.close_label),
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "result_detail_close_button",
+                )
+            }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+            if (copiedNotice) {
+                StatusMessageBox(
+                    tone = StatusTone.SUCCESS,
+                    message = if (isHindi) "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।" else "Report summary copied to clipboard.",
+                )
+            }
             if (isDemoSession) {
                 DemoBadge()
             }
@@ -413,8 +510,13 @@ private fun ExamResultDetailSheet(
                     modifier = Modifier.testTag("result_detail_marks_unpublished"),
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                     exam.subjects.forEach { subject ->
+                        val ratio = if (subject.maxMarks > 0) {
+                            (subject.obtained / subject.maxMarks.toDouble()).toFloat().coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
                         DesignKeyValueRow(
                             label = if (isHindi) subject.subjectHi else subject.subjectEn,
                             value = stringResource(
@@ -425,6 +527,12 @@ private fun ExamResultDetailSheet(
                             supportingText = subject.grade.takeIf { it.isNotBlank() }
                                 ?.let { stringResource(R.string.results_subject_grade_format, it) },
                             stackThreshold = 340.dp,
+                        )
+                        LinearProgressIndicator(
+                            progress = { ratio },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = if (ratio >= 0.75f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         )
                     }
                 }

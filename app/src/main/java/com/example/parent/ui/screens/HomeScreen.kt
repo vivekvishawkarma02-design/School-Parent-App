@@ -34,12 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.LearningScheduleHelpers
+import com.example.parent.data.ParentSuiteCloudSync
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.data.ParentSyncedSuitePolicy
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
@@ -439,9 +443,28 @@ private fun HomeLoadedBody(
     onOpenCalendar: () -> Unit,
     onOpenBusTracking: () -> Unit,
 ) {
+    val context = LocalContext.current
     var showChessSheet by rememberSaveable { mutableStateOf(false) }
     var showCommunityAiSheet by rememberSaveable { mutableStateOf(false) }
+    val orgId = activeSummary?.child?.orgId.orEmpty()
+    var syncedPolicy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
+    LaunchedEffect(orgId) {
+        if (orgId.isNotBlank()) {
+            ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
+                syncedPolicy = remote
+                ParentSuiteLocalPrefs.setParentUiPattern(context, remote.uiPattern)
+            }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+        if (syncedPolicy.announcementBanner.isNotBlank()) {
+            StatusMessageBox(
+                tone = StatusTone.INFO,
+                message = syncedPolicy.announcementBanner,
+                icon = Icons.Rounded.Campaign,
+                testTag = "home_synced_announcement_banner",
+            )
+        }
         if (activeSummary != null) {
             HomeSelectedChildCard(
                 summary = activeSummary,
@@ -697,7 +720,9 @@ private fun HomeLoadedBody(
                     summary = activeSummary,
                     isOffline = false,
                     isHindi = isHindi,
-                    onOpenChessGame = { showChessSheet = true },
+                    onOpenChessGame = {
+                        if (syncedPolicy.allowParentOfflineChess) showChessSheet = true
+                    },
                     onOpenCommunityHub = { showCommunityAiSheet = true },
                 )
             }

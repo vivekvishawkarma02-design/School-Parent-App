@@ -17,12 +17,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
+import com.example.parent.data.ParentFirestoreProvider
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.SecondaryButton
@@ -43,7 +46,12 @@ import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 fun OfflineBlockingDialog(
     onRetry: () -> Unit,
 ) {
+    val context = LocalContext.current
     var showChessSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        ParentFirestoreProvider.pauseNetwork(context)
+    }
 
     Dialog(
         onDismissRequest = { /* Strictly non-dismissible while offline */ },
@@ -77,7 +85,10 @@ fun OfflineBlockingDialog(
                     )
                     PrimaryButton(
                         text = stringResource(R.string.offline_retry_button),
-                        onClick = onRetry,
+                        onClick = {
+                            ParentFirestoreProvider.resumeNetwork(context)
+                            onRetry()
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         testTag = "offline_retry_button",
                     )
