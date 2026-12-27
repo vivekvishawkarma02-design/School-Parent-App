@@ -47,7 +47,7 @@ val LocalParentUiPattern = staticCompositionLocalOf { ParentUiPattern.AURORA_GLA
 @Composable
 fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
     val pattern = LocalParentUiPattern.current
-    val isDark = MaterialTheme.colorScheme.background.red < 0.25f
+    val isDark = LocalGlassColors.current.isDark
     return when (pattern) {
         ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp) to BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp) to BorderStroke(1.25.dp, if (isDark) Color(0xFF475569) else Color(0xFF94A3B8))
@@ -58,7 +58,7 @@ fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
 @Composable
 fun rememberPatternCardContainerColor(elevated: Boolean): Color {
     val pattern = LocalParentUiPattern.current
-    val isDark = MaterialTheme.colorScheme.background.red < 0.25f
+    val isDark = LocalGlassColors.current.isDark
     return when (pattern) {
         ParentUiPattern.AURORA_GLASS -> if (elevated) {
             MaterialTheme.colorScheme.surfaceContainerHigh

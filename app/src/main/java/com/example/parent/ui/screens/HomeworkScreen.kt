@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -59,13 +60,17 @@ import com.example.parent.ui.design.EmptyState
 import com.example.parent.ui.design.FormField
 import com.example.parent.ui.design.OfflineBanner
 import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.util.ParentReportPdfGenerator
+import com.example.parent.util.ParentSchedulePdfExports
 
 enum class HomeworkFilter {
     ALL,
     HOMEWORK,
     NOTES,
+    UNREAD,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -92,6 +97,8 @@ fun HomeworkScreen(
     isOffline: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val shareChooserTitle = stringResource(R.string.detail_share_chooser)
     var activeFilter by rememberSaveable { mutableStateOf(initialFilter) }
     var activeSummaryFilter by rememberSaveable { mutableStateOf(HomeworkSummaryFilter.ALL) }
     var selectedSubject by rememberSaveable { mutableStateOf<String?>(null) }
@@ -107,6 +114,13 @@ fun HomeworkScreen(
     val labelLater = stringResource(R.string.homework_group_later)
 
     val sourceEntries = (diaryState as? ScreenDataState.Content)?.data ?: diaryEntries
+    val effectiveEntries = remember(sourceEntries, activeFilter, unreadDiaryIds) {
+        if (activeFilter == HomeworkFilter.UNREAD) {
+            sourceEntries.filter { it.id in unreadDiaryIds }
+        } else {
+            sourceEntries
+        }
+    }
     val summaryCounts = remember(sourceEntries, doneEntryIds, nowMs) {
         LearningScheduleHelpers.computeHomeworkSummaryCounts(sourceEntries, doneEntryIds, nowMs)
     }
@@ -117,12 +131,12 @@ fun HomeworkScreen(
         LearningScheduleHelpers.extractDistinctSubjects(sourceEntries, isHindi)
     }
     val kindFilter = when (activeFilter) {
-        HomeworkFilter.ALL -> HomeworkKindFilter.ALL
+        HomeworkFilter.ALL, HomeworkFilter.UNREAD -> HomeworkKindFilter.ALL
         HomeworkFilter.HOMEWORK -> HomeworkKindFilter.HOMEWORK
         HomeworkFilter.NOTES -> HomeworkKindFilter.NOTES
     }
     val grouped = remember(
-        sourceEntries,
+        effectiveEntries,
         doneEntryIds,
         nowMs,
         isHindi,
@@ -132,7 +146,7 @@ fun HomeworkScreen(
         searchQuery,
     ) {
         LearningScheduleHelpers.filterAndGroupHomework(
-            entries = sourceEntries,
+            entries = effectiveEntries,
             doneEntryIds = doneEntryIds,
             nowMs = nowMs,
             isHindi = isHindi,
@@ -220,6 +234,32 @@ fun HomeworkScreen(
                             )
                         }
 
+                        item(key = "weekly_pdf_export") {
+                            SecondaryButton(
+                                text = stringResource(R.string.homework_weekly_pdf_button),
+                                icon = Icons.Rounded.PictureAsPdf,
+                                onClick = {
+                                    val pdfBytes = ParentSchedulePdfExports.buildWeeklyHomeworkPdfBytes(
+                                        childName = "Student",
+                                        schoolName = "Weekly Homework",
+                                        classLabel = selectedSubject ?: "All Subjects",
+                                        entries = effectiveEntries,
+                                        doneIds = doneEntryIds,
+                                    )
+                                    ParentReportPdfGenerator.writePdfAndShare(
+                                        context = context,
+                                        fileName = "Weekly_Homework_Plan",
+                                        pdfBytes = pdfBytes,
+                                        chooserTitle = shareChooserTitle,
+                                        shareSubject = "Weekly Homework & Diary Plan PDF",
+                                        shareText = "Weekly homework summary attached.",
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "homework_weekly_pdf_button",
+                            )
+                        }
+
                         item(key = "search_box") {
                             FormField(
                                 value = searchQuery,
@@ -272,6 +312,19 @@ fun HomeworkScreen(
                                 selected = activeFilter == HomeworkFilter.NOTES,
                                 testTag = "homework_filter_notes",
                                 onClick = { activeFilter = HomeworkFilter.NOTES },
+                            )
+                            val unreadCount = sourceEntries.count { it.id in unreadDiaryIds }
+                            HomeworkFilterChipItem(
+                                label = "${stringResource(R.string.homework_filter_unread)} ($unreadCount)",
+                                selected = activeFilter == HomeworkFilter.UNREAD,
+                                testTag = "homework_filter_unread",
+                                onClick = {
+                                    activeFilter = if (activeFilter == HomeworkFilter.UNREAD) {
+                                        HomeworkFilter.ALL
+                                    } else {
+                                        HomeworkFilter.UNREAD
+                                    }
+                                },
                             )
                         }
                     }

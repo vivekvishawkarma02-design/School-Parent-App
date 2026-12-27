@@ -332,6 +332,9 @@ fun ProfileSettingsScreen(
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 val context = LocalContext.current
                 val currentPattern by ParentSuiteLocalPrefs.rememberParentUiPattern(context)
+                var isPatternOverridden by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(ParentSuiteLocalPrefs.isUiPatternOverridden(context))
+                }
                 Text(
                     text = if (isHindi) "सूट UI स्टाइल पैटर्न" else "Suite UI Pattern",
                     style = MaterialTheme.typography.titleSmall,
@@ -343,10 +346,24 @@ fun ProfileSettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
+                    FilterChip(
+                        selected = !isPatternOverridden,
+                        onClick = {
+                            ParentSuiteLocalPrefs.clearUiPatternOverride(context)
+                            isPatternOverridden = false
+                        },
+                        label = { Text(stringResource(R.string.parent_ui_pattern_follow_school)) },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("parent_ui_pattern_follow_school"),
+                    )
                     ParentUiPattern.entries.forEach { pattern ->
                         FilterChip(
-                            selected = currentPattern == pattern,
-                            onClick = { ParentSuiteLocalPrefs.setParentUiPattern(context, pattern) },
+                            selected = isPatternOverridden && currentPattern == pattern,
+                            onClick = {
+                                ParentSuiteLocalPrefs.setParentUiPatternOverride(context, pattern)
+                                isPatternOverridden = true
+                            },
                             label = { Text(if (isHindi) pattern.labelHi else pattern.labelEn) },
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()

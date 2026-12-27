@@ -17,19 +17,27 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.LearningScheduleHelpers
+import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
 import com.example.parent.ui.design.DesignStatusChip
@@ -41,6 +49,8 @@ import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.util.ParentReportPdfGenerator
+import com.example.parent.util.ParentSchedulePdfExports
 
 sealed interface DetailPayload {
     data class Notice(val item: NoticeItem) : DetailPayload
@@ -267,6 +277,55 @@ fun NoticeDiaryDetailScreen(
                             .takeIf { it.isNotBlank() && it != "—" }
                         listOfNotNull(title, date, body.takeIf { it.isNotBlank() }).joinToString("\n\n")
                     }
+                }
+                if (payload is DetailPayload.Notice) {
+                    val notice = payload.item
+                    var acknowledged by remember(notice.id) {
+                        mutableStateOf(ParentSuiteLocalPrefs.isCircularAcknowledged(context, notice.id))
+                    }
+                    if (acknowledged) {
+                        DesignStatusChip(
+                            text = stringResource(R.string.circular_acknowledged_badge),
+                            tone = StatusTone.SUCCESS,
+                            icon = Icons.Rounded.CheckCircle,
+                            testTag = "detail_acknowledged_chip",
+                        )
+                    } else {
+                        PrimaryButton(
+                            text = stringResource(R.string.circular_acknowledge_button),
+                            icon = Icons.Rounded.CheckCircle,
+                            onClick = {
+                                ParentSuiteLocalPrefs.markCircularAcknowledged(context, notice.id)
+                                acknowledged = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "detail_acknowledge_circular_button",
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                    SecondaryButton(
+                        text = stringResource(R.string.circular_pdf_button),
+                        icon = Icons.Rounded.PictureAsPdf,
+                        onClick = {
+                            val pdfBytes = ParentSchedulePdfExports.buildNoticeCircularPdfBytes(
+                                childName = "Parent Guardian",
+                                schoolName = "School Circular",
+                                notice = notice,
+                                acknowledged = acknowledged,
+                            )
+                            ParentReportPdfGenerator.writePdfAndShare(
+                                context = context,
+                                fileName = "Circular_${notice.id.ifBlank { "Notice" }}",
+                                pdfBytes = pdfBytes,
+                                chooserTitle = shareChooserTitle,
+                                shareSubject = notice.titleEn.ifBlank { notice.titleHi },
+                                shareText = shareText,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "detail_circular_pdf_button",
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 }
                 SecondaryButton(
                     text = stringResource(R.string.detail_share_button),

@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Info
@@ -74,6 +75,8 @@ import com.example.parent.bus.BusTrackingEngine
 import com.example.parent.bus.RouteCacheOrigin
 import com.example.parent.bus.StopProgressStatus
 import com.example.parent.bus.StopTimelineItem
+import com.example.parent.data.ParentBusLiveFeed
+import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.InfoCard
@@ -108,6 +111,16 @@ fun BusTrackingScreen(
 
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    var busSuiteLiveFeed by remember(uiState.orgId, uiState.isDemoData) {
+        mutableStateOf(ParentBusLiveFeed())
+    }
+    LaunchedEffect(uiState.orgId, uiState.isDemoData, uiState.isOnline) {
+        if (uiState.orgId.isNotBlank() && !uiState.isDemoData && uiState.isOnline) {
+            ParentSuiteCloudSync.fetchTransportAlertsAndCirculars(context, uiState.orgId).onSuccess { feed ->
+                busSuiteLiveFeed = feed
+            }
+        }
+    }
     val subtitle = listOf(uiState.busName, uiState.busNumber)
         .filter { it.isNotBlank() }
         .joinToString(" • ")
@@ -182,6 +195,56 @@ fun BusTrackingScreen(
                             isHindi = isHindi,
                             onTapToContinue = onTapToContinue,
                         )
+                    }
+
+                    if (!uiState.isDemoData && uiState.orgId.isNotBlank() && busSuiteLiveFeed.alerts.isNotEmpty()) {
+                        item(key = "live_driver_alerts") {
+                            InfoCard(
+                                elevated = false,
+                                testTag = "bus_live_driver_alerts_card",
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bus_driver_alerts_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                busSuiteLiveFeed.alerts.take(2).forEach { alert ->
+                                    StatusMessageBox(
+                                        tone = StatusTone.WARNING,
+                                        message = "${alert.authorAlias}: ${alert.body}",
+                                        icon = Icons.Rounded.WarningAmber,
+                                    )
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                                }
+                            }
+                        }
+                    }
+
+                    if (!uiState.isDemoData && uiState.orgId.isNotBlank() && busSuiteLiveFeed.circulars.isNotEmpty()) {
+                        item(key = "emergency_circulars") {
+                            InfoCard(
+                                elevated = false,
+                                testTag = "bus_emergency_circulars_card",
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bus_emergency_circulars_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                busSuiteLiveFeed.circulars.take(2).forEach { circular ->
+                                    StatusMessageBox(
+                                        tone = StatusTone.INFO,
+                                        message = "${circular.title}: ${circular.body}",
+                                        icon = Icons.Rounded.Campaign,
+                                    )
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                                }
+                            }
+                        }
                     }
 
                     item(key = "boarding_and_shift") {

@@ -82,19 +82,27 @@ fun ParentInstitutionModeSelectorCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(
-                    imageVector = if (resolvedMode == ParentInstitutionMode.COACHING) {
-                        Icons.Rounded.AutoAwesome
-                    } else {
-                        Icons.Rounded.School
+                    imageVector = when (resolvedMode) {
+                        ParentInstitutionMode.COACHING -> Icons.Rounded.AutoAwesome
+                        ParentInstitutionMode.ACADEMY -> Icons.Rounded.Groups
+                        ParentInstitutionMode.SCHOOL -> Icons.Rounded.School
                     },
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = if (isHindi) {
-                        if (resolvedMode == ParentInstitutionMode.COACHING) "कोचिंग व बैच मोड" else "स्कूल मोड"
+                        when (resolvedMode) {
+                            ParentInstitutionMode.COACHING -> "कोचिंग व बैच मोड"
+                            ParentInstitutionMode.ACADEMY -> "एकेडमिक संस्थान मोड"
+                            ParentInstitutionMode.SCHOOL -> "स्कूल मोड"
+                        }
                     } else {
-                        if (resolvedMode == ParentInstitutionMode.COACHING) "Coaching & Batch Mode" else "School Mode"
+                        when (resolvedMode) {
+                            ParentInstitutionMode.COACHING -> "Coaching & Batch Mode"
+                            ParentInstitutionMode.ACADEMY -> "Academic Institute Mode"
+                            ParentInstitutionMode.SCHOOL -> "School Mode"
+                        }
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
@@ -105,7 +113,11 @@ fun ParentInstitutionModeSelectorCard(
             }
             DesignStatusChip(
                 text = if (isHindi) resolvedMode.labelHi else resolvedMode.labelEn,
-                tone = if (resolvedMode == ParentInstitutionMode.COACHING) StatusTone.INFO else StatusTone.SUCCESS,
+                tone = when (resolvedMode) {
+                    ParentInstitutionMode.COACHING -> StatusTone.INFO
+                    ParentInstitutionMode.ACADEMY -> StatusTone.WARNING
+                    ParentInstitutionMode.SCHOOL -> StatusTone.SUCCESS
+                },
                 testTag = "parent_institution_mode_badge"
             )
         }
@@ -149,14 +161,18 @@ fun ParentInstitutionModeSelectorCard(
             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
                 Text(
-                    text = if (mode == ParentInstitutionMode.COACHING) {
-                        if (isHindi) {
+                    text = when (mode) {
+                        ParentInstitutionMode.COACHING -> if (isHindi) {
                             "टेस्ट सीरीज़, बैच शेड्यूल और कोचिंग प्रोग्रेस कार्ड के अनुसार लेआउट सक्रिय है।"
                         } else {
                             "Organised around coaching batches, test-series ranks, and batch fee slips."
                         }
-                    } else {
-                        if (isHindi) {
+                        ParentInstitutionMode.ACADEMY -> if (isHindi) {
+                            "प्रोग्राम, सेमेस्टर, विंग और एकेडमिक ट्रांसक्रिप्ट के अनुसार लेआउट सक्रिय है।"
+                        } else {
+                            "Organised around academic programs, semesters, study wings, and transcripts."
+                        }
+                        ParentInstitutionMode.SCHOOL -> if (isHindi) {
                             "कक्षा, सेक्शन, होमवर्क और वार्षिक रिपोर्ट कार्ड लेआउट सक्रिय है।"
                         } else {
                             "Organised around classes, sections, daily diary, and report cards."
@@ -214,10 +230,10 @@ fun ParentInstitutionModeSelectorCard(
                                 onClick = openTests,
                                 label = {
                                     Text(
-                                        text = if (mode == ParentInstitutionMode.COACHING) {
-                                            if (isHindi) "टेस्ट सीरीज़" else "Test Series"
-                                        } else {
-                                            if (isHindi) "परिणाम" else "Results"
+                                        text = when (mode) {
+                                            ParentInstitutionMode.COACHING -> if (isHindi) "टेस्ट सीरीज़" else "Test Series"
+                                            ParentInstitutionMode.ACADEMY -> if (isHindi) "सेमेस्टर परिणाम" else "Semester Grades"
+                                            ParentInstitutionMode.SCHOOL -> if (isHindi) "परिणाम" else "Results"
                                         },
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
@@ -235,10 +251,10 @@ fun ParentInstitutionModeSelectorCard(
                                 onClick = openFees,
                                 label = {
                                     Text(
-                                        text = if (mode == ParentInstitutionMode.COACHING) {
-                                            if (isHindi) "बैच फ़ीस" else "Batch Fees"
-                                        } else {
-                                            if (isHindi) "फ़ीस विवरण" else "Fee Summary"
+                                        text = when (mode) {
+                                            ParentInstitutionMode.COACHING -> if (isHindi) "बैच फ़ीस" else "Batch Fees"
+                                            ParentInstitutionMode.ACADEMY -> if (isHindi) "सेमेस्टर शुल्क" else "Term Tuition"
+                                            ParentInstitutionMode.SCHOOL -> if (isHindi) "फ़ीस विवरण" else "Fee Summary"
                                         },
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,

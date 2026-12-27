@@ -23,7 +23,10 @@ object ParentSuiteLocalPrefs {
     private const val KEY_CHESS_WINS = "parent_offline_chess_wins"
     private const val KEY_PARENT_COMMUNITY_POSTS = "parent_community_posts_json"
     private const val KEY_PARENT_UI_PATTERN = "parent_ui_pattern"
+    private const val KEY_PARENT_UI_PATTERN_OVERRIDE = "parent_ui_pattern_override"
+    private const val KEY_SCHOOL_DEFAULT_UI_PATTERN = "parent_school_default_ui_pattern"
     private const val KEY_COMPLETED_STUDY_RESOURCES = "parent_completed_study_ids"
+    private const val KEY_ACKNOWLEDGED_CIRCULAR_IDS = "parent_acknowledged_circular_ids"
     private const val KEY_CACHED_SUITE_BANNER = "parent_cached_suite_banner"
 
     private fun prefs(context: Context): SharedPreferences =
@@ -95,11 +98,49 @@ object ParentSuiteLocalPrefs {
         return state
     }
 
+    fun isUiPatternOverridden(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PARENT_UI_PATTERN_OVERRIDE, false)
+
+    fun getSchoolDefaultUiPattern(context: Context): ParentUiPattern =
+        ParentUiPattern.fromWire(prefs(context).getString(KEY_SCHOOL_DEFAULT_UI_PATTERN, null))
+
+    fun setSchoolDefaultUiPattern(context: Context, pattern: ParentUiPattern) {
+        prefs(context).edit()
+            .putString(KEY_SCHOOL_DEFAULT_UI_PATTERN, pattern.wireValue)
+            .apply()
+    }
+
+    fun resolveEffectiveUiPattern(context: Context): ParentUiPattern {
+        val sp = prefs(context)
+        if (sp.getBoolean(KEY_PARENT_UI_PATTERN_OVERRIDE, false)) {
+            return ParentUiPattern.fromWire(sp.getString(KEY_PARENT_UI_PATTERN, null))
+        }
+        val schoolDefault = sp.getString(KEY_SCHOOL_DEFAULT_UI_PATTERN, null)
+        if (!schoolDefault.isNullOrBlank()) {
+            return ParentUiPattern.fromWire(schoolDefault)
+        }
+        return ParentUiPattern.fromWire(sp.getString(KEY_PARENT_UI_PATTERN, null))
+    }
+
     fun getParentUiPattern(context: Context): ParentUiPattern =
-        ParentUiPattern.fromWire(prefs(context).getString(KEY_PARENT_UI_PATTERN, null))
+        resolveEffectiveUiPattern(context)
+
+    fun setParentUiPatternOverride(context: Context, pattern: ParentUiPattern) {
+        prefs(context).edit()
+            .putString(KEY_PARENT_UI_PATTERN, pattern.wireValue)
+            .putBoolean(KEY_PARENT_UI_PATTERN_OVERRIDE, true)
+            .apply()
+    }
 
     fun setParentUiPattern(context: Context, pattern: ParentUiPattern) {
-        prefs(context).edit().putString(KEY_PARENT_UI_PATTERN, pattern.wireValue).apply()
+        setParentUiPatternOverride(context, pattern)
+    }
+
+    fun clearUiPatternOverride(context: Context) {
+        prefs(context).edit()
+            .putBoolean(KEY_PARENT_UI_PATTERN_OVERRIDE, false)
+            .remove(KEY_PARENT_UI_PATTERN)
+            .apply()
     }
 
     @Composable
@@ -108,19 +149,38 @@ object ParentSuiteLocalPrefs {
     ): MutableState<ParentUiPattern> {
         val appContext = context.applicationContext
         val state = remember(appContext) {
-            mutableStateOf(getParentUiPattern(appContext))
+            mutableStateOf(resolveEffectiveUiPattern(appContext))
         }
         DisposableEffect(appContext) {
             val sp = prefs(appContext)
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
-                if (changedKey == null || changedKey == KEY_PARENT_UI_PATTERN) {
-                    state.value = getParentUiPattern(appContext)
+                if (changedKey == null ||
+                    changedKey == KEY_PARENT_UI_PATTERN ||
+                    changedKey == KEY_PARENT_UI_PATTERN_OVERRIDE ||
+                    changedKey == KEY_SCHOOL_DEFAULT_UI_PATTERN
+                ) {
+                    state.value = resolveEffectiveUiPattern(appContext)
                 }
             }
             sp.registerOnSharedPreferenceChangeListener(listener)
             onDispose { sp.unregisterOnSharedPreferenceChangeListener(listener) }
         }
         return state
+    }
+
+    fun getAcknowledgedCircularIds(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_ACKNOWLEDGED_CIRCULAR_IDS, emptySet())?.toSet().orEmpty()
+
+    fun isCircularAcknowledged(context: Context, noticeId: String): Boolean {
+        val clean = noticeId.trim()
+        return clean.isNotEmpty() && clean in getAcknowledgedCircularIds(context)
+    }
+
+    fun markCircularAcknowledged(context: Context, noticeId: String) {
+        val clean = noticeId.trim()
+        if (clean.isEmpty()) return
+        val next = getAcknowledgedCircularIds(context) + clean
+        prefs(context).edit().putStringSet(KEY_ACKNOWLEDGED_CIRCULAR_IDS, next).apply()
     }
 
     fun getCompletedStudyResourceIds(context: Context): Set<String> =

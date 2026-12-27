@@ -907,5 +907,63 @@ class ParentChaptersRichFeaturesTest {
         ).toString(Charsets.US_ASCII)
         assertTrue(attPdf.startsWith("%PDF-1.4"))
         assertTrue(attPdf.contains("75% Exam Eligibility Check"))
+
+        val hwPdf = com.example.parent.util.ParentSchedulePdfExports.buildWeeklyHomeworkPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            classLabel = "Class 8-A",
+            entries = listOf(
+                com.example.parent.model.DiaryEntry(
+                    id = "d_1",
+                    subjectHi = "गणित",
+                    subjectEn = "Mathematics",
+                    titleHi = "अभ्यास 4.2",
+                    titleEn = "Practice Exercise 4.2",
+                    descriptionHi = "प्रश्न 1 से 10 हल करें।",
+                    descriptionEn = "Solve questions 1 to 10 in fair notebook.",
+                    assignedDate = "2026-12-27",
+                    dueDate = "2026-12-29",
+                    hasAttachment = false,
+                )
+            ),
+            doneIds = setOf("d_1"),
+        ).toString(Charsets.US_ASCII)
+        assertTrue(hwPdf.startsWith("%PDF-1.4"))
+        assertTrue(hwPdf.trimEnd().endsWith("%%EOF"))
+        assertTrue(hwPdf.contains("Practice Exercise 4.2"))
+
+        val noticePdf = com.example.parent.util.ParentSchedulePdfExports.buildNoticeCircularPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            notice = com.example.parent.model.NoticeItem(
+                id = "n_101",
+                titleHi = "शीतकालीन अवकाश सूचना",
+                titleEn = "Winter Vacation Schedule",
+                bodyHi = "विद्यालय 1 से 10 जनवरी बंद रहेगा।",
+                bodyEn = "School remains closed from Jan 1 to Jan 10.",
+                categoryHi = "परिपत्र",
+                categoryEn = "Circular",
+                dateLabel = "2026-12-27",
+                isImportant = true,
+            ),
+            acknowledged = true,
+        ).toString(Charsets.US_ASCII)
+        assertTrue(noticePdf.startsWith("%PDF-1.4"))
+        assertTrue(noticePdf.contains("ACKNOWLEDGED BY PARENT"))
+        assertTrue(noticePdf.contains("Winter Vacation Schedule"))
+
+        val calendarPdf = com.example.parent.util.ParentSchedulePdfExports.buildCalendarPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            items = listOf(
+                com.example.parent.model.CalendarItem(
+                    title = "Annual Science Fair",
+                    kind = com.example.parent.model.CalendarKind.EVENT,
+                    dateIso = "2026-12-28",
+                )
+            ),
+        ).toString(Charsets.US_ASCII)
+        assertTrue(calendarPdf.startsWith("%PDF-1.4"))
+        assertTrue(calendarPdf.contains("Annual Science Fair"))
     }
 }

@@ -28,7 +28,9 @@ object LocalStateWiper {
 
     fun clearAllSessionStores(context: Context) {
         clearDiagnosticsAndCaches()
-        runCatching { NoticeUnreadStore(context.applicationContext).clearAll() }
+        val appCtx = context.applicationContext
+        runCatching { NoticeUnreadStore(appCtx).clearAll() }
+        runCatching { com.example.parent.data.ParentSuiteLocalPrefs.clearAll(appCtx) }
     }
 
     suspend fun clearChildSessionStores(

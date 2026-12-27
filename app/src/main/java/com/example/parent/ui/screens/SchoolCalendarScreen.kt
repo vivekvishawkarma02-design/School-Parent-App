@@ -30,7 +30,11 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +88,8 @@ import com.example.parent.ui.theme.CalendarMarkerShape
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
+import com.example.parent.util.ParentReportPdfGenerator
+import com.example.parent.util.ParentSchedulePdfExports
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -115,8 +121,10 @@ fun SchoolCalendarScreen(
     var visibleYear by rememberSaveable { mutableIntStateOf(initYear) }
     var visibleMonth by rememberSaveable { mutableIntStateOf(initMonth) }
     var showPastSection by rememberSaveable { mutableStateOf(false) }
-    var selectedItem by remember { mutableStateOf<CalendarItem?>(null) }
+    var selectedKind by rememberSaveable { mutableStateOf<CalendarKind?>(null) }
+    var selectedDayItems by remember { mutableStateOf<List<CalendarItem>>(emptyList()) }
     val noCalendarAppMsg = stringResource(R.string.calendar_no_app_error)
+    val shareChooserTitle = stringResource(R.string.detail_share_chooser)
 
     ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
         PullToRefreshBox(
@@ -210,11 +218,70 @@ fun SchoolCalendarScreen(
                             return@LazyColumn
                         }
 
+                    val visibleItems = if (selectedKind == null) items else items.filter { it.kind == selectedKind }
+
+                    item(key = "calendar_filter_and_pdf") {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        ) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            ) {
+                                FilterChip(
+                                    selected = selectedKind == null,
+                                    onClick = { selectedKind = null },
+                                    label = { Text(stringResource(R.string.calendar_filter_all)) },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("calendar_filter_all"),
+                                )
+                                CalendarKind.entries.forEach { kind ->
+                                    FilterChip(
+                                        selected = selectedKind == kind,
+                                        onClick = { selectedKind = if (selectedKind == kind) null else kind },
+                                        label = { Text(calendarKindLabel(kind)) },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("calendar_filter_${kind.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                            FilledTonalIconButton(
+                                onClick = {
+                                    val pdfBytes = ParentSchedulePdfExports.buildCalendarPdfBytes(
+                                        childName = "Student",
+                                        schoolName = "Academic Calendar",
+                                        items = visibleItems,
+                                    )
+                                    ParentReportPdfGenerator.writePdfAndShare(
+                                        context = context,
+                                        fileName = "Academic_Calendar",
+                                        pdfBytes = pdfBytes,
+                                        chooserTitle = shareChooserTitle,
+                                        shareSubject = "School Academic Calendar PDF",
+                                        shareText = "Academic & holiday calendar PDF attached.",
+                                    )
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("calendar_pdf_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PictureAsPdf,
+                                    contentDescription = stringResource(R.string.calendar_pdf_cd),
+                                )
+                            }
+                        }
+                    }
+
                     item {
                         MonthGridCard(
                             year = visibleYear,
                             monthOneBased = visibleMonth,
-                            items = items,
+                            items = visibleItems,
                             nowMs = nowMs,
                             isHindi = isHindi,
                             onShiftMonth = { delta ->
@@ -222,13 +289,13 @@ fun SchoolCalendarScreen(
                                 visibleYear = total / 12
                                 visibleMonth = (total % 12) + 1
                             },
-                            onSelectItem = { selectedItem = it },
+                            onSelectDayItems = { dayEvents -> selectedDayItems = dayEvents },
                         )
                     }
 
                     item { CalendarLegendCard() }
 
-                    val grouped = LearningScheduleHelpers.groupCalendarItems(items, nowMs)
+                    val grouped = LearningScheduleHelpers.groupCalendarItems(visibleItems, nowMs)
                     item {
                         Text(
                             text = stringResource(R.string.calendar_section_upcoming),
@@ -260,7 +327,7 @@ fun SchoolCalendarScreen(
                                 display = entry,
                                 isHindi = isHindi,
                                 testTag = "calendar_event_today_$idx",
-                                onClick = { selectedItem = entry.item },
+                                onClick = { selectedDayItems = listOf(entry.item) },
                             )
                         }
                     }
@@ -274,7 +341,7 @@ fun SchoolCalendarScreen(
                                 display = entry,
                                 isHindi = isHindi,
                                 testTag = "calendar_event_week_$idx",
-                                onClick = { selectedItem = entry.item },
+                                onClick = { selectedDayItems = listOf(entry.item) },
                             )
                         }
                     }
@@ -288,7 +355,7 @@ fun SchoolCalendarScreen(
                                 display = entry,
                                 isHindi = isHindi,
                                 testTag = "calendar_event_later_$idx",
-                                onClick = { selectedItem = entry.item },
+                                onClick = { selectedDayItems = listOf(entry.item) },
                             )
                         }
                     }
@@ -335,7 +402,7 @@ fun SchoolCalendarScreen(
                                         isHindi = isHindi,
                                         isPast = true,
                                         testTag = "calendar_event_past_$idx",
-                                        onClick = { selectedItem = entry.item },
+                                        onClick = { selectedDayItems = listOf(entry.item) },
                                     )
                                 }
                             }
@@ -347,14 +414,13 @@ fun SchoolCalendarScreen(
     }
 }
 
-    val activeDetail = selectedItem
-    if (activeDetail != null) {
+    if (selectedDayItems.isNotEmpty()) {
         CalendarDetailSheet(
-            item = activeDetail,
+            items = selectedDayItems,
             isHindi = isHindi,
-            onDismiss = { selectedItem = null },
-            onAddToPhoneCalendar = {
-                val intent = LearningScheduleHelpers.buildAddToPhoneCalendarIntent(activeDetail)
+            onDismiss = { selectedDayItems = emptyList() },
+            onAddToPhoneCalendar = { targetItem ->
+                val intent = LearningScheduleHelpers.buildAddToPhoneCalendarIntent(targetItem)
                 if (intent == null) {
                     onFeedbackMessage(noCalendarAppMsg)
                 } else {
@@ -379,7 +445,7 @@ private fun MonthGridCard(
     nowMs: Long,
     isHindi: Boolean,
     onShiftMonth: (Int) -> Unit,
-    onSelectItem: (CalendarItem) -> Unit,
+    onSelectDayItems: (List<CalendarItem>) -> Unit,
 ) {
     val monthKey = String.format(Locale.US, "%04d-%02d", year, monthOneBased)
     val monthTitle = ParentDisplayFormatters.formatMonthYear(monthKey, isHindi = isHindi, fallback = monthKey)
@@ -465,7 +531,6 @@ private fun MonthGridCard(
                             dayOfMonth = dayOfMonth,
                         )
                         val isToday = dayIso == todayIso
-                        val primaryItem = dayItems.firstOrNull()
                         val hasMultiDay = dayItems.any { it.endDateIso != null && it.endDateIso != it.dateIso }
 
                         Surface(
@@ -480,8 +545,8 @@ private fun MonthGridCard(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .then(
-                                    if (primaryItem != null) {
-                                        Modifier.clickable { onSelectItem(primaryItem) }
+                                    if (dayItems.isNotEmpty()) {
+                                        Modifier.clickable { onSelectDayItems(dayItems) }
                                     } else {
                                         Modifier
                                     },
@@ -660,39 +725,69 @@ private fun CalendarEventRowCard(
 
 @Composable
 private fun CalendarDetailSheet(
-    item: CalendarItem,
+    items: List<CalendarItem>,
     isHindi: Boolean,
     onDismiss: () -> Unit,
-    onAddToPhoneCalendar: () -> Unit,
+    onAddToPhoneCalendar: (CalendarItem) -> Unit,
 ) {
-    val visual = SubjectPalette.visualForCalendarKind(item.kind)
-    val dateRange = LearningScheduleHelpers.formatCalendarDateRange(item, isHindi = isHindi)
+    val first = items.firstOrNull() ?: return
+    val sheetTitle = if (items.size > 1) {
+        stringResource(R.string.calendar_day_events_count_format, items.size)
+    } else {
+        first.title
+    }
 
     FormModalSheet(
-        title = item.title,
+        title = sheetTitle,
         onDismissRequest = onDismiss,
         testTag = "calendar_detail_sheet",
         actions = {
-            PrimaryButton(
-                text = stringResource(R.string.calendar_add_to_phone_button),
-                onClick = onAddToPhoneCalendar,
-                icon = Icons.Rounded.EventAvailable,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "calendar_add_to_phone_button",
-            )
+            if (items.size == 1) {
+                PrimaryButton(
+                    text = stringResource(R.string.calendar_add_to_phone_button),
+                    onClick = { onAddToPhoneCalendar(first) },
+                    icon = Icons.Rounded.EventAvailable,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "calendar_add_to_phone_button",
+                )
+            }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-            DesignStatusChip(
-                text = calendarKindLabel(item.kind),
-                tone = visual.tone,
-                icon = visual.icon,
-            )
-            Text(
-                text = dateRange,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            items.forEachIndexed { idx, item ->
+                if (idx > 0) {
+                    HorizontalDivider()
+                }
+                val visual = SubjectPalette.visualForCalendarKind(item.kind)
+                val dateRange = LearningScheduleHelpers.formatCalendarDateRange(item, isHindi = isHindi)
+                DesignStatusChip(
+                    text = calendarKindLabel(item.kind),
+                    tone = visual.tone,
+                    icon = visual.icon,
+                )
+                if (items.size > 1) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = dateRange,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (items.size > 1) {
+                    PrimaryButton(
+                        text = stringResource(R.string.calendar_add_to_phone_button),
+                        onClick = { onAddToPhoneCalendar(item) },
+                        icon = Icons.Rounded.EventAvailable,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = if (idx == 0) "calendar_add_to_phone_button" else "calendar_add_to_phone_button_$idx",
+                    )
+                }
+            }
         }
     }
 }

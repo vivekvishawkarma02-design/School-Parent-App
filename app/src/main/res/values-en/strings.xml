@@ -823,4 +823,18 @@
     <string name="handbook_fees_body">Clear dues before the installment due date to avoid late fines, and verify receipts using the printed receipt number or school counter.</string>
     <string name="handbook_homework_title">Daily Homework &amp; Live Class Links</string>
     <string name="handbook_homework_body">Tick homework items done daily and join live online classes strictly from the verified HTTPS link published inside Class Diary.</string>
+    <string name="parent_ui_pattern_follow_school">Follow School</string>
+    <string name="parent_ui_pattern_custom_active">Custom Pattern Active</string>
+    <string name="homework_done_completed_badge">Completed</string>
+    <string name="homework_filter_unread">Unread</string>
+    <string name="homework_weekly_pdf_button">Weekly PDF</string>
+    <string name="timetable_pdf_cd">Download timetable PDF</string>
+    <string name="circular_acknowledge_button">Acknowledge Circular</string>
+    <string name="circular_acknowledged_badge">Acknowledged</string>
+    <string name="circular_pdf_button">Download Notice PDF</string>
+    <string name="calendar_filter_all">All</string>
+    <string name="calendar_pdf_cd">Download calendar PDF</string>
+    <string name="calendar_day_events_count_format">%1$d events on this day</string>
+    <string name="bus_driver_alerts_title">Live Driver &amp; Bus Alerts</string>
+    <string name="bus_emergency_circulars_title">School Circulars &amp; Notices</string>
 </resources>

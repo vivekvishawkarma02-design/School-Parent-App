@@ -594,6 +594,14 @@ private fun NoticeListCard(
                             testTag = "notice_pinned_badge_${notice.id}",
                         )
                     }
+                    val noticeContext = androidx.compose.ui.platform.LocalContext.current
+                    if (com.example.parent.data.ParentSuiteLocalPrefs.isCircularAcknowledged(noticeContext, notice.id)) {
+                        DesignStatusChip(
+                            text = stringResource(R.string.circular_acknowledged_badge),
+                            tone = StatusTone.SUCCESS,
+                            testTag = "notice_acknowledged_badge_${notice.id}",
+                        )
+                    }
                     if (noticeCategoryLabel.isNotBlank()) {
                         DesignStatusChip(
                             text = noticeCategoryLabel,

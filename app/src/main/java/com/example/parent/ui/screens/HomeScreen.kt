@@ -452,7 +452,7 @@ private fun HomeLoadedBody(
         if (orgId.isNotBlank()) {
             ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
                 syncedPolicy = remote
-                ParentSuiteLocalPrefs.setParentUiPattern(context, remote.uiPattern)
+                ParentSuiteLocalPrefs.setSchoolDefaultUiPattern(context, remote.uiPattern)
             }
         }
     }

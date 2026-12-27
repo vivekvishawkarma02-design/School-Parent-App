@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarViewDay
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.FreeBreakfast
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
@@ -87,6 +88,8 @@ import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
+import com.example.parent.util.ParentReportPdfGenerator
+import com.example.parent.util.ParentSchedulePdfExports
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -281,29 +284,57 @@ fun TimetableScreen(
                                     )
                                 }
 
-                            FilledTonalIconButton(
-                                onClick = {
-                                    val shareBody = LearningScheduleHelpers.buildShareTimetableText(
-                                        classLabel = classLabel,
-                                        timetable = data,
-                                        isHindi = isHindi,
+                            Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        val pdfBytes = ParentSchedulePdfExports.buildTimetablePdfBytes(
+                                            childName = classLabel.ifBlank { "Student" },
+                                            schoolName = "School Timetable",
+                                            classLabel = classLabel,
+                                            timetable = data,
+                                        )
+                                        ParentReportPdfGenerator.writePdfAndShare(
+                                            context = context,
+                                            fileName = "Timetable_${classLabel.ifBlank { "Class" }}",
+                                            pdfBytes = pdfBytes,
+                                            chooserTitle = chooserTitle,
+                                            shareSubject = "$classLabel Timetable PDF",
+                                            shareText = "Weekly timetable PDF attached.",
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("timetable_pdf_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PictureAsPdf,
+                                        contentDescription = stringResource(R.string.timetable_pdf_cd),
                                     )
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shareBody)
-                                    }
-                                    runCatching {
-                                        context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
-                                    }
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("timetable_share_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.timetable_share_cd),
-                                )
+                                }
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        val shareBody = LearningScheduleHelpers.buildShareTimetableText(
+                                            classLabel = classLabel,
+                                            timetable = data,
+                                            isHindi = isHindi,
+                                        )
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareBody)
+                                        }
+                                        runCatching {
+                                            context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("timetable_share_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = stringResource(R.string.timetable_share_cd),
+                                    )
+                                }
                             }
                         }
                     }

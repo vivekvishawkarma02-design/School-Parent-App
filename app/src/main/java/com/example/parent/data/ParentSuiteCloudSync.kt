@@ -34,6 +34,7 @@ data class ParentStudyResourceItem(
     val body: String,
     val quizOptions: List<String> = emptyList(),
     val correctOptionIdx: Int = -1,
+    val targetAudience: String = "ALL",
     val createdByName: String = "Faculty"
 )
 
@@ -49,10 +50,19 @@ data class ParentVideoRoomItem(
 data class ParentSyncedPost(
     val id: String,
     val channel: String,
+    val wireChannel: String = "",
+    val groupTag: String = "General",
+    val authorRole: String = "Parent",
     val authorAlias: String,
     val body: String,
     val likes: Int,
-    val isCrossSchool: Boolean = false
+    val isCrossSchool: Boolean = false,
+    val createdAtMs: Long = 0L
+)
+
+data class ParentBusLiveFeed(
+    val alerts: List<ParentSyncedPost> = emptyList(),
+    val circulars: List<ParentStudyResourceItem> = emptyList()
 )
 
 /**
@@ -175,6 +185,35 @@ object ParentSuiteCloudSync {
         return if (f.has("doubleValue")) f.optDouble("doubleValue", fallback.toDouble()).toInt() else fallback
     }
 
+    private fun JSONObject.longField(key: String, fallback: Long = 0L): Long {
+        val f = optJSONObject(key) ?: return fallback
+        val strLong = f.optString("integerValue")
+        if (strLong.isNotBlank()) return strLong.toLongOrNull() ?: fallback
+        return if (f.has("doubleValue")) f.optDouble("doubleValue", fallback.toDouble()).toLong() else fallback
+    }
+
+    fun isAudioRoomTopic(topic: String): Boolean =
+        topic.contains("[Audio", ignoreCase = true)
+
+    fun roomModeBadge(topic: String, isHindi: Boolean): String = when {
+        isAudioRoomTopic(topic) -> if (isHindi) "ऑडियो कॉल" else "Audio Call"
+        topic.contains("[Live", ignoreCase = true) -> if (isHindi) "लाइव क्लास" else "Live Class"
+        else -> if (isHindi) "वीडियो कॉल" else "Video Call"
+    }
+
+    fun resolveLaunchUriString(topic: String, joinUrl: String): String {
+        val clean = joinUrl.trim()
+        if (clean.isBlank()) return ""
+        return if (isAudioRoomTopic(topic) && !clean.contains("#config.")) {
+            "$clean#config.startWithVideoMuted=true"
+        } else {
+            clean
+        }
+    }
+
+    fun resolveLaunchUri(room: ParentVideoRoomItem): android.net.Uri =
+        android.net.Uri.parse(resolveLaunchUriString(room.topic, room.joinUrl))
+
     private fun JSONObject.strArrayField(key: String, max: Int = 6): List<String> {
         val vals = optJSONObject(key)?.optJSONObject("arrayValue")?.optJSONArray("values") ?: return emptyList()
         return buildList {
@@ -266,9 +305,9 @@ object ParentSuiteCloudSync {
 
     suspend fun fetchStudyResources(context: Context, orgId: String): Result<List<ParentStudyResourceItem>> {
         if (orgId.isBlank()) return Result.success(emptyList())
-        return runOrderedQuery(context, "organisations/$orgId", "studyResources", 20).map { docs ->
+        return runOrderedQuery(context, "organisations/$orgId", "studyResources", 30).map { docs ->
             docs.mapNotNull { (docId, fields) ->
-                val audience = fields.strField("targetAudience").uppercase()
+                val audience = fields.strField("targetAudience", "ALL").uppercase()
                 if (audience == "TRANSPORT") return@mapNotNull null
                 val title = fields.strField("title").trim()
                 val body = fields.strField("body").trim()
@@ -281,6 +320,7 @@ object ParentSuiteCloudSync {
                     body = body,
                     quizOptions = fields.strArrayField("quizOptions", 6),
                     correctOptionIdx = fields.intField("correctOptionIdx", -1),
+                    targetAudience = audience,
                     createdByName = fields.strField("createdByName", "Faculty")
                 )
             }
@@ -315,43 +355,71 @@ object ParentSuiteCloudSync {
         includeCrossSchool: Boolean
     ): Result<List<ParentSyncedPost>> {
         if (orgId.isBlank()) return Result.success(emptyList())
-        val orgList = runOrderedQuery(context, "organisations/$orgId", "communityPosts", 18).map { docs ->
+        val orgList = runOrderedQuery(context, "organisations/$orgId", "communityPosts", 30).map { docs ->
             docs.mapNotNull { (docId, fields) ->
                 val msg = fields.strField("message").trim()
                 if (msg.isBlank()) return@mapNotNull null
-                val wireCh = fields.strField("channel")
+                val wireCh = fields.strField("channel").lowercase()
+                val role = fields.strField("authorRole", "Parent")
+                val groupTag = fields.strField("groupTag", "General")
                 val displayCh = when (wireCh) {
                     "network" -> "Cross-School Forum"
                     "parents" -> "Feedback & Leave"
+                    "transport" -> "Transport Alert"
+                    "campus" -> "School Notice"
                     else -> "Class Group"
                 }
                 ParentSyncedPost(
                     id = docId,
                     channel = displayCh,
-                    authorAlias = "${fields.strField("authorName", "Member")} (${fields.strField("authorRole", "Parent")})",
+                    wireChannel = wireCh,
+                    groupTag = groupTag,
+                    authorRole = role,
+                    authorAlias = "${fields.strField("authorName", "Member")} ($role)",
                     body = msg,
                     likes = fields.intField("likesCount", 0).coerceAtLeast(0),
-                    isCrossSchool = fields.boolField("isCrossSchool", false)
+                    isCrossSchool = fields.boolField("isCrossSchool", false),
+                    createdAtMs = fields.longField("createdAtMs", 0L)
                 )
             }
         }.getOrElse { return Result.failure(it) }
 
-        if (!includeCrossSchool) return Result.success(orgList)
-        val crossList = runOrderedQuery(context, "", "crossSchoolPosts", 10).map { docs ->
+        if (!includeCrossSchool) return Result.success(orgList.sortedByDescending { it.createdAtMs })
+        val crossList = runOrderedQuery(context, "", "crossSchoolPosts", 12).map { docs ->
             docs.mapNotNull { (docId, fields) ->
                 val msg = fields.strField("message").trim()
                 if (msg.isBlank()) return@mapNotNull null
                 ParentSyncedPost(
                     id = docId,
                     channel = "Cross-School Forum",
+                    wireChannel = "network",
+                    groupTag = "Network",
+                    authorRole = "Educator",
                     authorAlias = "${fields.strField("authorName", "Educator")} · ${fields.strField("schoolName")}",
                     body = msg,
                     likes = fields.intField("likesCount", 0).coerceAtLeast(0),
-                    isCrossSchool = true
+                    isCrossSchool = true,
+                    createdAtMs = fields.longField("createdAtMs", 0L)
                 )
             }
         }.getOrDefault(emptyList())
-        return Result.success((orgList + crossList).distinctBy { it.id })
+        return Result.success((orgList + crossList).distinctBy { it.id }.sortedByDescending { it.createdAtMs })
+    }
+
+    suspend fun fetchTransportAlertsAndCirculars(
+        context: Context,
+        orgId: String
+    ): Result<ParentBusLiveFeed> {
+        if (orgId.isBlank()) return Result.success(ParentBusLiveFeed())
+        val posts = fetchCommunityPosts(context, orgId, includeCrossSchool = false)
+            .getOrElse { return Result.failure(it) }
+        val alerts = posts.filter { it.wireChannel == "transport" || it.channel == "Transport Alert" }.take(4)
+        val resources = fetchStudyResources(context, orgId).getOrDefault(emptyList())
+        val circulars = resources.filter {
+            it.kind.equals("CIRCULAR", ignoreCase = true) &&
+                (it.targetAudience == "ALL" || it.targetAudience == "PARENTS")
+        }.take(3)
+        return Result.success(ParentBusLiveFeed(alerts = alerts, circulars = circulars))
     }
 
     suspend fun publishCommunityPost(

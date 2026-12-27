@@ -402,7 +402,13 @@ internal fun UpgradedHomeworkEntryCard(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = stringResource(R.string.homework_mark_done_label),
+                            text = stringResource(
+                                if (isDone) {
+                                    R.string.homework_done_completed_badge
+                                } else {
+                                    R.string.homework_mark_done_label
+                                },
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isDone) doneToneColors.onContainerColor else MaterialTheme.colorScheme.onSurface,
