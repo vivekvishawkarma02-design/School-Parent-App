@@ -682,7 +682,7 @@ private fun HomeLoadedBody(
 
             StaggeredGlassEntrance(index = 12) {
                 ParentInstitutionModeSelectorCard(
-                    children = children,
+                    children = loadedChildren,
                     isHindi = isHindi,
                     showGroupingSummary = true,
                     onOpenResultsOrTests = onOpenResults,
