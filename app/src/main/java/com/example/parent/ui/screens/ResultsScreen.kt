@@ -289,12 +289,6 @@ fun ResultsScreen(
                                     }
                                 }
                             }
-                            item(key = "results_subject_insights") {
-                                ResultsSubjectInsightsCard(
-                                    results = resultsState.data,
-                                    isHindi = isHindi,
-                                )
-                            }
                         }
                         itemsIndexed(
                             items = resultsState.data,
@@ -306,6 +300,14 @@ fun ResultsScreen(
                                 isDemoSession = isDemoSession,
                                 onOpenDetail = { selectedResult = exam },
                             )
+                        }
+                        if (resultsState.data.isNotEmpty()) {
+                            item(key = "results_subject_insights") {
+                                ResultsSubjectInsightsCard(
+                                    results = resultsState.data,
+                                    isHindi = isHindi,
+                                )
+                            }
                         }
                     }
                 }
