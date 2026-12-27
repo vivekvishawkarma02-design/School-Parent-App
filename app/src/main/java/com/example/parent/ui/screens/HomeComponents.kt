@@ -57,9 +57,9 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.bus.BusBoardingStatus
 import com.example.parent.bus.BusTrackingEngine
-import com.example.parent.data.ParentInstitutionMode
 import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.ParentInstitutionMode
 import com.example.parent.model.TransportInfo
 import com.example.parent.ui.design.AppAvatar
 import com.example.parent.ui.design.DesignStatusChip
