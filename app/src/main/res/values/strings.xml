@@ -827,13 +827,13 @@
     <string name="parent_ui_pattern_custom_active">कस्टम स्टाइल सक्रिय</string>
     <string name="homework_done_completed_badge">पूर्ण हुआ</string>
     <string name="homework_filter_unread">अपठित</string>
-    <string name="homework_weekly_pdf_button">साप्ताहिक PDF</string>
-    <string name="timetable_pdf_cd">समय-सारणी PDF डाउनलोड करें</string>
+    <string name="homework_weekly_pdf_button">साप्ताहिक पीडीएफ</string>
+    <string name="timetable_pdf_cd">समय-सारणी पीडीएफ डाउनलोड करें</string>
     <string name="circular_acknowledge_button">सर्कुलर पढ़ा गया</string>
     <string name="circular_acknowledged_badge">सत्यापित व पढ़ा गया</string>
-    <string name="circular_pdf_button">सर्कुलर PDF डाउनलोड</string>
+    <string name="circular_pdf_button">सर्कुलर पीडीएफ डाउनलोड</string>
     <string name="calendar_filter_all">सभी</string>
-    <string name="calendar_pdf_cd">कैलेंडर PDF डाउनलोड करें</string>
+    <string name="calendar_pdf_cd">कैलेंडर पीडीएफ डाउनलोड करें</string>
     <string name="calendar_day_events_count_format">इस दिन %1$d कार्यक्रम</string>
     <string name="bus_driver_alerts_title">लाइव ड्राइवर व बस सूचना</string>
     <string name="bus_emergency_circulars_title">आपातकालीन स्कूल परिपत्र</string>
