@@ -284,6 +284,7 @@ object ParentFirestoreProvider {
     }
 
     fun pauseNetwork(context: Context? = null) {
+        if (!lifecycleController.hasActiveInstance()) return
         val target = context?.applicationContext ?: appContextRef ?: return
         appContextRef = target
         runCatching {
@@ -294,6 +295,7 @@ object ParentFirestoreProvider {
     }
 
     fun resumeNetwork(context: Context? = null) {
+        if (!lifecycleController.hasActiveInstance()) return
         val target = context?.applicationContext ?: appContextRef ?: return
         appContextRef = target
         runCatching {

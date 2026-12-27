@@ -3,16 +3,15 @@ package com.example.parent.data
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class ParentSyncedSuitePolicy(
@@ -56,16 +55,139 @@ data class ParentSyncedPost(
     val isCrossSchool: Boolean = false
 )
 
+/**
+ * Authenticated HTTP/REST sync bridge for Parent Suite features (`suitePolicies`,
+ * `studyResources`, `videoRooms`, `communityPosts`, `crossSchoolPosts`, and `guardianLinks`).
+ *
+ * Uses Firestore REST v1 + Cloud Functions HTTPS endpoints directly so the core read-only
+ * client Firestore architecture (`ParentLinkCodeRepository` only) remains strictly isolated.
+ */
 object ParentSuiteCloudSync {
-
-    private fun firestoreOrNull(context: Context): FirebaseFirestore? = runCatching {
-        if (FirebaseApp.getApps(context.applicationContext).isEmpty()) return null
-        ParentFirestoreProvider.getFirestore(context)
-    }.getOrNull()
 
     private fun currentUid(): String = runCatching {
         FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
     }.getOrDefault("")
+
+    private fun resolveProjectAndDb(context: Context): Pair<String, String>? {
+        val appCtx = context.applicationContext
+        val hasApp = runCatching { FirebaseApp.getApps(appCtx).isNotEmpty() }.getOrDefault(false)
+        if (!hasApp) return null
+        val projectId = runCatching {
+            FirebaseApp.getInstance().options.projectId?.trim().orEmpty()
+        }.getOrDefault("")
+        if (projectId.isBlank()) return null
+        val dbId = ParentFirestoreProvider.resolveDatabaseId(appCtx).ifBlank { "(default)" }
+        return projectId to dbId
+    }
+
+    private suspend fun fetchIdTokenOrNull(context: Context): String? {
+        val hasApp = runCatching { FirebaseApp.getApps(context.applicationContext).isNotEmpty() }.getOrDefault(false)
+        if (!hasApp) return null
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return null
+        return suspendCancellableCoroutine { cont ->
+            user.getIdToken(false)
+                .addOnSuccessListener { if (cont.isActive) cont.resume(it?.token) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+        }
+    }
+
+    private suspend fun httpJsonRequest(
+        method: String,
+        endpointUrl: String,
+        token: String,
+        payload: String? = null
+    ): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val conn = (URL(endpointUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 6_000
+            readTimeout = 6_000
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            if (payload != null) doOutput = true
+        }
+        try {
+            if (payload != null) {
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            code to text
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private suspend fun runOrderedQuery(
+        context: Context,
+        parentDocSuffix: String,
+        collectionId: String,
+        limit: Int
+    ): Result<List<Pair<String, JSONObject>>> {
+        val (projectId, dbId) = resolveProjectAndDb(context)
+            ?: return Result.failure(IllegalStateException("offline"))
+        val token = fetchIdTokenOrNull(context)
+            ?: return Result.failure(IllegalStateException("unauthenticated"))
+        val prefix = if (parentDocSuffix.isBlank()) "" else "/$parentDocSuffix"
+        val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents$prefix:runQuery"
+        val queryBody = JSONObject().put(
+            "structuredQuery",
+            JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", collectionId)))
+                .put(
+                    "orderBy",
+                    JSONArray().put(
+                        JSONObject()
+                            .put("field", JSONObject().put("fieldPath", "createdAtMs"))
+                            .put("direction", "DESCENDING")
+                    )
+                )
+                .put("limit", limit)
+        ).toString()
+
+        return runCatching {
+            val (code, raw) = httpJsonRequest("POST", url, token, queryBody)
+            if (code !in 200..299) error("http_$code")
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val doc = arr.optJSONObject(i)?.optJSONObject("document") ?: continue
+                    val docName = doc.optString("name").substringAfterLast('/')
+                    val fields = doc.optJSONObject("fields") ?: continue
+                    if (docName.isNotBlank()) add(docName to fields)
+                }
+            }
+        }
+    }
+
+    private fun JSONObject.strField(key: String, fallback: String = ""): String =
+        optJSONObject(key)?.optString("stringValue")?.takeIf { it.isNotBlank() } ?: fallback
+
+    private fun JSONObject.boolField(key: String, fallback: Boolean): Boolean {
+        val f = optJSONObject(key) ?: return fallback
+        return if (f.has("booleanValue")) f.optBoolean("booleanValue", fallback) else fallback
+    }
+
+    private fun JSONObject.intField(key: String, fallback: Int = 0): Int {
+        val f = optJSONObject(key) ?: return fallback
+        val strInt = f.optString("integerValue")
+        if (strInt.isNotBlank()) return strInt.toLongOrNull()?.toInt() ?: fallback
+        return if (f.has("doubleValue")) f.optDouble("doubleValue", fallback.toDouble()).toInt() else fallback
+    }
+
+    private fun JSONObject.strArrayField(key: String, max: Int = 6): List<String> {
+        val vals = optJSONObject(key)?.optJSONObject("arrayValue")?.optJSONArray("values") ?: return emptyList()
+        return buildList {
+            for (i in 0 until vals.length().coerceAtMost(max)) {
+                val item = vals.optJSONObject(i)?.optString("stringValue")?.trim().orEmpty()
+                if (item.isNotBlank()) add(item)
+            }
+        }
+    }
+
+    private fun strVal(value: String): JSONObject = JSONObject().put("stringValue", value)
+    private fun boolVal(value: Boolean): JSONObject = JSONObject().put("booleanValue", value)
+    private fun intVal(value: Long): JSONObject = JSONObject().put("integerValue", value.toString())
 
     suspend fun tryRegisterGuardianSuiteAccess(
         context: Context,
@@ -73,162 +195,117 @@ object ParentSuiteCloudSync {
         childKey: String = ""
     ) {
         if (orgId.isBlank()) return
+        val (projectId, dbId) = resolveProjectAndDb(context) ?: return
+        val token = fetchIdTokenOrNull(context) ?: return
         val uid = currentUid()
         if (uid.isNotBlank() && childKey.isNotBlank()) {
-            val db = firestoreOrNull(context)
-            if (db != null) {
-                val proofed = suspendCancellableCoroutine<Boolean> { cont ->
-                    db.collection("organisations").document(orgId)
-                        .collection("guardianLinks").document(uid)
-                        .set(
-                            hashMapOf(
-                                "uid" to uid,
-                                "orgId" to orgId,
-                                "active" to true,
-                                "proofChildKey" to childKey.trim(),
-                                "updatedAt" to FieldValue.serverTimestamp()
+            val docPath = "projects/$projectId/databases/$dbId/documents/organisations/$orgId/guardianLinks/$uid"
+            val commitUrl = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents:commit"
+            val commitBody = JSONObject().put(
+                "writes",
+                JSONArray().put(
+                    JSONObject()
+                        .put(
+                            "update",
+                            JSONObject()
+                                .put("name", docPath)
+                                .put(
+                                    "fields",
+                                    JSONObject()
+                                        .put("uid", strVal(uid))
+                                        .put("orgId", strVal(orgId))
+                                        .put("active", boolVal(true))
+                                        .put("proofChildKey", strVal(childKey.trim()))
+                                )
+                        )
+                        .put(
+                            "updateTransforms",
+                            JSONArray().put(
+                                JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME")
                             )
                         )
-                        .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
-                        .addOnFailureListener { if (cont.isActive) cont.resume(false) }
-                }
-                if (proofed) return
-            }
+                )
+            ).toString()
+            val (code, _) = runCatching { httpJsonRequest("POST", commitUrl, token, commitBody) }
+                .getOrDefault(0 to "")
+            if (code in 200..299) return
         }
-        val app = runCatching { FirebaseApp.getInstance() }.getOrNull() ?: return
-        val projectId = app.options.projectId?.trim().orEmpty()
-        if (projectId.isBlank()) return
-        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() ?: return
-        val token = suspendCancellableCoroutine<String?> { cont ->
-            user.getIdToken(false)
-                .addOnSuccessListener { if (cont.isActive) cont.resume(it?.token) }
-                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
-        } ?: return
 
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val url = URL("https://asia-south1-$projectId.cloudfunctions.net/registerParentSuiteAccess")
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 5_000
-                    readTimeout = 5_000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                    setRequestProperty("Authorization", "Bearer $token")
-                }
-                val body = JSONObject().put("data", JSONObject().put("orgId", orgId)).toString()
-                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
-                conn.responseCode
-                conn.disconnect()
-            }
-        }
+        val fnUrl = "https://asia-south1-$projectId.cloudfunctions.net/registerParentSuiteAccess"
+        val body = JSONObject().put("data", JSONObject().put("orgId", orgId)).toString()
+        runCatching { httpJsonRequest("POST", fnUrl, token, body) }
     }
 
     suspend fun fetchSuitePolicy(context: Context, orgId: String): Result<ParentSyncedSuitePolicy> {
         if (orgId.isBlank()) return Result.success(ParentSyncedSuitePolicy())
-        val db = firestoreOrNull(context) ?: return Result.failure(IllegalStateException("offline"))
-        return suspendCancellableCoroutine { cont ->
-            db.collection("organisations").document(orgId)
-                .collection("suitePolicies").document("default")
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    if (!snap.exists()) {
-                        cont.resume(Result.success(ParentSyncedSuitePolicy()))
-                    } else {
-                        val policy = ParentSyncedSuitePolicy(
-                            allowParentCommunityAccess = snap.getBoolean("allowParentCommunityAccess") ?: true,
-                            allowParentVideoPtm = snap.getBoolean("allowParentVideoPtm") ?: true,
-                            allowParentOnlineFeeGateway = snap.getBoolean("allowParentOnlineFeeGateway") ?: true,
-                            allowParentOfflineChess = snap.getBoolean("allowParentOfflineChess") ?: true,
-                            allowParentChildWiki = snap.getBoolean("allowParentChildWiki") ?: true,
-                            allowCrossSchoolNetwork = snap.getBoolean("allowCrossSchoolNetwork") ?: true,
-                            studyToolsEnabled = snap.getBoolean("studyToolsEnabled") ?: true,
-                            uiPattern = ParentUiPattern.fromWire(snap.getString("uiPattern")),
-                            announcementBanner = snap.getString("announcementBanner").orEmpty()
-                        )
-                        ParentSuiteLocalPrefs.setCachedSuiteBanner(context, policy.announcementBanner)
-                        cont.resume(Result.success(policy))
-                    }
-                }
-                .addOnFailureListener { err ->
-                    if (cont.isActive) cont.resume(Result.failure(err))
-                }
+        val (projectId, dbId) = resolveProjectAndDb(context)
+            ?: return Result.failure(IllegalStateException("offline"))
+        val token = fetchIdTokenOrNull(context)
+            ?: return Result.failure(IllegalStateException("unauthenticated"))
+        val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents/organisations/$orgId/suitePolicies/default"
+        return runCatching {
+            val (code, raw) = httpJsonRequest("GET", url, token)
+            if (code == 404) return@runCatching ParentSyncedSuitePolicy()
+            if (code !in 200..299) error("http_$code")
+            val fields = JSONObject(raw).optJSONObject("fields") ?: return@runCatching ParentSyncedSuitePolicy()
+            val policy = ParentSyncedSuitePolicy(
+                allowParentCommunityAccess = fields.boolField("allowParentCommunityAccess", true),
+                allowParentVideoPtm = fields.boolField("allowParentVideoPtm", true),
+                allowParentOnlineFeeGateway = fields.boolField("allowParentOnlineFeeGateway", true),
+                allowParentOfflineChess = fields.boolField("allowParentOfflineChess", true),
+                allowParentChildWiki = fields.boolField("allowParentChildWiki", true),
+                allowCrossSchoolNetwork = fields.boolField("allowCrossSchoolNetwork", true),
+                studyToolsEnabled = fields.boolField("studyToolsEnabled", true),
+                uiPattern = ParentUiPattern.fromWire(fields.strField("uiPattern")),
+                announcementBanner = fields.strField("announcementBanner")
+            )
+            ParentSuiteLocalPrefs.setCachedSuiteBanner(context, policy.announcementBanner)
+            policy
         }
     }
 
     suspend fun fetchStudyResources(context: Context, orgId: String): Result<List<ParentStudyResourceItem>> {
         if (orgId.isBlank()) return Result.success(emptyList())
-        val db = firestoreOrNull(context) ?: return Result.failure(IllegalStateException("offline"))
-        return suspendCancellableCoroutine { cont ->
-            db.collection("organisations").document(orgId)
-                .collection("studyResources")
-                .orderBy("createdAtMs", Query.Direction.DESCENDING)
-                .limit(20)
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    val items = snap.documents.mapNotNull { doc ->
-                        val audience = doc.getString("targetAudience").orEmpty().uppercase()
-                        if (audience == "TRANSPORT") return@mapNotNull null
-                        val title = doc.getString("title")?.trim().orEmpty()
-                        val body = doc.getString("body")?.trim().orEmpty()
-                        if (title.isBlank() || body.isBlank()) return@mapNotNull null
-                        val opts = (doc.get("quizOptions") as? List<*>)
-                            ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotBlank) }
-                            ?.take(6)
-                            .orEmpty()
-                        ParentStudyResourceItem(
-                            id = doc.id,
-                            kind = doc.getString("kind").orEmpty().ifBlank { "STUDY_CARD" },
-                            title = title,
-                            subjectOrRoute = doc.getString("subjectOrRoute").orEmpty().ifBlank { "General" },
-                            body = body,
-                            quizOptions = opts,
-                            correctOptionIdx = (doc.getLong("correctOptionIdx") ?: -1L).toInt(),
-                            createdByName = doc.getString("createdByName").orEmpty().ifBlank { "Faculty" }
-                        )
-                    }
-                    cont.resume(Result.success(items))
-                }
-                .addOnFailureListener { err ->
-                    if (cont.isActive) cont.resume(Result.failure(err))
-                }
+        return runOrderedQuery(context, "organisations/$orgId", "studyResources", 20).map { docs ->
+            docs.mapNotNull { (docId, fields) ->
+                val audience = fields.strField("targetAudience").uppercase()
+                if (audience == "TRANSPORT") return@mapNotNull null
+                val title = fields.strField("title").trim()
+                val body = fields.strField("body").trim()
+                if (title.isBlank() || body.isBlank()) return@mapNotNull null
+                ParentStudyResourceItem(
+                    id = docId,
+                    kind = fields.strField("kind", "STUDY_CARD"),
+                    title = title,
+                    subjectOrRoute = fields.strField("subjectOrRoute", "General"),
+                    body = body,
+                    quizOptions = fields.strArrayField("quizOptions", 6),
+                    correctOptionIdx = fields.intField("correctOptionIdx", -1),
+                    createdByName = fields.strField("createdByName", "Faculty")
+                )
+            }
         }
     }
 
     suspend fun fetchVideoRooms(context: Context, orgId: String): Result<List<ParentVideoRoomItem>> {
         if (orgId.isBlank()) return Result.success(emptyList())
-        val db = firestoreOrNull(context) ?: return Result.failure(IllegalStateException("offline"))
-        return suspendCancellableCoroutine { cont ->
-            db.collection("organisations").document(orgId)
-                .collection("videoRooms")
-                .orderBy("createdAtMs", Query.Direction.DESCENDING)
-                .limit(8)
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    val rooms = snap.documents.mapNotNull { doc ->
-                        val active = doc.getBoolean("active") ?: true
-                        val role = doc.getString("targetRole").orEmpty().uppercase()
-                        if (!active || (role != "ALL" && role != "PARENT")) return@mapNotNull null
-                        val url = doc.getString("joinUrl")?.trim().orEmpty()
-                        val topic = doc.getString("topic")?.trim().orEmpty()
-                        if (url.isBlank() || topic.isBlank()) return@mapNotNull null
-                        ParentVideoRoomItem(
-                            id = doc.id,
-                            topic = topic,
-                            roomCode = doc.getString("roomCode").orEmpty(),
-                            joinUrl = url,
-                            targetRole = role,
-                            createdByName = doc.getString("createdByName").orEmpty().ifBlank { "Teacher" }
-                        )
-                    }
-                    cont.resume(Result.success(rooms))
-                }
-                .addOnFailureListener { err ->
-                    if (cont.isActive) cont.resume(Result.failure(err))
-                }
+        return runOrderedQuery(context, "organisations/$orgId", "videoRooms", 8).map { docs ->
+            docs.mapNotNull { (docId, fields) ->
+                val active = fields.boolField("active", true)
+                val role = fields.strField("targetRole").uppercase()
+                if (!active || (role != "ALL" && role != "PARENT")) return@mapNotNull null
+                val url = fields.strField("joinUrl").trim()
+                val topic = fields.strField("topic").trim()
+                if (url.isBlank() || topic.isBlank()) return@mapNotNull null
+                ParentVideoRoomItem(
+                    id = docId,
+                    topic = topic,
+                    roomCode = fields.strField("roomCode"),
+                    joinUrl = url,
+                    targetRole = role,
+                    createdByName = fields.strField("createdByName", "Teacher")
+                )
+            }
         }
     }
 
@@ -238,60 +315,38 @@ object ParentSuiteCloudSync {
         includeCrossSchool: Boolean
     ): Result<List<ParentSyncedPost>> {
         if (orgId.isBlank()) return Result.success(emptyList())
-        val db = firestoreOrNull(context) ?: return Result.failure(IllegalStateException("offline"))
-        val orgList = suspendCancellableCoroutine<Result<List<ParentSyncedPost>>> { cont ->
-            db.collection("organisations").document(orgId)
-                .collection("communityPosts")
-                .orderBy("createdAtMs", Query.Direction.DESCENDING)
-                .limit(18)
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    val items = snap.documents.mapNotNull { doc ->
-                        val msg = doc.getString("message")?.trim().orEmpty()
-                        if (msg.isBlank()) return@mapNotNull null
-                        val wireCh = doc.getString("channel").orEmpty()
-                        val displayCh = if (wireCh == "network") "Cross-School Forum" else "Class Group"
-                        ParentSyncedPost(
-                            id = doc.id,
-                            channel = displayCh,
-                            authorAlias = "${doc.getString("authorName").orEmpty().ifBlank { "Member" }} (${doc.getString("authorRole").orEmpty().ifBlank { "Parent" }})",
-                            body = msg,
-                            likes = (doc.getLong("likesCount") ?: 0L).toInt().coerceAtLeast(0),
-                            isCrossSchool = doc.getBoolean("isCrossSchool") ?: false
-                        )
-                    }
-                    cont.resume(Result.success(items))
-                }
-                .addOnFailureListener { err ->
-                    if (cont.isActive) cont.resume(Result.failure(err))
-                }
+        val orgList = runOrderedQuery(context, "organisations/$orgId", "communityPosts", 18).map { docs ->
+            docs.mapNotNull { (docId, fields) ->
+                val msg = fields.strField("message").trim()
+                if (msg.isBlank()) return@mapNotNull null
+                val wireCh = fields.strField("channel")
+                val displayCh = if (wireCh == "network") "Cross-School Forum" else "Class Group"
+                ParentSyncedPost(
+                    id = docId,
+                    channel = displayCh,
+                    authorAlias = "${fields.strField("authorName", "Member")} (${fields.strField("authorRole", "Parent")})",
+                    body = msg,
+                    likes = fields.intField("likesCount", 0).coerceAtLeast(0),
+                    isCrossSchool = fields.boolField("isCrossSchool", false)
+                )
+            }
         }.getOrElse { return Result.failure(it) }
 
         if (!includeCrossSchool) return Result.success(orgList)
-        val crossList = suspendCancellableCoroutine<List<ParentSyncedPost>> { cont ->
-            db.collection("crossSchoolPosts")
-                .orderBy("createdAtMs", Query.Direction.DESCENDING)
-                .limit(10)
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    val items = snap.documents.mapNotNull { doc ->
-                        val msg = doc.getString("message")?.trim().orEmpty()
-                        if (msg.isBlank()) return@addOnSuccessListener.let { emptyList<ParentSyncedPost>() }
-                        ParentSyncedPost(
-                            id = doc.id,
-                            channel = "Cross-School Forum",
-                            authorAlias = "${doc.getString("authorName").orEmpty().ifBlank { "Educator" }} · ${doc.getString("schoolName").orEmpty()}",
-                            body = msg,
-                            likes = (doc.getLong("likesCount") ?: 0L).toInt().coerceAtLeast(0),
-                            isCrossSchool = true
-                        )
-                    }
-                    cont.resume(items)
-                }
-                .addOnFailureListener { if (cont.isActive) cont.resume(emptyList()) }
-        }
+        val crossList = runOrderedQuery(context, "", "crossSchoolPosts", 10).map { docs ->
+            docs.mapNotNull { (docId, fields) ->
+                val msg = fields.strField("message").trim()
+                if (msg.isBlank()) return@mapNotNull null
+                ParentSyncedPost(
+                    id = docId,
+                    channel = "Cross-School Forum",
+                    authorAlias = "${fields.strField("authorName", "Educator")} · ${fields.strField("schoolName")}",
+                    body = msg,
+                    likes = fields.intField("likesCount", 0).coerceAtLeast(0),
+                    isCrossSchool = true
+                )
+            }
+        }.getOrDefault(emptyList())
         return Result.success((orgList + crossList).distinctBy { it.id })
     }
 
@@ -306,58 +361,97 @@ object ParentSuiteCloudSync {
     ): Result<String> {
         val uid = currentUid()
         if (orgId.isBlank() || uid.isBlank()) return Result.failure(IllegalStateException("Sign in required"))
-        val db = firestoreOrNull(context) ?: return Result.failure(IllegalStateException("offline"))
+        val (projectId, dbId) = resolveProjectAndDb(context)
+            ?: return Result.failure(IllegalStateException("offline"))
+        val token = fetchIdTokenOrNull(context)
+            ?: return Result.failure(IllegalStateException("unauthenticated"))
         val cleanBody = body.trim().take(800)
         if (cleanBody.isBlank()) return Result.failure(IllegalArgumentException("Empty post"))
-        val col = db.collection("organisations").document(orgId).collection("communityPosts")
-        val docId = col.document().id
+        val docId = "p_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}"
         val nowMs = System.currentTimeMillis()
-        val orgPayload = hashMapOf<String, Any>(
-            "channel" to if (isCrossSchool) "network" else "parents",
-            "groupTag" to classTag.trim().ifBlank { "General" }.take(60),
-            "authorName" to authorName.trim().ifBlank { "Parent" }.take(80),
-            "authorRole" to "Parent",
-            "authorUid" to uid,
-            "message" to cleanBody,
-            "likesCount" to 0L,
-            "isCrossSchool" to isCrossSchool,
-            "createdAtMs" to nowMs,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp()
-        )
-        return suspendCancellableCoroutine { cont ->
-            col.document(docId).set(orgPayload)
-                .addOnSuccessListener {
-                    if (isCrossSchool) {
-                        val crossPayload = hashMapOf<String, Any>(
-                            "orgId" to orgId,
-                            "schoolName" to schoolName.trim().ifBlank { "Partner Parent" }.take(120),
-                            "authorUid" to uid,
-                            "authorName" to authorName.trim().ifBlank { "Parent" }.take(80),
-                            "message" to cleanBody,
-                            "likesCount" to 0L,
-                            "createdAtMs" to nowMs,
-                            "createdAt" to FieldValue.serverTimestamp(),
-                            "updatedAt" to FieldValue.serverTimestamp()
+        val docPrefix = "projects/$projectId/databases/$dbId/documents"
+        val tsTransforms = JSONArray()
+            .put(JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME"))
+            .put(JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME"))
+        val writes = JSONArray().put(
+            JSONObject()
+                .put(
+                    "update",
+                    JSONObject()
+                        .put("name", "$docPrefix/organisations/$orgId/communityPosts/$docId")
+                        .put(
+                            "fields",
+                            JSONObject()
+                                .put("channel", strVal(if (isCrossSchool) "network" else "parents"))
+                                .put("groupTag", strVal(classTag.trim().ifBlank { "General" }.take(60)))
+                                .put("authorName", strVal(authorName.trim().ifBlank { "Parent" }.take(80)))
+                                .put("authorRole", strVal("Parent"))
+                                .put("authorUid", strVal(uid))
+                                .put("message", strVal(cleanBody))
+                                .put("likesCount", intVal(0L))
+                                .put("isCrossSchool", boolVal(isCrossSchool))
+                                .put("createdAtMs", intVal(nowMs))
                         )
-                        db.collection("crossSchoolPosts").document(docId).set(crossPayload)
-                    }
-                    if (cont.isActive) cont.resume(Result.success(docId))
-                }
-                .addOnFailureListener { err ->
-                    if (cont.isActive) cont.resume(Result.failure(err))
-                }
+                )
+                .put("updateTransforms", tsTransforms)
+        )
+        if (isCrossSchool) {
+            writes.put(
+                JSONObject()
+                    .put(
+                        "update",
+                        JSONObject()
+                            .put("name", "$docPrefix/crossSchoolPosts/$docId")
+                            .put(
+                                "fields",
+                                JSONObject()
+                                    .put("orgId", strVal(orgId))
+                                    .put("schoolName", strVal(schoolName.trim().ifBlank { "Partner Parent" }.take(120)))
+                                    .put("authorUid", strVal(uid))
+                                    .put("authorName", strVal(authorName.trim().ifBlank { "Parent" }.take(80)))
+                                    .put("message", strVal(cleanBody))
+                                    .put("likesCount", intVal(0L))
+                                    .put("createdAtMs", intVal(nowMs))
+                            )
+                    )
+                    .put("updateTransforms", tsTransforms)
+            )
+        }
+        val commitUrl = "https://firestore.googleapis.com/v1/$docPrefix:commit"
+        return runCatching {
+            val (code, _) = httpJsonRequest("POST", commitUrl, token, JSONObject().put("writes", writes).toString())
+            if (code !in 200..299) error("http_$code")
+            docId
         }
     }
 
-    fun likeCommunityPost(context: Context, orgId: String, postId: String, isCrossSchool: Boolean) {
+    suspend fun likeCommunityPost(context: Context, orgId: String, postId: String, isCrossSchool: Boolean) {
         if (orgId.isBlank() || postId.isBlank() || currentUid().isBlank()) return
-        val db = firestoreOrNull(context) ?: return
-        val inc = mapOf("likesCount" to FieldValue.increment(1L), "updatedAt" to FieldValue.serverTimestamp())
-        db.collection("organisations").document(orgId)
-            .collection("communityPosts").document(postId).update(inc)
+        val (projectId, dbId) = resolveProjectAndDb(context) ?: return
+        val token = fetchIdTokenOrNull(context) ?: return
+        val docPrefix = "projects/$projectId/databases/$dbId/documents"
+        fun likeTransform(docPath: String): JSONObject = JSONObject().put(
+            "transform",
+            JSONObject()
+                .put("document", docPath)
+                .put(
+                    "fieldTransforms",
+                    JSONArray()
+                        .put(JSONObject().put("fieldPath", "likesCount").put("increment", intVal(1L)))
+                        .put(JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME"))
+                )
+        )
+        val writes = JSONArray().put(likeTransform("$docPrefix/organisations/$orgId/communityPosts/$postId"))
         if (isCrossSchool) {
-            db.collection("crossSchoolPosts").document(postId).update(inc)
+            writes.put(likeTransform("$docPrefix/crossSchoolPosts/$postId"))
+        }
+        runCatching {
+            httpJsonRequest(
+                "POST",
+                "https://firestore.googleapis.com/v1/$docPrefix:commit",
+                token,
+                JSONObject().put("writes", writes).toString()
+            )
         }
     }
 }

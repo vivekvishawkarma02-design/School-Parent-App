@@ -175,6 +175,21 @@ internal fun HomeSelectedChildCard(
                         modifier = Modifier.testTag("selected_child_adm_session"),
                     )
                 }
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val instMode = ParentSuiteLocalPrefs.getInstitutionModeOverride(context)
+                    ?: ParentInstitutionMode.SCHOOL
+                val readinessLine = if (isHindi) {
+                    "${instMode.labelHi} · ${summary.attendanceSummary.percentage}% उपस्थिति · ${summary.results.size} परीक्षाएँ"
+                } else {
+                    "${instMode.labelEn} · ${summary.attendanceSummary.percentage}% Attendance · ${summary.results.size} Exams"
+                }
+                Text(
+                    text = readinessLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (isDemoSession && summary.child.isDemo) {
                 DemoBadge()
@@ -186,37 +201,6 @@ internal fun HomeSelectedChildCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val instMode = ParentSuiteLocalPrefs.getInstitutionModeOverride(context)
-            ?: ParentInstitutionMode.SCHOOL
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
-        ) {
-            DesignStatusChip(
-                text = if (isHindi) instMode.labelHi else instMode.labelEn,
-                tone = StatusTone.INFO,
-            )
-            DesignStatusChip(
-                text = if (isHindi) {
-                    "उपस्थिति: ${summary.attendanceSummary.percentage}%"
-                } else {
-                    "Attendance: ${summary.attendanceSummary.percentage}%"
-                },
-                tone = if (summary.attendanceSummary.percentage >= 75) StatusTone.SUCCESS else StatusTone.WARNING,
-            )
-            DesignStatusChip(
-                text = if (isHindi) {
-                    "परीक्षाएँ: ${summary.results.size} · डायरी: ${summary.diaryEntries.size}"
-                } else {
-                    "Exams: ${summary.results.size} · Diary: ${summary.diaryEntries.size}"
-                },
-                tone = StatusTone.NEUTRAL,
-            )
         }
         if (showIdCardSheetState.value) {
             ChildDigitalIdCardSheet(

@@ -167,8 +167,19 @@ fun ResultsScreen(
                         }
                         if (resultsState.data.isNotEmpty()) {
                             item(key = "results_academic_summary") {
-                                val avgPct = (resultsState.data.sumOf { it.percentage } / resultsState.data.size)
-                                val bestPct = resultsState.data.maxOf { it.percentage }
+                                val validPercents = resultsState.data.mapNotNull {
+                                    it.percentage.takeIf { p -> p.isFinite() && p >= 0.0 }
+                                }
+                                val avgLabel = if (validPercents.isNotEmpty()) {
+                                    "${(validPercents.sum() / validPercents.size).toInt().coerceIn(0, 100)}%"
+                                } else {
+                                    "—"
+                                }
+                                val bestLabel = if (validPercents.isNotEmpty()) {
+                                    "${validPercents.max().toInt().coerceIn(0, 100)}%"
+                                } else {
+                                    "—"
+                                }
                                 InfoCard(
                                     elevated = false,
                                     testTag = "results_academic_overview_card",
@@ -185,11 +196,11 @@ fun ResultsScreen(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
                                         DesignStatusChip(
-                                            text = if (isHindi) "औसत: $avgPct%" else "Average: $avgPct%",
+                                            text = if (isHindi) "औसत: $avgLabel" else "Average: $avgLabel",
                                             tone = StatusTone.INFO,
                                         )
                                         DesignStatusChip(
-                                            text = if (isHindi) "सर्वश्रेष्ठ: $bestPct%" else "Highest: $bestPct%",
+                                            text = if (isHindi) "सर्वश्रेष्ठ: $bestLabel" else "Highest: $bestLabel",
                                             tone = StatusTone.SUCCESS,
                                         )
                                         DesignStatusChip(
@@ -512,7 +523,7 @@ private fun ExamResultDetailSheet(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                     exam.subjects.forEach { subject ->
-                        val ratio = if (subject.maxMarks > 0) {
+                        val ratio = if (subject.maxMarks > 0 && subject.obtained.isFinite()) {
                             (subject.obtained / subject.maxMarks.toDouble()).toFloat().coerceIn(0f, 1f)
                         } else {
                             0f

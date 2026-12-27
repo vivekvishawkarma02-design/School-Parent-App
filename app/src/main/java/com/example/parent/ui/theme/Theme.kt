@@ -3,6 +3,7 @@ package com.example.parent.ui.theme
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,17 @@ data class SemanticColors(
 
 val LocalReduceMotion = staticCompositionLocalOf { false }
 val LocalParentUiPattern = staticCompositionLocalOf { ParentUiPattern.AURORA_GLASS }
+
+@Composable
+fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
+    val pattern = LocalParentUiPattern.current
+    val isDark = MaterialTheme.colorScheme.background.red < 0.25f
+    return when (pattern) {
+        ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp) to BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp) to BorderStroke(1.dp, if (isDark) Color(0xFF475569) else Color(0xFF94A3B8))
+        ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp) to BorderStroke(1.25.dp, if (isDark) Color(0xFFD9B25F) else Color(0xFFB48228))
+    }
+}
 
 val LocalSemanticColors = staticCompositionLocalOf {
     SemanticColors(
