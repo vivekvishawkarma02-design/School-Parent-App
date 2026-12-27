@@ -1,0 +1,433 @@
+package com.example.parent.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.model.ChessColor
+import com.example.parent.model.ChessCoord
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.OfflineChessEngine
+import com.example.parent.model.ParentRegionalLanguageRegistry
+import com.example.parent.ui.design.DesignStatusChip
+import com.example.parent.ui.design.DesignTokens
+import com.example.parent.ui.design.FormModalSheet
+import com.example.parent.ui.design.InfoCard
+import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.theme.StatusTone
+
+data class WikiArticleItem(
+    val topic: String,
+    val title: String,
+    val summary: String,
+    val studyTip: String
+)
+
+internal fun buildChildWikiArticles(summary: ChildSummary?, isHindi: Boolean): List<WikiArticleItem> {
+    val className = summary?.child?.className?.ifBlank { "Class" } ?: "School"
+    val schoolName = summary?.child?.schoolLabelEn?.ifBlank { "Campus" } ?: "Campus"
+    return listOf(
+        WikiArticleItem(
+            topic = if (isHindi) "प्रोफ़ाइल व बैच" else "Student Handbook",
+            title = if (isHindi) "$className सीखने की मार्गदर्शिका" else "$className Learning Roadmap",
+            summary = if (isHindi) {
+                "$schoolName में दैनिक होमवर्क, उपस्थिति नियमितता और परीक्षा अभ्यास पर ध्यान केंद्रित करें।"
+            } else {
+                "Focus areas for $schoolName: daily revision blocks, handwritten formula notes, and weekly test review."
+            },
+            studyTip = if (isHindi) "रोज़ 20 मिनट दोहराएँ।" else "Active recall beats passive re-reading."
+        ),
+        WikiArticleItem(
+            topic = "Science Wiki",
+            title = "How Photosynthesis Powers Earth",
+            summary = "Chloroplasts capture sunlight to turn carbon dioxide and water into glucose and oxygen inside green leaves.",
+            studyTip = "Remember equation inputs: 6 CO2 + 6 H2O + Light -> C6H12O6 + 6 O2."
+        ),
+        WikiArticleItem(
+            topic = "Maths Shortcut",
+            title = "Fast Mental Percentage Trick",
+            summary = "Because x% of y equals y% of x, computing 16% of 50 is the same as 50% of 16 = 8.",
+            studyTip = "Flip the numbers whenever the second number ends with 50, 25, or 10."
+        ),
+        WikiArticleItem(
+            topic = "India & Space",
+            title = "ISRO Chandrayaan-3 Milestone",
+            summary = "India became the first nation to achieve a soft landing near the Moon south polar region in August 2023.",
+            studyTip = "Pragyan rover explored lunar soil composition near Shiv Shakti Point."
+        )
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ParentRegionalLanguagePickerCard(
+    isHindi: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var selectedCode by remember { mutableStateOf(ParentSuiteLocalPrefs.getRegionalLanguageCode(context)) }
+    val greeting = remember(selectedCode) { ParentRegionalLanguageRegistry.greetingFor(selectedCode) }
+
+    InfoCard(
+        elevated = false,
+        modifier = modifier.testTag("parent_regional_language_card")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Translate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = if (isHindi) "13 भारतीय क्षेत्रीय भाषाएँ" else "Regional Greetings & 13 Indian Languages",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+        Text(
+            text = greeting,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            ParentRegionalLanguageRegistry.supportedLanguages.forEach { lang ->
+                val active = selectedCode == lang.code
+                FilterChip(
+                    selected = active,
+                    onClick = {
+                        selectedCode = lang.code
+                        ParentSuiteLocalPrefs.setRegionalLanguageCode(context, lang.code)
+                    },
+                    label = {
+                        Text(
+                            text = lang.nativeLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    leadingIcon = if (active) {
+                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                    } else null,
+                    modifier = Modifier
+                        .widthIn(max = DesignTokens.Touch.contentMaxWidth)
+                        .minimumInteractiveComponentSize()
+                        .testTag("reg_lang_chip_${lang.code}")
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChildKnowledgeWikiAndOfflineChessCard(
+    summary: ChildSummary?,
+    isOffline: Boolean,
+    isHindi: Boolean,
+    onOpenChessGame: () -> Unit,
+    onOpenCommunityHub: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val articles = remember(summary, isHindi) { buildChildWikiArticles(summary, isHindi) }
+    var selectedTopicIdx by remember { mutableIntStateOf(0) }
+    val activeArticle = articles[selectedTopicIdx.coerceIn(0, articles.lastIndex)]
+    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn } ?: "Student"
+
+    InfoCard(
+        elevated = false,
+        modifier = modifier.testTag("child_wiki_and_chess_card")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (isHindi) "$childName नॉलेज विकी व शतरंज" else "$childName Knowledge Wiki & Offline Chess",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (isOffline) {
+                DesignStatusChip(
+                    text = if (isHindi) "ऑफ़लाइन मोड" else "Offline Safe",
+                    tone = StatusTone.INFO
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            articles.forEachIndexed { idx, article ->
+                FilterChip(
+                    selected = selectedTopicIdx == idx,
+                    onClick = { selectedTopicIdx = idx },
+                    label = {
+                        Text(
+                            text = article.topic,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(DesignTokens.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
+            ) {
+                Text(
+                    text = activeArticle.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = activeArticle.summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = activeArticle.studyTip,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            PrimaryButton(
+                text = if (isHindi) "ऑफ़लाइन शतरंज खेलें" else "Play Offline Chess",
+                icon = Icons.Rounded.SportsEsports,
+                onClick = onOpenChessGame,
+                testTag = "home_open_chess_button"
+            )
+            SecondaryButton(
+                text = if (isHindi) "अभिभावक कम्युनिटी व AI" else "Parent Community & AI",
+                icon = Icons.Rounded.AutoAwesome,
+                onClick = onOpenCommunityHub,
+                testTag = "home_open_community_button"
+            )
+        }
+    }
+}
+
+@Composable
+fun OfflineChessModalSheet(
+    isOffline: Boolean,
+    isHindi: Boolean,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var gameState by remember { mutableStateOf(OfflineChessEngine.initialState()) }
+    var selectedCoord by remember { mutableStateOf<ChessCoord?>(null) }
+    var vsAi by remember { mutableStateOf(true) }
+    var wins by remember { mutableIntStateOf(ParentSuiteLocalPrefs.getOfflineChessWins(context)) }
+
+    val legalTargets = remember(gameState, selectedCoord) {
+        val sel = selectedCoord ?: return@remember emptySet()
+        OfflineChessEngine.legalTargetsFor(gameState, sel).toSet()
+    }
+
+    FormModalSheet(
+        title = if (isHindi) "ऑफ़लाइन शतरंज" else "Offline Chess Studio",
+        subtitle = if (isOffline) {
+            "Cloud reads paused offline · Zero internet required · Wins: $wins"
+        } else {
+            "Play Pass & Play or vs Bot · Wins: $wins"
+        },
+        onDismissRequest = onDismiss,
+        testTag = "offline_chess_sheet",
+        actions = {
+            SecondaryButton(
+                text = if (isHindi) "रीसेट" else "New Game",
+                icon = Icons.Rounded.Refresh,
+                onClick = {
+                    gameState = OfflineChessEngine.initialState()
+                    selectedCoord = null
+                },
+                testTag = "chess_new_game_button"
+            )
+            PrimaryButton(
+                text = if (isHindi) "बंद करें" else "Done",
+                onClick = onDismiss,
+                testTag = "chess_close_button"
+            )
+        }
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = vsAi,
+                onClick = { vsAi = !vsAi },
+                label = { Text(if (vsAi) "Mode: Vs Bot" else "Mode: 2 Players") },
+                modifier = Modifier.minimumInteractiveComponentSize()
+            )
+            DesignStatusChip(
+                text = gameState.lastMoveSummary,
+                tone = if (gameState.winner != null) StatusTone.SUCCESS else StatusTone.INFO
+            )
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
+        ) {
+            for (r in 0..7) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
+                ) {
+                    for (c in 0..7) {
+                        val coord = ChessCoord(r, c)
+                        val piece = gameState.at(coord)
+                        val isLightSquare = (r + c) % 2 == 0
+                        val isSelected = selectedCoord == coord
+                        val isLegal = coord in legalTargets
+                        val bgColor = when {
+                            isSelected -> MaterialTheme.colorScheme.primaryContainer
+                            isLegal -> MaterialTheme.colorScheme.tertiaryContainer
+                            isLightSquare -> MaterialTheme.colorScheme.surface
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        Surface(
+                            color = bgColor,
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isLegal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clickable {
+                                    if (isLegal && selectedCoord != null) {
+                                        val moved = OfflineChessEngine.applyMove(gameState, selectedCoord ?: coord, coord)
+                                        if (moved != null) {
+                                            var next = moved
+                                            if (next.winner == ChessColor.WHITE) {
+                                                ParentSuiteLocalPrefs.incrementOfflineChessWins(context)
+                                                wins = ParentSuiteLocalPrefs.getOfflineChessWins(context)
+                                            }
+                                            if (vsAi && next.winner == null && next.turn == ChessColor.BLACK) {
+                                                val bot = OfflineChessEngine.chooseBotMove(next)
+                                                if (bot != null) {
+                                                    next = OfflineChessEngine.applyMove(next, bot.from, bot.to) ?: next
+                                                }
+                                            }
+                                            gameState = next
+                                            selectedCoord = null
+                                        }
+                                    } else {
+                                        selectedCoord = if (piece != null && piece.color == gameState.turn) coord else null
+                                    }
+                                }
+                                .testTag("chess_cell_${r}_${c}")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = piece?.type?.symbolFor(piece.color) ?: if (isLegal) "•" else "",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center,
+                                    color = when {
+                                        piece?.color == ChessColor.WHITE -> MaterialTheme.colorScheme.primary
+                                        piece?.color == ChessColor.BLACK -> MaterialTheme.colorScheme.onSurface
+                                        else -> MaterialTheme.colorScheme.primary
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

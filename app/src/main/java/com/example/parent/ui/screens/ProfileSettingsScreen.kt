@@ -275,16 +275,6 @@ fun ProfileSettingsScreen(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
-                ParentInstitutionModeSelectorCard(
-                    children = children,
-                    isHindi = isHindi,
-                    showGroupingSummary = false,
-                )
-
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-
                 val vibrationCd = stringResource(R.string.vibration_feedback_title)
                 ListItemRow(
                     title = stringResource(R.string.vibration_feedback_title),
@@ -512,6 +502,17 @@ fun ProfileSettingsScreen(
                     }
                 }
             }
+        }
+
+        // 5B. Institution Mode (School vs Coaching) & Regional Languages
+        item(key = "profile_institution_mode_card") {
+            ParentInstitutionModeSelectorCard(
+                children = children,
+                isHindi = isHindi,
+                showGroupingSummary = false,
+            )
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+            ParentRegionalLanguagePickerCard(isHindi = isHindi)
         }
 
         // 6. Data

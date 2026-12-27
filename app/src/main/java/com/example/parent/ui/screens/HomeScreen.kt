@@ -439,6 +439,8 @@ private fun HomeLoadedBody(
     onOpenCalendar: () -> Unit,
     onOpenBusTracking: () -> Unit,
 ) {
+    var showChessSheet by rememberSaveable { mutableStateOf(false) }
+    var showCommunityAiSheet by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
         if (activeSummary != null) {
             HomeSelectedChildCard(
@@ -690,6 +692,16 @@ private fun HomeLoadedBody(
                 )
             }
 
+            StaggeredGlassEntrance(index = 13) {
+                ChildKnowledgeWikiAndOfflineChessCard(
+                    summary = activeSummary,
+                    isOffline = false,
+                    isHindi = isHindi,
+                    onOpenChessGame = { showChessSheet = true },
+                    onOpenCommunityHub = { showCommunityAiSheet = true },
+                )
+            }
+
             val effectiveUpdatedMs = activeSummary.child.publishedAtMs
                 ?.takeIf { it > 0L }
                 ?: activeSummary.child.updatedAtMs
@@ -727,6 +739,22 @@ private fun HomeLoadedBody(
                 )
             }
         }
+    }
+
+    if (showChessSheet) {
+        OfflineChessModalSheet(
+            isOffline = false,
+            isHindi = isHindi,
+            onDismiss = { showChessSheet = false },
+        )
+    }
+
+    if (showCommunityAiSheet) {
+        ParentCommunityAndAiModalSheet(
+            summary = activeSummary,
+            isHindi = isHindi,
+            onDismiss = { showCommunityAiSheet = false },
+        )
     }
 }
 

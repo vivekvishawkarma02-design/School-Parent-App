@@ -18,9 +18,45 @@ import com.example.parent.model.ParentInstitutionMode
 object ParentSuiteLocalPrefs {
     private const val PREFS_NAME = "parent_suite_local_extensions"
     private const val KEY_INSTITUTION_MODE = "institution_mode_override"
+    private const val KEY_REGIONAL_LANG_CODE = "regional_language_code"
+    private const val KEY_FEE_CARD_TEMPLATE = "parent_fee_card_template"
+    private const val KEY_CHESS_WINS = "parent_offline_chess_wins"
+    private const val KEY_PARENT_COMMUNITY_POSTS = "parent_community_posts_json"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getRegionalLanguageCode(context: Context): String =
+        com.example.parent.model.ParentRegionalLanguageRegistry.normalizeCode(
+            prefs(context).getString(KEY_REGIONAL_LANG_CODE, "en")
+        )
+
+    fun setRegionalLanguageCode(context: Context, code: String) {
+        val clean = com.example.parent.model.ParentRegionalLanguageRegistry.normalizeCode(code)
+        prefs(context).edit().putString(KEY_REGIONAL_LANG_CODE, clean).apply()
+    }
+
+    fun getFeeCardTemplate(context: Context): String =
+        prefs(context).getString(KEY_FEE_CARD_TEMPLATE, "MODERN") ?: "MODERN"
+
+    fun setFeeCardTemplate(context: Context, template: String) {
+        prefs(context).edit().putString(KEY_FEE_CARD_TEMPLATE, template).apply()
+    }
+
+    fun getOfflineChessWins(context: Context): Int =
+        prefs(context).getInt(KEY_CHESS_WINS, 0)
+
+    fun incrementOfflineChessWins(context: Context) {
+        val next = getOfflineChessWins(context) + 1
+        prefs(context).edit().putInt(KEY_CHESS_WINS, next).apply()
+    }
+
+    fun loadCommunityPostsJson(context: Context): String? =
+        prefs(context).getString(KEY_PARENT_COMMUNITY_POSTS, null)
+
+    fun saveCommunityPostsJson(context: Context, json: String) {
+        prefs(context).edit().putString(KEY_PARENT_COMMUNITY_POSTS, json).apply()
+    }
 
     fun getInstitutionModeOverride(context: Context): ParentInstitutionMode? =
         ParentInstitutionMode.fromWire(prefs(context).getString(KEY_INSTITUTION_MODE, null))

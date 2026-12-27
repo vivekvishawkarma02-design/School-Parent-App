@@ -17,6 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +32,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.parent.R
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.PrimaryButton
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.ShortDialogSurface
 import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 
@@ -38,6 +43,8 @@ import com.example.parent.ui.theme.rememberSafeDrawingWindowInsets
 fun OfflineBlockingDialog(
     onRetry: () -> Unit,
 ) {
+    var showChessSheet by remember { mutableStateOf(false) }
+
     Dialog(
         onDismissRequest = { /* Strictly non-dismissible while offline */ },
         properties = DialogProperties(
@@ -62,6 +69,12 @@ fun OfflineBlockingDialog(
                 title = null,
                 testTag = "offline_blocking_dialog",
                 actions = {
+                    SecondaryButton(
+                        text = "Play Offline Chess",
+                        onClick = { showChessSheet = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "offline_play_chess_button",
+                    )
                     PrimaryButton(
                         text = stringResource(R.string.offline_retry_button),
                         onClick = onRetry,
@@ -98,5 +111,13 @@ fun OfflineBlockingDialog(
                 }
             }
         }
+    }
+
+    if (showChessSheet) {
+        OfflineChessModalSheet(
+            isOffline = true,
+            isHindi = false,
+            onDismiss = { showChessSheet = false },
+        )
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
@@ -119,13 +120,20 @@ fun ParentInstitutionModeSelectorCard(
                 FilterChip(
                     selected = selected,
                     onClick = { ParentSuiteLocalPrefs.setInstitutionModeOverride(context, mode) },
-                    label = { Text(if (isHindi) mode.labelHi else mode.labelEn) },
+                    label = {
+                        Text(
+                            text = if (isHindi) mode.labelHi else mode.labelEn,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     leadingIcon = if (selected) {
                         { Icon(Icons.Rounded.Check, contentDescription = null) }
                     } else {
                         null
                     },
                     modifier = Modifier
+                        .widthIn(max = 260.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("parent_mode_chip_${mode.wireValue}")
                 )
@@ -205,17 +213,19 @@ fun ParentInstitutionModeSelectorCard(
                                 onClick = openTests,
                                 label = {
                                     Text(
-                                        if (mode == ParentInstitutionMode.COACHING) {
+                                        text = if (mode == ParentInstitutionMode.COACHING) {
                                             if (isHindi) "टेस्ट सीरीज़" else "Test Series"
                                         } else {
                                             if (isHindi) "परिणाम" else "Results"
-                                        }
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 leadingIcon = {
                                     Icon(Icons.Rounded.Quiz, contentDescription = null)
                                 },
-                                modifier = Modifier.minimumInteractiveComponentSize()
+                                modifier = Modifier.widthIn(max = 260.dp).minimumInteractiveComponentSize()
                             )
                         }
                         onOpenFees?.let { openFees ->
@@ -224,17 +234,19 @@ fun ParentInstitutionModeSelectorCard(
                                 onClick = openFees,
                                 label = {
                                     Text(
-                                        if (mode == ParentInstitutionMode.COACHING) {
+                                        text = if (mode == ParentInstitutionMode.COACHING) {
                                             if (isHindi) "बैच फ़ीस" else "Batch Fees"
                                         } else {
                                             if (isHindi) "फ़ीस विवरण" else "Fee Summary"
-                                        }
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 leadingIcon = {
                                     Icon(Icons.Rounded.Groups, contentDescription = null)
                                 },
-                                modifier = Modifier.minimumInteractiveComponentSize()
+                                modifier = Modifier.widthIn(max = 260.dp).minimumInteractiveComponentSize()
                             )
                         }
                     }

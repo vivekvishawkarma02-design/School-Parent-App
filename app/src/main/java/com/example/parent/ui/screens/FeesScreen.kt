@@ -272,6 +272,11 @@ fun FeesScreen(
                                 }
                             }
 
+                            FeesMultiTemplateAndGatewayCard(
+                                feesSummary = data,
+                                isHindi = isHindi,
+                            )
+
                             SectionHeader(
                                 title = stringResource(R.string.fees_history_title),
                                 testTag = "fees_history_header",
