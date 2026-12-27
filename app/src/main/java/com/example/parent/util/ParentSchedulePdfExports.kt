@@ -57,10 +57,10 @@ object ParentSchedulePdfExports {
         timetable.days.sortedBy { it.day }.forEach { day ->
             lines += "-- ${LearningScheduleHelpers.dayName(day.day, isHindi = false)} --"
             day.periods.sortedBy { it.n }.forEach { p ->
-                val subj = asciiSafe(p.subjectEn.ifBlank { p.subjectHi }).ifBlank { "Period ${p.n}" }
-                val teacher = asciiSafe(p.teacherName).takeIf { it.isNotBlank() }?.let { " | $it" }.orEmpty()
+                val subj = asciiSafe(p.subject).ifBlank { "Period ${p.n}" }
+                val breakTag = if (p.breakAfter) " [Break after]" else ""
                 val time = asciiSafe(p.time).takeIf { it.isNotBlank() } ?: "-"
-                lines += "  P${p.n} ($time): $subj$teacher"
+                lines += "  P${p.n} ($time): $subj$breakTag"
             }
             lines += ""
         }
