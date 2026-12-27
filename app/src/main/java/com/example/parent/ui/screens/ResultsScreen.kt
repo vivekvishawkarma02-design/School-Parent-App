@@ -289,6 +289,12 @@ fun ResultsScreen(
                                     }
                                 }
                             }
+                            item(key = "results_subject_insights") {
+                                ResultsSubjectInsightsCard(
+                                    results = resultsState.data,
+                                    isHindi = isHindi,
+                                )
+                            }
                         }
                         itemsIndexed(
                             items = resultsState.data,

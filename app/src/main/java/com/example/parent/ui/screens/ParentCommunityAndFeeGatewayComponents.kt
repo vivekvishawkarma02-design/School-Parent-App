@@ -328,28 +328,66 @@ fun FeesMultiTemplateAndGatewayCard(
     }
 
     if (showPaySheet) {
+        val payContext = LocalContext.current
+        var upiVpaInput by remember { mutableStateOf("") }
         val dueRupees = (feesSummary.effectiveDuePaise / 100L).toInt().coerceAtLeast(0)
         val previewRef = "TXN-${dueRupees}-${System.currentTimeMillis() % 10000}"
+        val upiUriString = remember(upiVpaInput, dueRupees, previewRef) {
+            com.example.parent.model.ParentAnalyticsAndFocusEngine.buildUpiPaymentUriString(
+                upiVpa = upiVpaInput,
+                payeeName = "School Fee Desk",
+                amountRupees = dueRupees,
+                transactionNote = "Fee $previewRef"
+            )
+        }
         FormModalSheet(
             title = if (isHindi) "स्कूल ऑनलाइन भुगतान डेस्क" else "Online Payment & Receipt Preview",
             subtitle = if (isHindi) "स्कूल द्वारा अनुमोदित UPI रसीद" else "Owner-controlled UPI checkout flow",
             onDismissRequest = { showPaySheet = false },
             actions = {
-                PrimaryButton(
-                    text = if (isHindi) "ठीक है" else "Close",
-                    onClick = { showPaySheet = false }
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                ) {
+                    if (upiUriString != null) {
+                        PrimaryButton(
+                            text = if (isHindi) "UPI ऐप खोलें (₹$dueRupees)" else "Open UPI App (₹$dueRupees)",
+                            icon = Icons.Rounded.Payments,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(upiUriString))
+                                runCatching { payContext.startActivity(Intent.createChooser(intent, null)) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    SecondaryButton(
+                        text = if (isHindi) "ठीक है" else "Close",
+                        onClick = { showPaySheet = false },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         ) {
             StatusMessageBox(
                 tone = StatusTone.INFO,
-                message = "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Once your school activates its UPI VPA, payments auto-generate verified receipt $previewRef."
+                message = "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. Payment is marked paid only after School Office verification ($previewRef)."
+            )
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            FormField(
+                value = upiVpaInput,
+                onValueChange = { upiVpaInput = it.trim().take(64) },
+                label = if (isHindi) "स्कूल UPI आईडी (उदा. school@upi)" else "School UPI ID (e.g. school@upi)",
+                singleLine = true
             )
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
             DesignKeyValueRow(label = "Preview Ref", value = previewRef, valueFontWeight = FontWeight.Bold)
             DesignKeyValueRow(
                 label = "Gateway Status",
-                value = if (dueRupees > 0) "Ready for UPI QR" else "No Dues Pending"
+                value = when {
+                    dueRupees <= 0 -> "No Dues Pending"
+                    upiUriString != null -> "Ready — Manual Office Verification"
+                    else -> "Enter School UPI ID"
+                }
             )
         }
     }
@@ -531,6 +569,26 @@ fun ParentCommunityAndAiModalSheet(
                                     selected = feedbackTopic == topic,
                                     onClick = { feedbackTopic = topic },
                                     label = { Text(topic) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                        ) {
+                            listOf(
+                                "Sick Leave" to "Requesting sick leave for tomorrow; will complete missed homework.",
+                                "Family Leave" to "Requesting 1-day family leave; kindly approve.",
+                                "PTM Slot" to "Prefer morning PTM slot between 09:30 and 10:30.",
+                                "Bus Stop" to "Please update pickup note regarding bus stop wait timing.",
+                                "Fee Receipt" to "Kindly verify latest fee payment and issue receipt."
+                            ).forEach { (chipLabel, templateText) ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { draftText = templateText.take(200) },
+                                    label = { Text(chipLabel) },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 )
                             }

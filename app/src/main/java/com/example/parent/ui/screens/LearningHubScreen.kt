@@ -384,5 +384,6 @@ private fun LearningHubCards(
                 onDismiss = { showHandbookSheet = false },
             )
         }
+        StudyFocusTimerAndFlashcardsCard(isHindi = isHindi)
     }
 }

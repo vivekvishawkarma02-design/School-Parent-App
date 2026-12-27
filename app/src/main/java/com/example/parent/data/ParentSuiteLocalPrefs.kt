@@ -28,6 +28,7 @@ object ParentSuiteLocalPrefs {
     private const val KEY_COMPLETED_STUDY_RESOURCES = "parent_completed_study_ids"
     private const val KEY_ACKNOWLEDGED_CIRCULAR_IDS = "parent_acknowledged_circular_ids"
     private const val KEY_CACHED_SUITE_BANNER = "parent_cached_suite_banner"
+    private const val KEY_STUDY_FOCUS_SESSIONS = "parent_study_focus_sessions"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -198,6 +199,15 @@ object ParentSuiteLocalPrefs {
 
     fun setCachedSuiteBanner(context: Context, banner: String) {
         prefs(context).edit().putString(KEY_CACHED_SUITE_BANNER, banner.trim().take(280)).apply()
+    }
+
+    fun getFocusSessionsCompleted(context: Context): Int =
+        prefs(context).getInt(KEY_STUDY_FOCUS_SESSIONS, 0).coerceAtLeast(0)
+
+    fun incrementFocusSessionsCompleted(context: Context): Int {
+        val next = getFocusSessionsCompleted(context) + 1
+        prefs(context).edit().putInt(KEY_STUDY_FOCUS_SESSIONS, next).apply()
+        return next
     }
 
     fun clearAll(context: Context) {

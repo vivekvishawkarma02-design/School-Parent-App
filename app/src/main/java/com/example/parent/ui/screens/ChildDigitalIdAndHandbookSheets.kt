@@ -1,5 +1,6 @@
 package com.example.parent.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,14 +14,18 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.model.ChildEnrollmentStatus
 import com.example.parent.model.ChildSummary
+import com.example.parent.model.ParentAnalyticsAndFocusEngine
 import com.example.parent.ui.design.AppAvatar
 import com.example.parent.ui.design.DesignKeyValueRow
 import com.example.parent.ui.design.DesignStatusChip
@@ -38,6 +44,9 @@ import com.example.parent.ui.design.FormModalSheet
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,8 +56,14 @@ internal fun ChildDigitalIdCardSheet(
     isDemoSession: Boolean,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val child = summary.child
     val transport = child.transport
+    val todayIso = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val gatePassCode = remember(child.admissionNo, child.childId, todayIso) {
+        val key = child.admissionNo.ifBlank { child.childId }
+        ParentAnalyticsAndFocusEngine.buildCampusGatePassCode(key, todayIso)
+    }
     val verifiedTone = if (child.status == ChildEnrollmentStatus.ACTIVE) {
         StatusTone.SUCCESS
     } else {
@@ -61,12 +76,42 @@ internal fun ChildDigitalIdCardSheet(
         onDismissRequest = onDismiss,
         testTag = "digital_id_card_sheet",
         actions = {
-            SecondaryButton(
-                text = stringResource(R.string.ok_label),
-                onClick = onDismiss,
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                testTag = "digital_id_card_close_button",
-            )
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            ) {
+                SecondaryButton(
+                    text = if (isHindi) "डिजिटल गेट पास शेयर करें" else "Share Digital Gate Pass",
+                    icon = Icons.Rounded.Share,
+                    onClick = {
+                        val sharePass = buildString {
+                            appendLine("${child.displaySchool(isHindi)} — Campus Gate Pass")
+                            appendLine("Student: ${child.displayName(isHindi)}")
+                            appendLine("Class/Batch: ${child.className} ${child.section}".trim())
+                            if (child.admissionNo.isNotBlank()) appendLine("Adm No: ${child.admissionNo}")
+                            if (child.rollNumber.isNotBlank()) appendLine("Roll: ${child.rollNumber}")
+                            transport?.stopName?.takeIf { it.isNotBlank() }?.let { appendLine("Bus Stop: $it") }
+                            appendLine("Daily Verification Code ($todayIso): $gatePassCode")
+                        }.trim()
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Campus Gate Pass - ${child.displayName(isHindi)}")
+                                putExtra(Intent.EXTRA_TEXT, sharePass)
+                            }
+                            context.startActivity(Intent.createChooser(intent, null))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "digital_id_share_pass_button",
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.ok_label),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "digital_id_card_close_button",
+                )
+            }
         },
     ) {
         InfoCard(
@@ -160,6 +205,15 @@ internal fun ChildDigitalIdCardSheet(
                     value = busText,
                 )
             }
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            DesignStatusChip(
+                text = if (isHindi) "गेट पास ($todayIso): $gatePassCode" else "Gate Pass ($todayIso): $gatePassCode",
+                tone = StatusTone.INFO,
+                icon = Icons.Rounded.QrCode2,
+                testTag = "digital_id_gate_pass_chip",
+            )
         }
     }
 }
