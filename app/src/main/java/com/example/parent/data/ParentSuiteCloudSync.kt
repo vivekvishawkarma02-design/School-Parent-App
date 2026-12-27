@@ -320,7 +320,11 @@ object ParentSuiteCloudSync {
                 val msg = fields.strField("message").trim()
                 if (msg.isBlank()) return@mapNotNull null
                 val wireCh = fields.strField("channel")
-                val displayCh = if (wireCh == "network") "Cross-School Forum" else "Class Group"
+                val displayCh = when (wireCh) {
+                    "network" -> "Cross-School Forum"
+                    "parents" -> "Feedback & Leave"
+                    else -> "Class Group"
+                }
                 ParentSyncedPost(
                     id = docId,
                     channel = displayCh,
@@ -357,7 +361,8 @@ object ParentSuiteCloudSync {
         classTag: String,
         authorName: String,
         body: String,
-        isCrossSchool: Boolean
+        isCrossSchool: Boolean,
+        wireChannelOverride: String? = null
     ): Result<String> {
         val uid = currentUid()
         if (orgId.isBlank() || uid.isBlank()) return Result.failure(IllegalStateException("Sign in required"))
@@ -382,7 +387,7 @@ object ParentSuiteCloudSync {
                         .put(
                             "fields",
                             JSONObject()
-                                .put("channel", strVal(if (isCrossSchool) "network" else "parents"))
+                                .put("channel", strVal(wireChannelOverride ?: if (isCrossSchool) "network" else "parents"))
                                 .put("groupTag", strVal(classTag.trim().ifBlank { "General" }.take(60)))
                                 .put("authorName", strVal(authorName.trim().ifBlank { "Parent" }.take(80)))
                                 .put("authorRole", strVal("Parent"))

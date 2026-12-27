@@ -759,6 +759,9 @@ class ParentChaptersRichFeaturesTest {
         }
 
         composeRule.onNodeWithTag("results_list")
+            .performScrollToNode(hasTestTag("results_share_full_report_button"))
+        composeRule.onNodeWithTag("results_share_full_report_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("results_list")
             .performScrollToNode(hasTestTag("result_marks_unpublished_res_pending"))
         composeRule.onNodeWithTag("result_marks_unpublished_res_pending").assertIsDisplayed()
         composeRule.onNodeWithTag("results_list")

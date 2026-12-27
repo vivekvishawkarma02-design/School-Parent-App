@@ -1,5 +1,9 @@
 package com.example.parent.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,8 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -378,6 +384,18 @@ fun FeesScreen(
             receiptTitle.takeIf { it.isNotEmpty() },
             forMonthsLabel,
         ).joinToString(" • ").ifEmpty { null }
+        var receiptCopied by remember(receiptToShow.receiptId) { mutableStateOf(false) }
+        val receiptExportSummary = remember(receiptToShow, isHindi) {
+            buildString {
+                appendLine("Receipt #${receiptToShow.receiptId}")
+                if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
+                appendLine("Amount: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
+                appendLine("Date: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = isHindi)}")
+                val modeText = if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn
+                if (modeText.isNotBlank()) appendLine("Mode: $modeText")
+                if (forMonthsLabel != null) appendLine(forMonthsLabel)
+            }.trim()
+        }
         FormModalSheet(
             title = stringResource(R.string.fees_receipt_detail_title),
             subtitle = receiptSubtitle,
@@ -393,6 +411,12 @@ fun FeesScreen(
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                if (receiptCopied) {
+                    StatusMessageBox(
+                        tone = StatusTone.SUCCESS,
+                        message = if (isHindi) "रसीद विवरण कॉपी हो गया।" else "Receipt summary copied to clipboard.",
+                    )
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
@@ -430,6 +454,39 @@ fun FeesScreen(
                         .ifBlank { "—" },
                     stackThreshold = 220.dp,
                 )
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                ) {
+                    SecondaryButton(
+                        text = if (isHindi) "कॉपी करें" else "Copy Receipt",
+                        icon = Icons.Rounded.ContentCopy,
+                        onClick = {
+                            runCatching {
+                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cb?.setPrimaryClip(ClipData.newPlainText("Fee Receipt", receiptExportSummary))
+                                receiptCopied = true
+                            }
+                        },
+                        testTag = "receipt_copy_button",
+                    )
+                    SecondaryButton(
+                        text = if (isHindi) "शेयर करें" else "Share Summary",
+                        icon = Icons.Rounded.Share,
+                        onClick = {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Fee Receipt #${receiptToShow.receiptId}")
+                                    putExtra(Intent.EXTRA_TEXT, receiptExportSummary)
+                                }
+                                context.startActivity(Intent.createChooser(intent, null))
+                            }
+                        },
+                        testTag = "receipt_share_button",
+                    )
+                }
             }
         }
     }

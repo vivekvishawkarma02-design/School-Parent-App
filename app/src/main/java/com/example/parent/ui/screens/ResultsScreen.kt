@@ -167,6 +167,8 @@ fun ResultsScreen(
                         }
                         if (resultsState.data.isNotEmpty()) {
                             item(key = "results_academic_summary") {
+                                val summaryContext = LocalContext.current
+                                var fullReportCopied by remember { mutableStateOf(false) }
                                 val validPercents = resultsState.data.mapNotNull {
                                     it.percentage.takeIf { p -> p.isFinite() && p >= 0.0 }
                                 }
@@ -179,6 +181,19 @@ fun ResultsScreen(
                                     "${validPercents.max().toInt().coerceIn(0, 100)}%"
                                 } else {
                                     "—"
+                                }
+                                val fullProgressReportText = remember(resultsState.data, avgLabel, bestLabel, isHindi) {
+                                    buildString {
+                                        appendLine(if (isHindi) "प्रगति रिपोर्ट सारांश" else "Academic Progress Report Summary")
+                                        appendLine("${if (isHindi) "औसत" else "Average"}: $avgLabel | ${if (isHindi) "सर्वश्रेष्ठ" else "Highest"}: $bestLabel | ${resultsState.data.size} ${if (isHindi) "परीक्षाएँ" else "Exams"}")
+                                        appendLine("---")
+                                        resultsState.data.forEach { ex ->
+                                            val title = if (isHindi) ex.examNameHi else ex.examNameEn
+                                            val pct = ParentDisplayFormatters.safePercentage(ex.percentage)
+                                            val marks = if (ex.totalMax > 0) " (${ParentDisplayFormatters.formatScoreNumber(ex.totalObtained)}/${ex.totalMax})" else ""
+                                            appendLine("• $title: $pct%$marks ${ex.grade}")
+                                        }
+                                    }.trim()
                                 }
                                 InfoCard(
                                     elevated = false,
@@ -206,6 +221,46 @@ fun ResultsScreen(
                                         DesignStatusChip(
                                             text = if (isHindi) "${resultsState.data.size} परीक्षाएँ" else "${resultsState.data.size} Exams",
                                             tone = StatusTone.NEUTRAL,
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                    ) {
+                                        SecondaryButton(
+                                            text = if (isHindi) "रिपोर्ट शेयर" else "Share Report",
+                                            icon = Icons.Rounded.Share,
+                                            onClick = {
+                                                runCatching {
+                                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                                        type = "text/plain"
+                                                        putExtra(Intent.EXTRA_SUBJECT, if (isHindi) "प्रगति रिपोर्ट" else "Progress Report Summary")
+                                                        putExtra(Intent.EXTRA_TEXT, fullProgressReportText)
+                                                    }
+                                                    summaryContext.startActivity(Intent.createChooser(intent, null))
+                                                }
+                                            },
+                                            testTag = "results_share_full_report_button",
+                                        )
+                                        SecondaryButton(
+                                            text = if (isHindi) "सारांश कॉपी" else "Copy All",
+                                            icon = Icons.Rounded.ContentCopy,
+                                            onClick = {
+                                                runCatching {
+                                                    val cb = summaryContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                    cb?.setPrimaryClip(ClipData.newPlainText("Progress Report", fullProgressReportText))
+                                                    fullReportCopied = true
+                                                }
+                                            },
+                                            testTag = "results_copy_full_report_button",
+                                        )
+                                    }
+                                    if (fullReportCopied) {
+                                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                                        StatusMessageBox(
+                                            tone = StatusTone.SUCCESS,
+                                            message = if (isHindi) "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।" else "Full progress report copied.",
                                         )
                                     }
                                 }

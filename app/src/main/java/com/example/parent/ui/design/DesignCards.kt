@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.rememberPatternCardContainerColor
 import com.example.parent.ui.theme.rememberPatternCardStyle
 import com.example.parent.ui.theme.rememberStatusToneColors
 
@@ -57,11 +58,7 @@ fun InfoCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val (shape, borderStroke) = rememberPatternCardStyle()
-    val containerColor = if (elevated) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val containerColor = rememberPatternCardContainerColor(elevated = elevated)
     val clickMod = if (onClick != null) {
         Modifier
             .minimumInteractiveComponentSize()

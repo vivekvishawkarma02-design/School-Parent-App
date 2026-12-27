@@ -50,8 +50,31 @@ fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
     val isDark = MaterialTheme.colorScheme.background.red < 0.25f
     return when (pattern) {
         ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp) to BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp) to BorderStroke(1.dp, if (isDark) Color(0xFF475569) else Color(0xFF94A3B8))
-        ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp) to BorderStroke(1.25.dp, if (isDark) Color(0xFFD9B25F) else Color(0xFFB48228))
+        ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp) to BorderStroke(1.25.dp, if (isDark) Color(0xFF475569) else Color(0xFF94A3B8))
+        ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp) to BorderStroke(1.5.dp, if (isDark) Color(0xFFD9B25F) else Color(0xFFB48228))
+    }
+}
+
+@Composable
+fun rememberPatternCardContainerColor(elevated: Boolean): Color {
+    val pattern = LocalParentUiPattern.current
+    val isDark = MaterialTheme.colorScheme.background.red < 0.25f
+    return when (pattern) {
+        ParentUiPattern.AURORA_GLASS -> if (elevated) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+        ParentUiPattern.CLEAN_PAPER -> if (isDark) {
+            if (elevated) Color(0xFF1E293B) else Color(0xFF0F172A)
+        } else {
+            Color(0xFFFFFFFF)
+        }
+        ParentUiPattern.ROYAL_CAMPUS -> if (isDark) {
+            if (elevated) Color(0xFF1A2540) else Color(0xFF141D33)
+        } else {
+            if (elevated) Color(0xFFFFFDF7) else Color(0xFFFFFCF3)
+        }
     }
 }
 

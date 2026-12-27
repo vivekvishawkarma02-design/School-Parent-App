@@ -340,6 +340,7 @@ fun ParentCommunityAndAiModalSheet(
     val selectedQuizAnswers = remember { mutableStateMapOf<String, Int>() }
     var completedStudyIds by remember { mutableStateOf(ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)) }
     var selectedChannel by remember { mutableStateOf("Class Group") }
+    var feedbackTopic by remember { mutableStateOf("Academic Feedback") }
     var draftText by remember { mutableStateOf("") }
     var aiInput by remember { mutableStateOf("") }
     var aiOutput by remember { mutableStateOf(answerParentAiQuery("", summary, isHindi)) }
@@ -424,8 +425,11 @@ fun ParentCommunityAndAiModalSheet(
                         message = "Community channels are currently restricted by the School Owner."
                     )
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-                        listOf("Class Group", "Cross-School Forum").forEach { ch ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                    ) {
+                        listOf("Class Group", "Feedback & Leave", "Cross-School Forum").forEach { ch ->
                             if (ch == "Cross-School Forum" && !policy.allowCrossSchoolNetwork) return@forEach
                             FilterChip(
                                 selected = selectedChannel == ch,
@@ -433,6 +437,21 @@ fun ParentCommunityAndAiModalSheet(
                                 label = { Text(ch) },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             )
+                        }
+                    }
+                    if (selectedChannel == "Feedback & Leave") {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                        ) {
+                            listOf("Academic Feedback", "Leave Request", "Fee Query", "Bus Query").forEach { topic ->
+                                FilterChip(
+                                    selected = feedbackTopic == topic,
+                                    onClick = { feedbackTopic = topic },
+                                    label = { Text(topic) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                )
+                            }
                         }
                     }
                     posts.filter { it.channel == selectedChannel }.takeLast(5).forEach { post ->
@@ -480,22 +499,41 @@ fun ParentCommunityAndAiModalSheet(
                     FormField(
                         value = draftText,
                         onValueChange = { draftText = it.take(200) },
-                        label = if (isHindi) "नया संदेश या प्रश्न लिखें" else "Ask a class question or post",
+                        label = if (selectedChannel == "Feedback & Leave") {
+                            if (isHindi) "$feedbackTopic स्कूल को भेजें" else "Submit $feedbackTopic to School Desk"
+                        } else if (isHindi) {
+                            "नया संदेश या प्रश्न लिखें"
+                        } else {
+                            "Ask a class question or post"
+                        },
                         singleLine = true
                     )
                     Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                     PrimaryButton(
-                        text = if (isHindi) "पोस्ट करें" else "Post to Group",
+                        text = if (selectedChannel == "Feedback & Leave") {
+                            if (isHindi) "स्कूल डेस्क को भेजें" else "Send to School Desk"
+                        } else if (isHindi) {
+                            "पोस्ट करें"
+                        } else {
+                            "Post to Group"
+                        },
                         icon = Icons.AutoMirrored.Rounded.Send,
                         onClick = {
                             if (draftText.isNotBlank()) {
                                 val textToSend = draftText.trim()
                                 val isCross = selectedChannel == "Cross-School Forum"
+                                val isFeedback = selectedChannel == "Feedback & Leave"
+                                val wireChannel = when {
+                                    isCross -> "network"
+                                    isFeedback -> "parents"
+                                    else -> "group"
+                                }
+                                val effectiveBody = if (isFeedback) "[$feedbackTopic] $textToSend" else textToSend
                                 val newPost = ParentCommunityPostItem(
                                     id = "p_${System.currentTimeMillis()}",
                                     channel = selectedChannel,
                                     authorAlias = "$classTag Parent",
-                                    body = textToSend,
+                                    body = effectiveBody,
                                     likes = 0
                                 )
                                 val next = posts + newPost
@@ -508,10 +546,11 @@ fun ParentCommunityAndAiModalSheet(
                                             context = context,
                                             orgId = orgId,
                                             schoolName = schoolLabel,
-                                            classTag = classTag,
+                                            classTag = if (isFeedback) feedbackTopic else classTag,
                                             authorName = "$classTag Parent",
-                                            body = textToSend,
-                                            isCrossSchool = isCross
+                                            body = effectiveBody,
+                                            isCrossSchool = isCross,
+                                            wireChannelOverride = wireChannel
                                         )
                                     }
                                 }
