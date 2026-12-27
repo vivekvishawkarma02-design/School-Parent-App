@@ -1,5 +1,8 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.material.icons.rounded.Description
+import com.example.parent.util.ParentReportPdfGenerator
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -206,6 +209,58 @@ fun FeesScreen(
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                         ) {
                             FeesSummaryStatsSection(summary = data, isHindi = isHindi)
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            ) {
+                                SecondaryButton(
+                                    text = if (isHindi) "फीस विवरण शेयर" else "Share Statement",
+                                    icon = Icons.Rounded.Share,
+                                    onClick = {
+                                        val statementText = buildString {
+                                            appendLine(if (isHindi) "विद्यालय शुल्क सारांश" else "School Fee Statement")
+                                            appendLine("${stringResource(R.string.fees_pending_amount)}: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)}")
+                                            if (data.hasPaidTotal) {
+                                                appendLine("${stringResource(R.string.fees_paid_total)}: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectivePaidPaise)}")
+                                            }
+                                            if (data.lastReceiptNo.isNotBlank()) {
+                                                appendLine("Latest Receipt: ${data.lastReceiptNo}")
+                                            }
+                                        }
+                                        runCatching {
+                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_SUBJECT, "School Fee Statement")
+                                                putExtra(Intent.EXTRA_TEXT, statementText)
+                                            }
+                                            context.startActivity(Intent.createChooser(sendIntent, null))
+                                        }
+                                    },
+                                    testTag = "fees_share_statement_button",
+                                )
+                                SecondaryButton(
+                                    text = if (isHindi) "फीस स्टेटमेंट PDF" else "Statement PDF",
+                                    icon = androidx.compose.material.icons.Icons.Rounded.Description,
+                                    onClick = {
+                                        val pdfBytes = ParentReportPdfGenerator.buildFeeStatementPdfBytes(
+                                            childName = data.childId.ifBlank { "Student" },
+                                            schoolName = "School Parent Suite",
+                                            summary = data,
+                                            currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
+                                        )
+                                        ParentReportPdfGenerator.writePdfAndShare(
+                                            context = context,
+                                            fileName = "fee_statement_${data.childId.ifBlank { "summary" }}.pdf",
+                                            pdfBytes = pdfBytes,
+                                            chooserTitle = if (isHindi) "फीस स्टेटमेंट PDF साझा करें" else "Share Fee Statement PDF",
+                                            shareSubject = "School Fee Statement PDF",
+                                            shareText = if (isHindi) "शुल्क स्टेटमेंट PDF संलग्न है।" else "Attached school fee statement PDF.",
+                                        )
+                                    },
+                                    testTag = "fees_export_statement_pdf_button",
+                                )
+                            }
 
                             if (data.effectiveDuePaise > 0L) {
                                 val formattedDue = ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)
@@ -485,6 +540,27 @@ fun FeesScreen(
                             }
                         },
                         testTag = "receipt_share_button",
+                    )
+                    SecondaryButton(
+                        text = if (isHindi) "रसीद PDF" else "Receipt PDF",
+                        icon = androidx.compose.material.icons.Icons.Rounded.Description,
+                        onClick = {
+                            val pdfBytes = ParentReportPdfGenerator.buildFeeReceiptPdfBytes(
+                                childName = "Student",
+                                schoolName = "School Parent Suite",
+                                receipt = receiptToShow,
+                                currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
+                            )
+                            ParentReportPdfGenerator.writePdfAndShare(
+                                context = context,
+                                fileName = "fee_receipt_${receiptToShow.receiptId.ifBlank { "slip" }}.pdf",
+                                pdfBytes = pdfBytes,
+                                chooserTitle = if (isHindi) "रसीद PDF साझा करें" else "Share Fee Receipt PDF",
+                                shareSubject = "Fee Receipt #${receiptToShow.receiptId}",
+                                shareText = if (isHindi) "विद्यालय शुल्क रसीद PDF संलग्न है।" else "Attached official fee receipt PDF.",
+                            )
+                        },
+                        testTag = "receipt_export_pdf_button",
                     )
                 }
             }

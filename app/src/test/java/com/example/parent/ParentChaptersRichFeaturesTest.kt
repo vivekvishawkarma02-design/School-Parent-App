@@ -59,6 +59,7 @@ import com.example.parent.ui.screens.HomeworkScreen
 import com.example.parent.ui.screens.LinkCheckScreen
 import com.example.parent.ui.screens.NoticesAndDiaryScreen
 import com.example.parent.ui.screens.ResultsScreen
+import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.ui.theme.SchoolParentTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -814,5 +815,97 @@ class ParentChaptersRichFeaturesTest {
         composeRule.onNodeWithTag("link_check_rich_fields_text").assertTextContains("attendance31", substring = true)
         composeRule.onNodeWithTag("link_check_rich_chip_installments").assertIsDisplayed()
         composeRule.onNodeWithTag("link_check_rich_chip_homework_kind").assertIsDisplayed()
+    }
+
+    @Test
+    fun parentPdfGeneratorProducesValidPdfHeaderEofAndEligibilityMath() {
+        val result = ExamResult(
+            resultId = "ex_mid",
+            examNameHi = "अर्धवार्षिक परीक्षा",
+            examNameEn = "Mid-Term Examination",
+            termLabel = "Term 1",
+            grade = "A1",
+            percentage = 92.5,
+            remarksHi = "उत्कृष्ट प्रदर्शन",
+            remarksEn = "Consistent excellence across STEM subjects.",
+            subjects = listOf(
+                SubjectMark(subjectHi = "गणित", subjectEn = "Mathematics", obtained = 95.0, maxMarks = 100, grade = "A1"),
+                SubjectMark(subjectHi = "विज्ञान", subjectEn = "Science", obtained = 90.0, maxMarks = 100, grade = "A1"),
+            ),
+            totalObtained = 185.0,
+            totalMax = 200,
+            passed = true,
+        )
+        val resultPdf = ParentReportPdfGenerator.buildExamResultPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            classLabel = "Class 8-A",
+            result = result,
+        )
+        val resultText = resultPdf.toString(Charsets.US_ASCII)
+        assertTrue(resultText.startsWith("%PDF-1.4"))
+        assertTrue(resultText.trimEnd().endsWith("%%EOF"))
+        assertTrue(resultText.contains("Mid-Term Examination"))
+        assertTrue(resultText.contains("Mathematics"))
+
+        val feeSummary = com.example.parent.model.FeesSummary(
+            childId = "c_1",
+            pendingAmountInr = 2500,
+            paidTotalInr = 7500,
+            dueDateLabel = "2027-01-10",
+            receipts = listOf(
+                com.example.parent.model.FeeReceipt(
+                    receiptId = "REC-104",
+                    titleHi = "Q3 ट्यूशन शुल्क",
+                    titleEn = "Q3 Tuition Fee",
+                    amountInr = 7500,
+                    dateLabel = "2026-12-01",
+                    paymentModeHi = "यूपीआई",
+                    paymentModeEn = "UPI",
+                    isPaid = true,
+                )
+            ),
+        )
+        val feePdf = ParentReportPdfGenerator.buildFeeStatementPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            summary = feeSummary,
+            currencyFormatter = { paise -> "Rs. ${paise / 100L}" },
+        ).toString(Charsets.US_ASCII)
+        assertTrue(feePdf.startsWith("%PDF-1.4"))
+        assertTrue(feePdf.contains("REC-104"))
+        assertTrue(feePdf.contains("Rs. 2500"))
+
+        val eligibleSummary = AttendanceSummary(
+            childId = "c_1",
+            monthKey = "2026-12",
+            monthLabelHi = "दिसंबर",
+            monthLabelEn = "December",
+            todayStatus = AttendanceStatus.PRESENT,
+            presentCount = 17,
+            absentCount = 3,
+            leaveCount = 0,
+            holidayCount = 2,
+            percentage = 85,
+            firstDayOffset = 0,
+            days = emptyList(),
+        )
+        val onTrack = ParentReportPdfGenerator.calculateAttendanceEligibility(eligibleSummary, targetPct = 75)
+        assertEquals(1, onTrack.statusKind)
+        assertTrue(onTrack.safeAbsencesRemaining >= 2)
+
+        val lowSummary = eligibleSummary.copy(presentCount = 12, absentCount = 8, percentage = 60)
+        val recovery = ParentReportPdfGenerator.calculateAttendanceEligibility(lowSummary, targetPct = 75)
+        assertEquals(-1, recovery.statusKind)
+        assertEquals(12, recovery.neededConsecutivePresent)
+
+        val attPdf = ParentReportPdfGenerator.buildAttendanceReportPdfBytes(
+            childName = "Aarav Sharma",
+            schoolName = "Apex Public School",
+            summary = eligibleSummary,
+            targetPct = 75,
+        ).toString(Charsets.US_ASCII)
+        assertTrue(attPdf.startsWith("%PDF-1.4"))
+        assertTrue(attPdf.contains("75% Exam Eligibility Check"))
     }
 }

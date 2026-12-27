@@ -341,6 +341,7 @@ fun ParentCommunityAndAiModalSheet(
     var completedStudyIds by remember { mutableStateOf(ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)) }
     var selectedChannel by remember { mutableStateOf("Class Group") }
     var feedbackTopic by remember { mutableStateOf("Academic Feedback") }
+    var feedbackRating by remember { mutableStateOf(5) }
     var draftText by remember { mutableStateOf("") }
     var aiInput by remember { mutableStateOf("") }
     var aiOutput by remember { mutableStateOf(answerParentAiQuery("", summary, isHindi)) }
@@ -440,6 +441,7 @@ fun ParentCommunityAndAiModalSheet(
                         }
                     }
                     if (selectedChannel == "Feedback & Leave") {
+                        val submittedFeedbackCount = posts.count { it.channel == "Feedback & Leave" }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
@@ -450,6 +452,32 @@ fun ParentCommunityAndAiModalSheet(
                                     onClick = { feedbackTopic = topic },
                                     label = { Text(topic) },
                                     modifier = Modifier.minimumInteractiveComponentSize()
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                        Text(
+                            text = if (isHindi) {
+                                "कैंपस अनुभव रेटिंग: $feedbackRating★ · भेजे गए फ़ीडबैक: $submittedFeedbackCount"
+                            } else {
+                                "Campus Rating: $feedbackRating★ · Sent to Desk: $submittedFeedbackCount"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                        ) {
+                            (5 downTo 1).forEach { stars ->
+                                FilterChip(
+                                    selected = feedbackRating == stars,
+                                    onClick = { feedbackRating = stars },
+                                    label = { Text("${stars}★") },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("parent_feedback_rating_$stars")
                                 )
                             }
                         }
@@ -528,7 +556,7 @@ fun ParentCommunityAndAiModalSheet(
                                     isFeedback -> "parents"
                                     else -> "group"
                                 }
-                                val effectiveBody = if (isFeedback) "[$feedbackTopic] $textToSend" else textToSend
+                                val effectiveBody = if (isFeedback) "[$feedbackTopic | ${feedbackRating}★] $textToSend" else textToSend
                                 val newPost = ParentCommunityPostItem(
                                     id = "p_${System.currentTimeMillis()}",
                                     channel = selectedChannel,

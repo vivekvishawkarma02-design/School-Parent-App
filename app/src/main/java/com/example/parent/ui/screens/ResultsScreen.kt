@@ -1,5 +1,8 @@
 package com.example.parent.ui.screens
 
+import androidx.compose.material.icons.rounded.Description
+import com.example.parent.util.ParentReportPdfGenerator
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -242,6 +245,27 @@ fun ResultsScreen(
                                                 }
                                             },
                                             testTag = "results_share_full_report_button",
+                                        )
+                                        SecondaryButton(
+                                            text = if (isHindi) "रिपोर्ट PDF" else "Export PDF",
+                                            icon = Icons.Rounded.Description,
+                                            onClick = {
+                                                val pdfBytes = ParentReportPdfGenerator.buildAllResultsPdfBytes(
+                                                    childName = "Student",
+                                                    schoolName = "School Parent Suite",
+                                                    classLabel = "Academic Record",
+                                                    results = resultsState.data,
+                                                )
+                                                ParentReportPdfGenerator.writePdfAndShare(
+                                                    context = summaryContext,
+                                                    fileName = "progress_report_all.pdf",
+                                                    pdfBytes = pdfBytes,
+                                                    chooserTitle = if (isHindi) "प्रगति रिपोर्ट PDF साझा करें" else "Share Progress Report PDF",
+                                                    shareSubject = if (isHindi) "प्रगति रिपोर्ट PDF" else "Academic Progress Report PDF",
+                                                    shareText = if (isHindi) "छात्र का प्रगति रिपोर्ट कार्ड PDF संलग्न है।" else "Attached student progress report PDF.",
+                                                )
+                                            },
+                                            testTag = "results_export_pdf_button",
                                         )
                                         SecondaryButton(
                                             text = if (isHindi) "सारांश कॉपी" else "Copy All",
@@ -529,6 +553,28 @@ private fun ExamResultDetailSheet(
                         }
                     },
                     testTag = "result_share_summary_button",
+                )
+                SecondaryButton(
+                    text = if (isHindi) "रिपोर्ट PDF" else "Download PDF",
+                    icon = Icons.Rounded.Description,
+                    onClick = {
+                        val pdfBytes = ParentReportPdfGenerator.buildExamResultPdfBytes(
+                            childName = "Student",
+                            schoolName = "School Parent Suite",
+                            classLabel = exam.termLabel.ifBlank { "Term" },
+                            result = exam,
+                            remarks = if (isHindi) exam.remarksHi else exam.remarksEn,
+                        )
+                        ParentReportPdfGenerator.writePdfAndShare(
+                            context = context,
+                            fileName = "exam_report_${exam.resultId.ifBlank { "card" }}.pdf",
+                            pdfBytes = pdfBytes,
+                            chooserTitle = if (isHindi) "रिपोर्ट कार्ड PDF साझा करें" else "Share Report Card PDF",
+                            shareSubject = exam.examNameEn.ifBlank { "Progress Report PDF" },
+                            shareText = if (isHindi) "परीक्षा रिपोर्ट कार्ड PDF संलग्न है।" else "Attached official exam report card PDF.",
+                        )
+                    },
+                    testTag = "result_detail_pdf_button",
                 )
                 PrimaryButton(
                     text = stringResource(R.string.close_label),
