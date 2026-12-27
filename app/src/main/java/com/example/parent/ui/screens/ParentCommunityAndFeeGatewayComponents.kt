@@ -236,7 +236,7 @@ fun FeesMultiTemplateAndGatewayCard(
                 )
                 DesignKeyValueRow(
                     label = if (isHindi) "जमा की गई राशि" else "Total Paid",
-                    value = ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.paidPaise),
+                    value = ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.totalPaidPaise),
                     valueFontWeight = FontWeight.SemiBold
                 )
             }
