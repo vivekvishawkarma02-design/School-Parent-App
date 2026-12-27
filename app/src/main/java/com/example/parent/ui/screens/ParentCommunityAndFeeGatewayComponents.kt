@@ -461,12 +461,14 @@ fun ParentCommunityAndAiModalSheet(
                                         val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
                                         posts = next
                                         ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
-                                        ParentSuiteCloudSync.likeCommunityPost(
-                                            context = context,
-                                            orgId = orgId,
-                                            postId = post.id,
-                                            isCrossSchool = post.channel == "Cross-School Forum"
-                                        )
+                                        coroutineScope.launch {
+                                            ParentSuiteCloudSync.likeCommunityPost(
+                                                context = context,
+                                                orgId = orgId,
+                                                postId = post.id,
+                                                isCrossSchool = post.channel == "Cross-School Forum"
+                                            )
+                                        }
                                     },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
