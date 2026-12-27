@@ -210,6 +210,8 @@ fun FeesScreen(
                         ) {
                             FeesSummaryStatsSection(summary = data, isHindi = isHindi)
 
+                            val pendingFeeLabel = stringResource(R.string.fees_pending_amount)
+                            val paidFeeLabel = stringResource(R.string.fees_paid_total)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
@@ -220,9 +222,9 @@ fun FeesScreen(
                                     onClick = {
                                         val statementText = buildString {
                                             appendLine(if (isHindi) "विद्यालय शुल्क सारांश" else "School Fee Statement")
-                                            appendLine("${stringResource(R.string.fees_pending_amount)}: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)}")
+                                            appendLine("$pendingFeeLabel: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)}")
                                             if (data.hasPaidTotal) {
-                                                appendLine("${stringResource(R.string.fees_paid_total)}: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectivePaidPaise)}")
+                                                appendLine("$paidFeeLabel: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectivePaidPaise)}")
                                             }
                                             if (data.lastReceiptNo.isNotBlank()) {
                                                 appendLine("Latest Receipt: ${data.lastReceiptNo}")
