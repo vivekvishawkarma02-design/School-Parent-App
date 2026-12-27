@@ -268,6 +268,13 @@ fun AttendanceScreen(
                                 },
                             )
                         }
+
+                        item(key = "eligibility_and_export") {
+                            AttendanceEligibilityAndExportCard(
+                                data = data,
+                                isHindi = isHindi,
+                            )
+                        }
                     }
                 }
             }
@@ -451,90 +458,93 @@ private fun AttendanceSummaryCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val eligibility = remember(data) {
-            ParentReportPdfGenerator.calculateAttendanceEligibility(data, targetPct = 75)
-        }
-        androidx.compose.material3.Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("attendance_eligibility_banner"),
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttendanceEligibilityAndExportCard(
+    data: AttendanceSummary,
+    isHindi: Boolean,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val eligibility = remember(data) {
+        ParentReportPdfGenerator.calculateAttendanceEligibility(data, targetPct = 75)
+    }
+    InfoCard(
+        elevated = false,
+        testTag = "attendance_eligibility_banner",
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
-            Column(
-                modifier = Modifier.padding(DesignTokens.Spacing.sm),
+            val eligibilityText = when (eligibility.statusKind) {
+                1 -> if (isHindi) {
+                    "75% पात्रता स्थिति: सुरक्षित — अभी ${eligibility.safeAbsencesRemaining} दिन का सुरक्षित बफ़र उपलब्ध है।"
+                } else {
+                    "75% Eligibility: On Track — ${eligibility.safeAbsencesRemaining} safe buffer day(s) remaining."
+                }
+                -1 -> if (isHindi) {
+                    "75% पात्रता चेतावनी: लक्ष्य पाने के लिए लगातार ${eligibility.neededConsecutivePresent} दिन उपस्थिति ज़रूरी है।"
+                } else {
+                    "75% Target Alert: Attend ${eligibility.neededConsecutivePresent} consecutive school day(s) to qualify."
+                }
+                else -> if (isHindi) {
+                    "75% पात्रता कैलकुलेटर: दैनिक रजिस्टर सिंक होते ही लक्ष्य स्थिति अपडेट होगी।"
+                } else {
+                    "75% Eligibility Tracker: Automatically calculates safe buffer once daily register syncs."
+                }
+            }
+            Text(
+                text = eligibilityText,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
-                val eligibilityText = when (eligibility.statusKind) {
-                    1 -> if (isHindi) {
-                        "75% पात्रता स्थिति: सुरक्षित — अभी ${eligibility.safeAbsencesRemaining} दिन का सुरक्षित बफ़र उपलब्ध है।"
-                    } else {
-                        "75% Eligibility: On Track — ${eligibility.safeAbsencesRemaining} safe buffer day(s) remaining."
-                    }
-                    -1 -> if (isHindi) {
-                        "75% पात्रता चेतावनी: लक्ष्य पाने के लिए लगातार ${eligibility.neededConsecutivePresent} दिन उपस्थिति ज़रूरी है।"
-                    } else {
-                        "75% Target Alert: Attend ${eligibility.neededConsecutivePresent} consecutive school day(s) to qualify."
-                    }
-                    else -> if (isHindi) {
-                        "75% पात्रता कैलकुलेटर: दैनिक रजिस्टर सिंक होते ही लक्ष्य स्थिति अपडेट होगी।"
-                    } else {
-                        "75% Eligibility Tracker: Automatically calculates safe buffer once daily register syncs."
-                    }
-                }
-                Text(
-                    text = eligibilityText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val summaryText = buildString {
+                            appendLine(if (isHindi) "उपस्थिति सारांश (${data.displayMonth(true)})" else "Attendance Summary (${data.displayMonth(false)})")
+                            appendLine("${data.percentage}% | Present: ${data.presentCount}, Absent: ${data.absentCount}, Leave: ${data.leaveCount}")
+                            appendLine(eligibilityText)
+                        }
+                        runCatching {
+                            val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_SUBJECT, "Attendance Summary")
+                                putExtra(android.content.Intent.EXTRA_TEXT, summaryText)
+                            }
+                            context.startActivity(android.content.Intent.createChooser(sendIntent, if (isHindi) "उपस्थिति साझा करें" else "Share Attendance"))
+                        }
+                    },
+                    modifier = Modifier.testTag("attendance_share_summary_btn"),
                 ) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = {
-                            val summaryText = buildString {
-                                appendLine(if (isHindi) "उपस्थिति सारांश (${data.displayMonth(true)})" else "Attendance Summary (${data.displayMonth(false)})")
-                                appendLine("${data.percentage}% | Present: ${data.presentCount}, Absent: ${data.absentCount}, Leave: ${data.leaveCount}")
-                                appendLine(eligibilityText)
-                            }
-                            runCatching {
-                                val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Attendance Summary")
-                                    putExtra(android.content.Intent.EXTRA_TEXT, summaryText)
-                                }
-                                context.startActivity(android.content.Intent.createChooser(sendIntent, if (isHindi) "उपस्थिति साझा करें" else "Share Attendance"))
-                            }
-                        },
-                        modifier = Modifier.testTag("attendance_share_summary_btn"),
-                    ) {
-                        Text(if (isHindi) "सारांश शेयर करें" else "Share Summary")
-                    }
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = {
-                            val pdfBytes = ParentReportPdfGenerator.buildAttendanceReportPdfBytes(
-                                childName = data.childId.ifBlank { "Student" },
-                                schoolName = "School Parent Suite",
-                                summary = data,
-                                targetPct = 75,
-                            )
-                            ParentReportPdfGenerator.writePdfAndShare(
-                                context = context,
-                                fileName = "attendance_${data.monthKey.ifBlank { "summary" }}.pdf",
-                                pdfBytes = pdfBytes,
-                                chooserTitle = if (isHindi) "उपस्थिति PDF साझा करें" else "Share Attendance PDF",
-                                shareSubject = "Attendance Report PDF",
-                                shareText = if (isHindi) "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।" else "Attached student attendance summary PDF.",
-                            )
-                        },
-                        modifier = Modifier.testTag("attendance_export_pdf_btn"),
-                    ) {
-                        Text(if (isHindi) "रिपोर्ट PDF" else "Export PDF")
-                    }
+                    Text(if (isHindi) "सारांश शेयर करें" else "Share Summary")
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val pdfBytes = ParentReportPdfGenerator.buildAttendanceReportPdfBytes(
+                            childName = data.childId.ifBlank { "Student" },
+                            schoolName = "School Parent Suite",
+                            summary = data,
+                            targetPct = 75,
+                        )
+                        ParentReportPdfGenerator.writePdfAndShare(
+                            context = context,
+                            fileName = "attendance_${data.monthKey.ifBlank { "summary" }}.pdf",
+                            pdfBytes = pdfBytes,
+                            chooserTitle = if (isHindi) "उपस्थिति PDF साझा करें" else "Share Attendance PDF",
+                            shareSubject = "Attendance Report PDF",
+                            shareText = if (isHindi) "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।" else "Attached student attendance summary PDF.",
+                        )
+                    },
+                    modifier = Modifier.testTag("attendance_export_pdf_btn"),
+                ) {
+                    Text(if (isHindi) "रिपोर्ट PDF" else "Export PDF")
                 }
             }
         }
