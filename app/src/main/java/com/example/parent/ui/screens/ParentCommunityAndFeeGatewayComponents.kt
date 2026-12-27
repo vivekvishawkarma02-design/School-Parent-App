@@ -349,7 +349,7 @@ fun ParentCommunityAndAiModalSheet(
             ParentSuiteCloudSync.tryRegisterGuardianSuiteAccess(
                 context = context,
                 orgId = orgId,
-                childKey = summary?.child?.childKey.orEmpty()
+                childKey = if (summary?.child?.isDemo == false) summary.child.id else ""
             )
             ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
                 policy = remote
