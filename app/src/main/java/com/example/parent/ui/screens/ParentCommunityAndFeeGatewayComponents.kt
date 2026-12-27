@@ -229,15 +229,22 @@ fun FeesMultiTemplateAndGatewayCard(
                 modifier = Modifier.padding(DesignTokens.Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
-                DesignKeyValueRow(
-                    label = if (isHindi) "कुल देय राशि" else "Current Due",
-                    value = ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise),
-                    valueFontWeight = FontWeight.Bold
+                Text(
+                    text = if (isHindi) {
+                        "चयनित टेम्पलेट: ${style.labelHi} · रसीद पूर्वावलोकन तैयार है।"
+                    } else {
+                        "Active fee layout: ${style.labelEn} · Digital QR & receipt preview ready."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                DesignKeyValueRow(
-                    label = if (isHindi) "जमा की गई राशि" else "Total Paid",
-                    value = ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.totalPaidPaise),
-                    valueFontWeight = FontWeight.SemiBold
+                DesignStatusChip(
+                    text = if (feesSummary.effectiveDuePaise > 0L) {
+                        if (isHindi) "UPI चेकआउट उपलब्ध" else "UPI Checkout Enabled"
+                    } else {
+                        if (isHindi) "कोई बकाया नहीं" else "All Settled"
+                    },
+                    tone = if (feesSummary.effectiveDuePaise > 0L) StatusTone.INFO else StatusTone.SUCCESS
                 )
             }
         }

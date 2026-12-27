@@ -66,15 +66,14 @@ data class WikiArticleItem(
 
 internal fun buildChildWikiArticles(summary: ChildSummary?, isHindi: Boolean): List<WikiArticleItem> {
     val className = summary?.child?.className?.ifBlank { "Class" } ?: "School"
-    val schoolName = summary?.child?.schoolLabelEn?.ifBlank { "Campus" } ?: "Campus"
     return listOf(
         WikiArticleItem(
             topic = if (isHindi) "प्रोफ़ाइल व बैच" else "Student Handbook",
             title = if (isHindi) "$className सीखने की मार्गदर्शिका" else "$className Learning Roadmap",
             summary = if (isHindi) {
-                "$schoolName में दैनिक होमवर्क, उपस्थिति नियमितता और परीक्षा अभ्यास पर ध्यान केंद्रित करें।"
+                "दैनिक होमवर्क, उपस्थिति नियमितता और परीक्षा अभ्यास पर ध्यान केंद्रित करें।"
             } else {
-                "Focus areas for $schoolName: daily revision blocks, handwritten formula notes, and weekly test review."
+                "Focus areas for daily study: short revision blocks, handwritten formula notes, and weekly test review."
             },
             studyTip = if (isHindi) "रोज़ 20 मिनट दोहराएँ।" else "Active recall beats passive re-reading."
         ),
