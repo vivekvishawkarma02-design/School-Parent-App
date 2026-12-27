@@ -67,8 +67,34 @@ object ParentSuiteCloudSync {
         FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
     }.getOrDefault("")
 
-    suspend fun tryRegisterGuardianSuiteAccess(context: Context, orgId: String) {
+    suspend fun tryRegisterGuardianSuiteAccess(
+        context: Context,
+        orgId: String,
+        childKey: String = ""
+    ) {
         if (orgId.isBlank()) return
+        val uid = currentUid()
+        if (uid.isNotBlank() && childKey.isNotBlank()) {
+            val db = firestoreOrNull(context)
+            if (db != null) {
+                val proofed = suspendCancellableCoroutine<Boolean> { cont ->
+                    db.collection("organisations").document(orgId)
+                        .collection("guardianLinks").document(uid)
+                        .set(
+                            hashMapOf(
+                                "uid" to uid,
+                                "orgId" to orgId,
+                                "active" to true,
+                                "proofChildKey" to childKey.trim(),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
+                        .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                        .addOnFailureListener { if (cont.isActive) cont.resume(false) }
+                }
+                if (proofed) return
+            }
+        }
         val app = runCatching { FirebaseApp.getInstance() }.getOrNull() ?: return
         val projectId = app.options.projectId?.trim().orEmpty()
         if (projectId.isBlank()) return

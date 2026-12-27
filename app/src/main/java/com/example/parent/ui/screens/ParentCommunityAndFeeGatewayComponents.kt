@@ -346,7 +346,11 @@ fun ParentCommunityAndAiModalSheet(
 
     LaunchedEffect(orgId) {
         if (orgId.isNotBlank()) {
-            ParentSuiteCloudSync.tryRegisterGuardianSuiteAccess(context, orgId)
+            ParentSuiteCloudSync.tryRegisterGuardianSuiteAccess(
+                context = context,
+                orgId = orgId,
+                childKey = summary?.child?.childKey.orEmpty()
+            )
             ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
                 policy = remote
                 ParentSuiteLocalPrefs.setParentUiPattern(context, remote.uiPattern)

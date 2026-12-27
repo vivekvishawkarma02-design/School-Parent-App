@@ -74,6 +74,7 @@ import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeSelectedChildCard(
     summary: ChildSummary,
