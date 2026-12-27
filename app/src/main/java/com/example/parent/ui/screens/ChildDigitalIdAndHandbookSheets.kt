@@ -60,8 +60,8 @@ internal fun ChildDigitalIdCardSheet(
     val child = summary.child
     val transport = child.transport
     val todayIso = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
-    val gatePassCode = remember(child.admissionNo, child.childId, todayIso) {
-        val key = child.admissionNo.ifBlank { child.childId }
+    val gatePassCode = remember(child.admissionNo, child.id, todayIso) {
+        val key = child.admissionNo.ifBlank { child.id }
         ParentAnalyticsAndFocusEngine.buildCampusGatePassCode(key, todayIso)
     }
     val verifiedTone = if (child.status == ChildEnrollmentStatus.ACTIVE) {
