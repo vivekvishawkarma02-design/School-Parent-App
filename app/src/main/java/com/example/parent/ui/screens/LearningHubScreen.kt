@@ -89,6 +89,11 @@ fun LearningHubScreen(
     isChildUnlinked: Boolean = false,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
+    val instMode = remember(modeOverride, selectedChild) {
+        ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
+    }
 
     ScreenScaffold(
         modifier = modifier,
@@ -114,11 +119,6 @@ fun LearningHubScreen(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             ) {
                 item(key = "learning_header") {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
-                    val instMode = remember(modeOverride, selectedChild) {
-                        ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
-                    }
                     val subtitleText = if (instMode == ParentInstitutionMode.SCHOOL) {
                         stringResource(R.string.learning_hub_subtitle)
                     } else {
