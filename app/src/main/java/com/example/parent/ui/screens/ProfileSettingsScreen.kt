@@ -2,6 +2,7 @@ package com.example.parent.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -266,8 +267,15 @@ fun ProfileSettingsScreen(
 
         item(key = "profile_preferences_card") {
             InfoCard {
+                val langContext = LocalContext.current
+                var selectedRegionalCode by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(
+                        ParentSuiteLocalPrefs.getRegionalLangCode(langContext)
+                            .let { if (it == "en" && language == AppLanguage.HINDI) "hi" else it }
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.language_label),
+                    text = if (isHindi) "भाषा (सभी 13 भारतीय भाषाएँ)" else "Language (All 13 Indian Languages)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -277,19 +285,34 @@ fun ProfileSettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
-                    FilterChip(
-                        selected = language == AppLanguage.HINDI,
-                        onClick = { onLanguageChange(AppLanguage.HINDI) },
-                        label = { Text(stringResource(R.string.language_hindi)) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("lang_hindi_chip"),
-                    )
-                    FilterChip(
-                        selected = language == AppLanguage.ENGLISH,
-                        onClick = { onLanguageChange(AppLanguage.ENGLISH) },
-                        label = { Text(stringResource(R.string.language_english)) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("lang_english_chip"),
-                    )
+                    com.example.parent.model.ParentRegionalLanguageRegistry.supportedLanguages.forEach { option ->
+                        val isSel = selectedRegionalCode == option.code
+                        val chipTag = when (option.code) {
+                            "hi" -> "lang_hindi_chip"
+                            "en" -> "lang_english_chip"
+                            else -> "lang_${option.code}_chip"
+                        }
+                        FilterChip(
+                            selected = isSel,
+                            onClick = {
+                                selectedRegionalCode = option.code
+                                ParentSuiteLocalPrefs.setRegionalLangCode(langContext, option.code)
+                                if (option.code == "hi") {
+                                    onLanguageChange(AppLanguage.HINDI)
+                                } else {
+                                    onLanguageChange(AppLanguage.ENGLISH)
+                                }
+                            },
+                            label = { Text(option.nativeLabel) },
+                            modifier = Modifier.minimumInteractiveComponentSize().testTag(chipTag),
+                        )
+                    }
                 }
+                Text(
+                    text = com.example.parent.model.ParentRegionalLanguageRegistry.greetingFor(selectedRegionalCode),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 HorizontalDivider()
@@ -389,16 +412,11 @@ fun ProfileSettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                val previewShape = when (currentPattern) {
-                    ParentUiPattern.AURORA_GLASS -> MaterialTheme.shapes.large
-                    ParentUiPattern.CLEAN_PAPER -> MaterialTheme.shapes.small
-                    ParentUiPattern.ROYAL_CAMPUS -> MaterialTheme.shapes.medium
-                }
-                val previewBorder = when (currentPattern) {
-                    ParentUiPattern.AURORA_GLASS -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ParentUiPattern.CLEAN_PAPER -> BorderStroke(1.25.dp, MaterialTheme.colorScheme.outline)
-                    ParentUiPattern.ROYAL_CAMPUS -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary)
-                }
+                val previewShape = RoundedCornerShape(currentPattern.cardRadiusDp.dp)
+                val previewBorder = BorderStroke(
+                    currentPattern.borderWidthDp.dp,
+                    androidx.compose.ui.graphics.Color(currentPattern.lightBorderHex)
+                )
                 Surface(
                     shape = previewShape,
                     border = previewBorder,
@@ -420,11 +438,7 @@ fun ProfileSettingsScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            text = when (currentPattern) {
-                                ParentUiPattern.AURORA_GLASS -> if (isHindi) "सॉफ़्ट ग्लास गहराई और गोलाकार कार्ड्स" else "Frosted depth with smooth pill surfaces"
-                                ParentUiPattern.CLEAN_PAPER -> if (isHindi) "साफ़ और उच्च-कंट्रास्ट पेपर कार्ड लेआउट" else "Crisp high-contrast paper ledger edges"
-                                ParentUiPattern.ROYAL_CAMPUS -> if (isHindi) "गोल्ड एक्सेंट बॉर्डर और प्रीमियम फ़िनिश" else "Framed campus accent borders"
-                            },
+                            text = if (isHindi) currentPattern.subtitleHi else currentPattern.subtitleEn,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -620,17 +634,13 @@ fun ProfileSettingsScreen(
             }
         }
 
-        // 5B. Institution Mode (School vs Coaching) & Regional Languages
+        // 5B. Institution Mode (School vs Coaching) — Language unified in Preferences above
         item(key = "profile_institution_mode_card") {
             ParentInstitutionModeSelectorCard(
                 children = children,
                 isHindi = isHindi,
                 showGroupingSummary = false,
             )
-            if (syncedPolicy.regionalLanguagesEnabled) {
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
-                ParentRegionalLanguagePickerCard(isHindi = isHindi)
-            }
         }
 
         // 6. Data

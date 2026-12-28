@@ -48,34 +48,32 @@ val LocalParentUiPattern = staticCompositionLocalOf { ParentUiPattern.AURORA_GLA
 fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
     val pattern = LocalParentUiPattern.current
     val isDark = LocalGlassColors.current.isDark
-    return when (pattern) {
-        ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp) to BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp) to BorderStroke(1.25.dp, if (isDark) Color(0xFF475569) else Color(0xFF94A3B8))
-        ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp) to BorderStroke(1.5.dp, if (isDark) Color(0xFFD9B25F) else Color(0xFFB48228))
+    val borderColor = if (pattern == ParentUiPattern.AURORA_GLASS) {
+        MaterialTheme.colorScheme.outlineVariant
+    } else {
+        Color(if (isDark) pattern.darkBorderHex else pattern.lightBorderHex)
     }
+    return RoundedCornerShape(pattern.cardRadiusDp.dp) to BorderStroke(pattern.borderWidthDp.dp, borderColor)
 }
 
 @Composable
 fun rememberPatternCardContainerColor(elevated: Boolean): Color {
     val pattern = LocalParentUiPattern.current
     val isDark = LocalGlassColors.current.isDark
-    return when (pattern) {
-        ParentUiPattern.AURORA_GLASS -> if (elevated) {
+    if (pattern == ParentUiPattern.AURORA_GLASS) {
+        return if (elevated) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         }
-        ParentUiPattern.CLEAN_PAPER -> if (isDark) {
-            if (elevated) Color(0xFF1E293B) else Color(0xFF0F172A)
-        } else {
-            Color(0xFFFFFFFF)
-        }
-        ParentUiPattern.ROYAL_CAMPUS -> if (isDark) {
-            if (elevated) Color(0xFF1A2540) else Color(0xFF141D33)
-        } else {
-            if (elevated) Color(0xFFFFFDF7) else Color(0xFFFFFCF3)
-        }
     }
+    val hex = when {
+        isDark && elevated -> pattern.darkElevatedHex
+        isDark -> pattern.darkSurfaceHex
+        elevated -> pattern.lightElevatedHex
+        else -> pattern.lightSurfaceHex
+    }
+    return Color(hex)
 }
 
 val LocalSemanticColors = staticCompositionLocalOf {
@@ -246,19 +244,15 @@ fun SchoolParentTheme(
     }
 
     val patternShapes = remember(resolvedUiPattern) {
-        when (resolvedUiPattern) {
-            ParentUiPattern.AURORA_GLASS -> GlassShapes
-            ParentUiPattern.CLEAN_PAPER -> Shapes(
-                small = RoundedCornerShape(6.dp),
-                medium = RoundedCornerShape(10.dp),
-                large = RoundedCornerShape(12.dp),
-                extraLarge = RoundedCornerShape(16.dp),
-            )
-            ParentUiPattern.ROYAL_CAMPUS -> Shapes(
-                small = RoundedCornerShape(8.dp),
-                medium = RoundedCornerShape(14.dp),
-                large = RoundedCornerShape(18.dp),
-                extraLarge = RoundedCornerShape(22.dp),
+        if (resolvedUiPattern == ParentUiPattern.AURORA_GLASS) {
+            GlassShapes
+        } else {
+            val r = resolvedUiPattern.cardRadiusDp
+            Shapes(
+                small = RoundedCornerShape((r / 2).coerceAtLeast(6).dp),
+                medium = RoundedCornerShape((r - 2).coerceAtLeast(8).dp),
+                large = RoundedCornerShape(r.dp),
+                extraLarge = RoundedCornerShape((r + 6).dp),
             )
         }
     }

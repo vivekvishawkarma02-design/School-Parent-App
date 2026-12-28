@@ -448,6 +448,8 @@ private fun HomeLoadedBody(
     val context = LocalContext.current
     var showChessSheet by rememberSaveable { mutableStateOf(false) }
     var showCommunityAiSheet by rememberSaveable { mutableStateOf(false) }
+    var showSlideChatDrawer by rememberSaveable { mutableStateOf(false) }
+    var activeFeedbackEffect by remember { mutableStateOf<com.example.parent.model.ParentFeedbackEffectSpec?>(null) }
     val orgId = activeSummary?.child?.orgId.orEmpty()
     var syncedPolicy by remember(orgId) {
         val cachedBanner = ParentSuiteLocalPrefs.getCachedSuiteBanner(context)
@@ -735,7 +737,7 @@ private fun HomeLoadedBody(
                                 showChessSheet = true
                             }
                         },
-                        onOpenCommunityHub = { showCommunityAiSheet = true },
+                        onOpenCommunityHub = { showSlideChatDrawer = true },
                     )
                 }
             }
@@ -801,6 +803,41 @@ private fun HomeLoadedBody(
             onDismiss = { showCommunityAiSheet = false },
         )
     }
+
+    com.example.parent.ui.components.ParentSlideChatDrawerOverlay(
+        visible = showSlideChatDrawer,
+        title = if (isHindi) "स्कूल स्लाइड चैट" else "School Slide Chat",
+        isHindi = isHindi,
+        onDismiss = { showSlideChatDrawer = false },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = if (isHindi) {
+                    "शिक्षकों और स्कूल ऑफ़िस से सीधी बातचीत के लिए कम्युनिटी हब खोलें।"
+                } else {
+                    "Slide panel synced with your school community & teacher desk."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            androidx.compose.material3.Button(
+                onClick = {
+                    showSlideChatDrawer = false
+                    showCommunityAiSheet = true
+                    activeFeedbackEffect = com.example.parent.model.ParentFeedbackEffectsCatalog.find("PARENT_LINK", "LINKED")
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (isHindi) "पूरा चैट व AI हब खोलें" else "Open Full Chat & AI Hub")
+            }
+        }
+    }
+
+    com.example.parent.ui.components.ParentFeedbackBurstOverlay(
+        effect = activeFeedbackEffect,
+        isHindi = isHindi,
+        onFinished = { activeFeedbackEffect = null },
+    )
 }
 
 private const val STALE_THRESHOLD_MS = 48L * 60L * 60L * 1000L
