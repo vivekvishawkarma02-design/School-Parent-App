@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.R
@@ -114,78 +116,96 @@ fun AppFeedbackHost(
                         .testTag("feedback_banner")
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        val iconScale = remember(active.id, active.severity, reduceMotion) {
-                            Animatable(
-                                if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) 0.72f else 1f,
-                            )
-                        }
-                        LaunchedEffect(active.id, active.severity, reduceMotion) {
-                            if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) {
-                                iconScale.animateTo(
-                                    targetValue = 1f,
-                                    animationSpec = tween(
-                                        durationMillis = DesignTokens.Motion.TAB_SWITCH_MS,
-                                        easing = DesignTokens.Motion.easing,
-                                    ),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            val iconScale = remember(active.id, active.severity, reduceMotion) {
+                                Animatable(
+                                    if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) 0.72f else 1f,
                                 )
                             }
-                        }
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = toneColors.onContainerColor,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = iconScale.value
-                                    scaleY = iconScale.value
-                                },
-                        )
-                        Text(
-                            text = active.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = toneColors.onContainerColor,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("feedback_banner_text"),
-                        )
-                        if (active.actionLabel != null && active.onAction != null) {
-                            TextButton(
-                                onClick = {
-                                    active.onAction.invoke()
-                                    controller.dismissBanner()
-                                },
+                            LaunchedEffect(active.id, active.severity, reduceMotion) {
+                                if (active.severity == FeedbackSeverity.SUCCESS && !reduceMotion) {
+                                    iconScale.animateTo(
+                                        targetValue = 1f,
+                                        animationSpec = tween(
+                                            durationMillis = DesignTokens.Motion.TAB_SWITCH_MS,
+                                            easing = DesignTokens.Motion.easing,
+                                        ),
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = toneColors.onContainerColor,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale.value
+                                        scaleY = iconScale.value
+                                    },
+                            )
+                            Text(
+                                text = active.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = toneColors.onContainerColor,
+                                maxLines = 4,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("feedback_banner_text"),
+                            )
+                            IconButton(
+                                onClick = controller::dismissBanner,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("feedback_banner_action"),
+                                    .testTag("feedback_banner_dismiss"),
                             ) {
-                                Text(
-                                    text = active.actionLabel,
-                                    color = toneColors.onContainerColor,
-                                    fontWeight = FontWeight.Bold,
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.close_label),
+                                    tint = toneColors.onContainerColor,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
-                        IconButton(
-                            onClick = controller::dismissBanner,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("feedback_banner_dismiss"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close_label),
-                                tint = toneColors.onContainerColor,
-                                modifier = Modifier.size(18.dp),
-                            )
+                        if (active.actionLabel != null && active.onAction != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 8.dp),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        active.onAction.invoke()
+                                        controller.dismissBanner()
+                                    },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("feedback_banner_action"),
+                                ) {
+                                    Text(
+                                        text = active.actionLabel,
+                                        color = toneColors.onContainerColor,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

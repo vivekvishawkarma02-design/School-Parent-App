@@ -277,6 +277,12 @@ fun BusTrackingScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = DesignTokens.Spacing.xs),
                             )
                             if (uiState.routeCacheOrigin == RouteCacheOrigin.CACHED_OFFLINE_SAVED) {
                                 DesignStatusChip(

@@ -501,9 +501,9 @@ private fun MonthGridCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -521,7 +521,7 @@ private fun MonthGridCard(
                     val cellIndex = row * 7 + col
                     val dayOfMonth = cellIndex - firstOffset + 1
                     if (dayOfMonth !in 1..totalDays) {
-                        Box(modifier = Modifier.weight(1f).height(48.dp))
+                        Box(modifier = Modifier.weight(1f).heightIn(min = 48.dp))
                     } else {
                         val dayIso = String.format(Locale.US, "%04d-%02d-%02d", year, monthOneBased, dayOfMonth)
                         val dayItems = LearningScheduleHelpers.itemsForMonthDay(
@@ -563,8 +563,8 @@ private fun MonthGridCard(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Clip,
+                                    softWrap = true,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = if (isToday) {
                                         MaterialTheme.colorScheme.onPrimaryContainer
                                     } else {

@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -61,6 +62,8 @@ import com.example.parent.ui.design.AppTextButton
 import com.example.parent.ui.design.ConfirmDialog
 import com.example.parent.ui.design.DialogBodyScrollContainer
 import com.example.parent.ui.design.FormModalSheetChrome
+import com.example.parent.ui.feedback.AppFeedbackHost
+import com.example.parent.ui.feedback.FeedbackController
 import com.example.parent.ui.navigation.FloatingBarItem
 import com.example.parent.ui.navigation.FloatingGlassBottomBar
 import com.example.parent.ui.navigation.LocalFloatingBottomBarClearance
@@ -78,6 +81,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.test.TestScope
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -536,6 +540,51 @@ class UiFoundationComposeAndGuardTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `narrow 320dp at 2_0x fontScale keeps feedback banner message and action inside bounds`() {
+        val controller = FeedbackController(scope = TestScope())
+        controller.showSuccess(
+            message = "यह एक अत्यंत लंबा अभिभावक संदेश है ताकि 320dp स्क्रीन और दोगुने फ़ॉन्ट स्केल पर भी कोई बटन बाहर न कटे।",
+            actionLabel = "विवरण देखें",
+            onAction = {},
+        )
+
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = baseDensity.density,
+                    fontScale = 2.0f,
+                ),
+            ) {
+                SchoolParentTheme(darkTheme = false, isHindi = true, reduceMotion = true) {
+                    Box(modifier = Modifier.width(320.dp).height(240.dp)) {
+                        AppFeedbackHost(controller = controller)
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("feedback_banner_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("feedback_banner_action").assertIsDisplayed()
+
+        val textBounds = composeRule.onNodeWithTag("feedback_banner_text").getUnclippedBoundsInRoot()
+        val actionBounds = composeRule.onNodeWithTag("feedback_banner_action").getUnclippedBoundsInRoot()
+        assertTrue(
+            "Feedback text must fit inside 320dp width: ${textBounds.left}..${textBounds.right}",
+            textBounds.left >= 0.dp && textBounds.right <= 320.dp,
+        )
+        assertTrue(
+            "Feedback action button must fit inside 320dp width: ${actionBounds.left}..${actionBounds.right}",
+            actionBounds.left >= 0.dp && actionBounds.right <= 320.dp,
+        )
+        assertTrue(
+            "Action button must stack below feedback text on narrow screens: actionTop=${actionBounds.top}, textBottom=${textBounds.bottom}",
+            actionBounds.top >= textBounds.bottom - 2.dp,
+        )
     }
 
     private fun locateAppDir(): File {

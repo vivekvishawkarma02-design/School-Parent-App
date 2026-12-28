@@ -242,6 +242,9 @@ fun FeesMultiTemplateAndGatewayCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = DesignTokens.Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
@@ -250,7 +253,10 @@ fun FeesMultiTemplateAndGatewayCard(
                     text = if (isHindi) "फ़ीस कार्ड स्टाइल व ऑनलाइन पे" else "Fee Card Templates & Online Pay",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             DesignStatusChip(
@@ -784,7 +790,8 @@ fun ParentCommunityAndAiModalSheet(
                             } else {
                                 "Ask a class question or post"
                             },
-                            singleLine = true
+                            singleLine = false,
+                            maxLines = 4
                         )
                         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                         PrimaryButton(
@@ -854,7 +861,8 @@ fun ParentCommunityAndAiModalSheet(
                     value = aiInput,
                     onValueChange = { aiInput = it.take(160) },
                     label = if (isHindi) "AI सहायक से पूछें" else "Ask Parent AI (fees, attendance, study tip)",
-                    singleLine = true
+                    singleLine = false,
+                    maxLines = 3
                 )
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 PrimaryButton(
@@ -885,35 +893,44 @@ fun ParentCommunityAndAiModalSheet(
                                     .fillMaxWidth()
                                     .padding(vertical = DesignTokens.Spacing.xxs)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(DesignTokens.Spacing.sm),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(DesignTokens.Spacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        DesignStatusChip(
-                                            text = badge,
-                                            tone = if (isAudio) StatusTone.SUCCESS else StatusTone.INFO,
-                                            icon = if (isAudio) Icons.Rounded.PhoneInTalk else Icons.Rounded.VideoCall
-                                        )
-                                        Text(text = room.topic, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    DesignStatusChip(
+                                        text = badge,
+                                        tone = if (isAudio) StatusTone.SUCCESS else StatusTone.INFO,
+                                        icon = if (isAudio) Icons.Rounded.PhoneInTalk else Icons.Rounded.VideoCall
+                                    )
+                                    Text(text = room.topic, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                                    ) {
                                         Text(
                                             text = "Host: ${room.createdByName} · Code: ${room.roomCode}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .align(Alignment.CenterVertically)
+                                                .padding(end = DesignTokens.Spacing.xs)
+                                        )
+                                        SecondaryButton(
+                                            text = if (isHindi) "जुड़ें" else "Join",
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent(Intent.ACTION_VIEW, ParentSuiteCloudSync.resolveLaunchUri(room))
+                                                    )
+                                                }
+                                            }
                                         )
                                     }
-                                    SecondaryButton(
-                                        text = if (isHindi) "जुड़ें" else "Join",
-                                        onClick = {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, ParentSuiteCloudSync.resolveLaunchUri(room))
-                                                )
-                                            }
-                                        }
-                                    )
                                 }
                             }
                         }
