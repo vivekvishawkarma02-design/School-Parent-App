@@ -71,15 +71,14 @@ fun ParentInstitutionModeSelectorCard(
         elevated = false,
         modifier = modifier.testTag("parent_institution_mode_card")
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
                 Icon(
                     imageVector = when (resolvedMode) {
@@ -107,7 +106,8 @@ fun ParentInstitutionModeSelectorCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
+                    maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis
                 )
             }

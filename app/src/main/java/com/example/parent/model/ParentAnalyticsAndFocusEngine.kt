@@ -10,6 +10,14 @@ data class ParentSubjectInsight(
     val examsCount: Int,
 )
 
+data class ParentSubjectProgression(
+    val subjectLabel: String,
+    val latestScorePct: Double,
+    val previousScorePct: Double,
+    val deltaPct: Double,
+    val latestMarksLabel: String,
+)
+
 data class ParentAcademicInsight(
     val averagePercentage: Double,
     val bestPercentage: Double,
@@ -119,6 +127,39 @@ object ParentAnalyticsAndFocusEngine {
             focusSubject = breakdown.minByOrNull { it.averagePercentage }?.takeIf { breakdown.size >= 2 || it.averagePercentage < 75.0 },
             subjectBreakdown = breakdown,
         )
+    }
+
+    fun computeSubjectProgression(
+        results: List<ExamResult>,
+        isHindi: Boolean,
+    ): List<ParentSubjectProgression> {
+        if (results.size < 2) return emptyList()
+        val latest = results[0]
+        val previous = results[1]
+        val prevByKey = mutableMapOf<String, Double>()
+        for (sub in previous.subjects) {
+            if (sub.maxMarks <= 0 || !sub.obtained.isFinite()) continue
+            val key = sub.subjectEn.ifBlank { sub.subjectHi }.trim().lowercase(Locale.US)
+            if (key.isEmpty()) continue
+            prevByKey[key] = ((sub.obtained / sub.maxMarks.toDouble()) * 100.0).coerceIn(0.0, 100.0)
+        }
+        return latest.subjects.mapNotNull { sub ->
+            if (sub.maxMarks <= 0 || !sub.obtained.isFinite()) return@mapNotNull null
+            val key = sub.subjectEn.ifBlank { sub.subjectHi }.trim().lowercase(Locale.US)
+            val prevPct = prevByKey[key] ?: return@mapNotNull null
+            val latestPct = ((sub.obtained / sub.maxMarks.toDouble()) * 100.0).coerceIn(0.0, 100.0)
+            val label = (if (isHindi) sub.subjectHi else sub.subjectEn)
+                .ifBlank { sub.subjectEn.ifBlank { sub.subjectHi } }
+                .ifBlank { "Subject" }
+            val marksText = "${sub.obtained.let { if (it % 1.0 == 0.0) it.toInt().toString() else String.format(Locale.US, "%.1f", it) }}/${sub.maxMarks}"
+            ParentSubjectProgression(
+                subjectLabel = label,
+                latestScorePct = latestPct,
+                previousScorePct = prevPct,
+                deltaPct = latestPct - prevPct,
+                latestMarksLabel = marksText,
+            )
+        }
     }
 
     fun buildShareableInsightText(

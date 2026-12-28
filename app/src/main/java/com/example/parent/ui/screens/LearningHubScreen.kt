@@ -35,9 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.LearningScheduleHelpers
+import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.ExamResult
+import com.example.parent.model.ParentInstitutionMode
+import com.example.parent.model.ParentInstitutionModeResolver
 import com.example.parent.ui.design.ActionCard
 import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignTokens
@@ -111,10 +114,20 @@ fun LearningHubScreen(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             ) {
                 item(key = "learning_header") {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
+                    val instMode = remember(modeOverride, selectedChild) {
+                        ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
+                    }
+                    val subtitleText = if (instMode == ParentInstitutionMode.SCHOOL) {
+                        stringResource(R.string.learning_hub_subtitle)
+                    } else {
+                        "${instMode.homeworkHeading(isHindi)} · ${instMode.resultsHeading(isHindi)}"
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                         AppTopHeader(
                             title = stringResource(R.string.learning_hub_title),
-                            subtitle = stringResource(R.string.learning_hub_subtitle),
+                            subtitle = subtitleText,
                             titleStyle = MaterialTheme.typography.headlineSmall,
                             showDemoBadge = isDemoSession,
                             applySystemTopInsets = true,

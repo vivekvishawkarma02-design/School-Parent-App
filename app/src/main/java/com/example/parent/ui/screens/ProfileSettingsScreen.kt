@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -61,6 +60,7 @@ import com.example.parent.model.AppLockGraceDelay
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.DebugDataSourceOverride
 import com.example.parent.model.DemoDataMode
+import com.example.parent.model.ParentFeedbackCategory
 import com.example.parent.model.ThemeMode
 import com.example.parent.ui.design.AppAvatar
 import com.example.parent.ui.design.ConfirmDialog
@@ -129,6 +129,7 @@ fun ProfileSettingsScreen(
     BackHandler(onBack = onBack)
     val bottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
     var showDebugCrashConfirm by remember { mutableStateOf(false) }
+    var showFeedbackDesk by remember { mutableStateOf(false) }
 
     val safePrivacyUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.privacyPolicyUrl)
     val safeTermsUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.termsUrl)
@@ -488,6 +489,17 @@ fun ProfileSettingsScreen(
                 testTag = "profile_help_heading",
             )
         }
+        item(key = "profile_feedback_desk_card") {
+            InfoCard(testTag = "profile_feedback_desk_card") {
+                ListItemRow(
+                    title = if (isHindi) "स्कूल फ़ीडबैक व अवकाश डेस्क" else "Feedback, Leave & School Desk",
+                    subtitle = if (isHindi) "अवकाश अनुरोध, प्रश्न व स्कूल उत्तर ट्रैक करें" else "Send leave requests, queries and track school replies",
+                    leadingIcon = Icons.Rounded.NotificationsNone,
+                    onClick = { showFeedbackDesk = true },
+                    testTag = "profile_open_feedback_desk_button",
+                )
+            }
+        }
         item(key = "profile_report_problem_card") {
             InfoCard(testTag = "profile_report_problem_card") {
                 ListItemRow(
@@ -668,6 +680,16 @@ fun ProfileSettingsScreen(
             onConfirm = onDebugTestCrash,
             onDismiss = { showDebugCrashConfirm = false },
             confirmTestTag = "debug_test_crash_confirm_button",
+        )
+    }
+
+    if (showFeedbackDesk) {
+        val activeChild = children.getOrNull(selectedChildIndex) ?: children.firstOrNull()
+        ParentFeedbackModalSheet(
+            summary = activeChild,
+            isHindi = isHindi,
+            initialCategory = ParentFeedbackCategory.ACADEMIC,
+            onDismiss = { showFeedbackDesk = false },
         )
     }
 }

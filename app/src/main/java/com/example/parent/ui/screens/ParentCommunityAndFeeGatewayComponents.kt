@@ -56,9 +56,11 @@ import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.data.ParentSyncedSuitePolicy
 import com.example.parent.data.ParentVideoRoomItem
-import kotlinx.coroutines.launch
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.FeesSummary
+import com.example.parent.model.ParentCommunityPostItem
+import com.example.parent.model.ParentFeedbackAndLeaveEngine
+import kotlinx.coroutines.launch
 import com.example.parent.ui.design.DesignKeyValueRow
 import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
@@ -89,100 +91,9 @@ enum class ParentFeeCardStyle(
     }
 }
 
-private data class ParentCommunityPostItem(
-    val id: String,
-    val channel: String,
-    val authorAlias: String,
-    val body: String,
-    val likes: Int,
-    val groupTag: String = "General",
-    val authorRole: String = "Parent",
-    val createdAtMs: Long = 0L
-)
-
 private val PARENT_SOCIAL_HASHTAGS = listOf(
     "#Academic", "#DPP", "#CoachingRank", "#Sports", "#PTM", "#BusAlert"
 )
-
-private fun isOfficeStaffReply(post: ParentCommunityPostItem): Boolean {
-    val role = post.authorRole.trim()
-    val body = post.body.trim()
-    val nonParentRole = role.isNotBlank() &&
-        !role.equals("Parent", ignoreCase = true) &&
-        !role.equals("Driver", ignoreCase = true)
-    return nonParentRole ||
-        body.startsWith("[Approved", ignoreCase = true) ||
-        body.startsWith("[Reviewing", ignoreCase = true) ||
-        body.startsWith("[Resolved", ignoreCase = true) ||
-        body.startsWith("[Fee Desk", ignoreCase = true) ||
-        body.startsWith("[Reply", ignoreCase = true)
-}
-
-private fun parsePosts(raw: String?): List<ParentCommunityPostItem> {
-    if (raw.isNullOrBlank()) {
-        return listOf(
-            ParentCommunityPostItem(
-                id = "p1",
-                channel = "Class Group",
-                authorAlias = "Guardian Rep (Parent)",
-                body = "Morning transport and science fair notes uploaded cleanly. #Academic #PTM",
-                likes = 3,
-                groupTag = "Class 8",
-                authorRole = "Parent",
-                createdAtMs = 1_700_000_002_000L
-            ),
-            ParentCommunityPostItem(
-                id = "p2",
-                channel = "Cross-School Forum",
-                authorAlias = "Parent Mentor (Parent)",
-                body = "Balanced study + sleep schedule tips before term exams. #CoachingRank #DPP",
-                likes = 5,
-                groupTag = "Network",
-                authorRole = "Parent",
-                createdAtMs = 1_700_000_001_000L
-            )
-        )
-    }
-    return runCatching {
-        val arr = JSONArray(raw)
-        buildList {
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                add(
-                    ParentCommunityPostItem(
-                        id = o.optString("id"),
-                        channel = o.optString("channel", "Class Group"),
-                        authorAlias = o.optString("authorAlias", "Parent"),
-                        body = o.optString("body"),
-                        likes = o.optInt("likes", 0),
-                        groupTag = o.optString("groupTag", "General"),
-                        authorRole = o.optString("authorRole", "Parent"),
-                        createdAtMs = o.optLong("createdAtMs", 0L)
-                    )
-                )
-            }
-        }.sortedByDescending { it.createdAtMs }
-    }.getOrDefault(emptyList())
-}
-
-private fun encodePosts(items: List<ParentCommunityPostItem>): String {
-    val arr = JSONArray()
-    items.sortedByDescending { it.createdAtMs }.take(40).forEach {
-        arr.put(
-            JSONObject().apply {
-                put("id", it.id)
-                put("channel", it.channel)
-                put("authorAlias", it.authorAlias)
-                put("body", it.body)
-                put("likes", it.likes)
-                put("groupTag", it.groupTag)
-                put("authorRole", it.authorRole)
-                put("createdAtMs", it.createdAtMs)
-            }
-        )
-    }
-    return arr.toString()
-}
 
 internal fun answerParentAiQuery(
     query: String,
@@ -239,15 +150,12 @@ fun FeesMultiTemplateAndGatewayCard(
         elevated = style == ParentFeeCardStyle.MODERN,
         modifier = modifier.testTag("parent_fees_template_card")
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = DesignTokens.Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
@@ -476,7 +384,7 @@ fun ParentCommunityAndAiModalSheet(
     val classTag = summary?.child?.className?.ifBlank { "General" } ?: "General"
     var activeTab by remember { mutableIntStateOf(0) }
     var policy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
-    var posts by remember { mutableStateOf(parsePosts(ParentSuiteLocalPrefs.loadCommunityPostsJson(context))) }
+    var posts by remember { mutableStateOf(ParentFeedbackAndLeaveEngine.parsePostsJson(ParentSuiteLocalPrefs.loadCommunityPostsJson(context))) }
     var studyResources by remember {
         mutableStateOf(
             listOf(
@@ -495,8 +403,6 @@ fun ParentCommunityAndAiModalSheet(
     var completedStudyIds by remember { mutableStateOf(ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)) }
     var selectedChannel by remember { mutableStateOf("Class Group") }
     var selectedHashtag by remember { mutableStateOf<String?>(null) }
-    var feedbackTopic by remember { mutableStateOf("Academic Feedback") }
-    var feedbackRating by remember { mutableStateOf(5) }
     var draftText by remember { mutableStateOf("") }
     var aiInput by remember { mutableStateOf("") }
     var aiOutput by remember { mutableStateOf(answerParentAiQuery("", summary, isHindi)) }
@@ -533,7 +439,7 @@ fun ParentCommunityAndAiModalSheet(
                         )
                     }.sortedByDescending { it.createdAtMs }
                     posts = mapped
-                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(mapped))
+                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(mapped))
                 }
             }
         }
@@ -541,7 +447,7 @@ fun ParentCommunityAndAiModalSheet(
 
     FormModalSheet(
         title = if (isHindi) "अभिभावक कम्युनिटी, AI व वीडियो PTM" else "Community Groups, AI Helper & PTM Video",
-        subtitle = summary?.let { "${it.child.nameEn} · ${it.child.className}" },
+        subtitle = summary?.let { "${it.child.displayName(isHindi)} · ${it.child.className}" },
         onDismissRequest = onDismiss,
         testTag = "parent_community_ai_sheet",
         actions = {
@@ -559,7 +465,12 @@ fun ParentCommunityAndAiModalSheet(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
-            listOf("Class Chat", "Parent AI", "Video & Calls", "Study Hub").forEachIndexed { idx, label ->
+            listOf(
+                if (isHindi) "समूह चैट" else "Class Chat",
+                if (isHindi) "AI सहायक" else "Parent AI",
+                if (isHindi) "वीडियो व कॉल" else "Video & Calls",
+                if (isHindi) "स्टडी हब" else "Study Hub"
+            ).forEachIndexed { idx, label ->
                 FilterChip(
                     selected = activeTab == idx,
                     onClick = { activeTab = idx },
@@ -587,223 +498,75 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.allowParentCommunityAccess) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = "Community channels are currently restricted by the School Owner."
+                        message = if (isHindi) "स्कूल प्रमुख द्वारा कम्युनिटी चैनल अस्थायी रूप से सीमित हैं।" else "Community channels are currently restricted by the School Owner."
                     )
                 } else {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
-                        listOf("Class Group", "Feedback & Leave", "School Notice", "Transport Alert", "Cross-School Forum").forEach { ch ->
-                            if (ch == "Cross-School Forum" && !policy.allowCrossSchoolNetwork) return@forEach
+                        listOf(
+                            "Class Group" to (if (isHindi) "कक्षा समूह" else "Class Group"),
+                            "Feedback & Leave" to (if (isHindi) "फ़ीडबैक व अवकाश" else "Feedback & Leave"),
+                            "School Notice" to (if (isHindi) "स्कूल सूचना" else "School Notice"),
+                            "Transport Alert" to (if (isHindi) "बस अलर्ट" else "Transport Alert"),
+                            "Cross-School Forum" to (if (isHindi) "साझा फ़ोरम" else "Cross-School Forum")
+                        ).forEach { (chWire, chLabel) ->
+                            if (chWire == "Cross-School Forum" && !policy.allowCrossSchoolNetwork) return@forEach
                             FilterChip(
-                                selected = selectedChannel == ch,
-                                onClick = { selectedChannel = ch },
-                                label = { Text(ch) },
+                                selected = selectedChannel == chWire,
+                                onClick = { selectedChannel = chWire },
+                                label = { Text(chLabel) },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("parent_channel_${ch.lowercase().replace(' ', '_')}")
+                                    .testTag("parent_channel_${chWire.lowercase().replace(' ', '_')}")
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                    ) {
-                        FilterChip(
-                            selected = selectedHashtag == null,
-                            onClick = { selectedHashtag = null },
-                            label = { Text(if (isHindi) "सभी #टैग" else "All Topics") },
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                    if (selectedChannel == "Feedback & Leave") {
+                        ParentFeedbackDeskContent(
+                            summary = summary,
+                            posts = posts,
+                            onPostsUpdated = { updated ->
+                                posts = updated
+                                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(updated))
+                            },
+                            isHindi = isHindi,
                         )
-                        PARENT_SOCIAL_HASHTAGS.forEach { tag ->
+                    } else {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                        ) {
                             FilterChip(
-                                selected = selectedHashtag == tag,
-                                onClick = { selectedHashtag = if (selectedHashtag == tag) null else tag },
-                                label = { Text(tag) },
+                                selected = selectedHashtag == null,
+                                onClick = { selectedHashtag = null },
+                                label = { Text(if (isHindi) "सभी विषय" else "All Topics") },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             )
-                        }
-                    }
-                    if (selectedChannel == "Feedback & Leave") {
-                        val feedbackPostsAll = posts.filter { it.channel == "Feedback & Leave" }
-                        val submittedFeedbackCount = feedbackPostsAll.count { !isOfficeStaffReply(it) }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                        ) {
-                            listOf("Academic Feedback", "Leave Request", "Fee Query", "Bus Query").forEach { topic ->
+                            PARENT_SOCIAL_HASHTAGS.forEach { tag ->
                                 FilterChip(
-                                    selected = feedbackTopic == topic,
-                                    onClick = { feedbackTopic = topic },
-                                    label = { Text(topic) },
+                                    selected = selectedHashtag == tag,
+                                    onClick = { selectedHashtag = if (selectedHashtag == tag) null else tag },
+                                    label = { Text(tag) },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                        ) {
-                            listOf(
-                                "Sick Leave" to "Requesting sick leave for tomorrow; will complete missed homework.",
-                                "Family Leave" to "Requesting 1-day family leave; kindly approve.",
-                                "PTM Slot" to "Prefer morning PTM slot between 09:30 and 10:30.",
-                                "Bus Stop" to "Please update pickup note regarding bus stop wait timing.",
-                                "Fee Receipt" to "Kindly verify latest fee payment and issue receipt."
-                            ).forEach { (chipLabel, templateText) ->
-                                FilterChip(
-                                    selected = false,
-                                    onClick = { draftText = templateText.take(200) },
-                                    label = { Text(chipLabel) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                )
+                        val channelFiltered = posts
+                            .filter { it.channel == selectedChannel }
+                            .filter { post ->
+                                val tag = selectedHashtag ?: return@filter true
+                                post.body.contains(tag, ignoreCase = true) ||
+                                    post.groupTag.contains(tag.removePrefix("#"), ignoreCase = true)
                             }
-                        }
-                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                        Text(
-                            text = if (isHindi) {
-                                "कैंपस अनुभव रेटिंग: $feedbackRating★ · भेजे गए फ़ीडबैक: $submittedFeedbackCount"
-                            } else {
-                                "Campus Rating: $feedbackRating★ · Sent to Desk: $submittedFeedbackCount"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                        ) {
-                            (5 downTo 1).forEach { stars ->
-                                FilterChip(
-                                    selected = feedbackRating == stars,
-                                    onClick = { feedbackRating = stars },
-                                    label = { Text("${stars}★") },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("parent_feedback_rating_$stars")
-                                )
-                            }
-                        }
-                    }
-                    val channelFiltered = posts
-                        .filter { it.channel == selectedChannel }
-                        .filter { post ->
-                            val tag = selectedHashtag ?: return@filter true
-                            post.body.contains(tag, ignoreCase = true) ||
-                                post.groupTag.contains(tag.removePrefix("#"), ignoreCase = true)
-                        }
-                        .sortedByDescending { it.createdAtMs }
-                    val officeReplies = if (selectedChannel == "Feedback & Leave") {
-                        channelFiltered.filter { isOfficeStaffReply(it) }
-                    } else {
-                        emptyList()
-                    }
-                    val visiblePosts = if (selectedChannel == "Feedback & Leave") {
-                        channelFiltered.filter { !isOfficeStaffReply(it) }.ifEmpty { channelFiltered }
-                    } else {
-                        channelFiltered
-                    }.take(8)
-                    val shownReplyIds = mutableSetOf<String>()
-                    visiblePosts.forEach { post ->
-                        val shortAuthor = post.authorAlias.substringBefore(" (").trim()
-                        val matchedReply = if (selectedChannel == "Feedback & Leave") {
-                            officeReplies.firstOrNull { reply ->
-                                reply.id !in shownReplyIds && (
-                                    (shortAuthor.isNotBlank() && reply.body.contains(shortAuthor, ignoreCase = true)) ||
-                                        (post.groupTag != "General" && reply.groupTag.equals(post.groupTag, ignoreCase = true))
-                                    )
-                            } ?: officeReplies.firstOrNull { it.id !in shownReplyIds }
-                        } else {
-                            null
-                        }
-                        matchedReply?.let { shownReplyIds += it.id }
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = DesignTokens.Spacing.xxs)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(DesignTokens.Spacing.sm),
-                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${post.authorAlias} · ${post.channel}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(text = post.body, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    if (selectedChannel != "School Notice" && selectedChannel != "Transport Alert") {
-                                        IconButton(
-                                            onClick = {
-                                                val handle = post.authorAlias.substringBefore(" (").trim()
-                                                if (handle.isNotBlank()) draftText = "@$handle ${draftText.trimStart()}"
-                                            },
-                                            modifier = Modifier.minimumInteractiveComponentSize()
-                                        ) {
-                                            Icon(Icons.Rounded.Reply, contentDescription = "Reply to ${post.authorAlias}")
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
-                                            posts = next
-                                            ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
-                                            coroutineScope.launch {
-                                                ParentSuiteCloudSync.likeCommunityPost(
-                                                    context = context,
-                                                    orgId = orgId,
-                                                    postId = post.id,
-                                                    isCrossSchool = post.channel == "Cross-School Forum"
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.minimumInteractiveComponentSize()
-                                    ) {
-                                        Icon(Icons.Rounded.ThumbUp, contentDescription = "Like post ${post.likes}")
-                                    }
-                                }
-                                if (matchedReply != null) {
-                                    Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(DesignTokens.Spacing.xs),
-                                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
-                                        ) {
-                                            DesignStatusChip(
-                                                text = if (isHindi) "स्कूल डेस्क उत्तर" else "School Office Reply",
-                                                tone = StatusTone.SUCCESS
-                                            )
-                                            Text(
-                                                text = "${matchedReply.authorAlias}: ${matchedReply.body}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (selectedChannel == "Feedback & Leave") {
-                        officeReplies.filter { it.id !in shownReplyIds }.take(4).forEach { reply ->
+                            .sortedByDescending { it.createdAtMs }
+                            .take(8)
+                        channelFiltered.forEach { post ->
                             Surface(
                                 shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = DesignTokens.Spacing.xxs)
@@ -812,108 +575,123 @@ fun ParentCommunityAndAiModalSheet(
                                     modifier = Modifier.padding(DesignTokens.Spacing.sm),
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
                                 ) {
-                                    DesignStatusChip(
-                                        text = if (isHindi) "स्कूल डेस्क उत्तर" else "School Office Reply",
-                                        tone = StatusTone.SUCCESS
-                                    )
                                     Text(
-                                        text = "${reply.authorAlias}: ${reply.body}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        text = "${post.authorAlias} · ${post.channel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
                                     )
-                                }
-                            }
-                        }
-                    }
-                    if (selectedChannel != "School Notice" && selectedChannel != "Transport Alert") {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                        ) {
-                            PARENT_SOCIAL_HASHTAGS.take(4).forEach { tag ->
-                                FilterChip(
-                                    selected = draftText.contains(tag, ignoreCase = true),
-                                    onClick = {
-                                        if (!draftText.contains(tag, ignoreCase = true)) {
-                                            draftText = "${draftText.trimEnd()} $tag".trimStart().take(200)
+                                    Text(text = post.body, style = MaterialTheme.typography.bodySmall)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
+                                    ) {
+                                        if (selectedChannel != "School Notice" && selectedChannel != "Transport Alert") {
+                                            IconButton(
+                                                onClick = {
+                                                    val handle = post.authorAlias.substringBefore(" (").trim()
+                                                    if (handle.isNotBlank()) draftText = "@$handle ${draftText.trimStart()}"
+                                                },
+                                                modifier = Modifier.minimumInteractiveComponentSize()
+                                            ) {
+                                                Icon(Icons.Rounded.Reply, contentDescription = "Reply to ${post.authorAlias}")
+                                            }
                                         }
-                                    },
-                                    label = { Text(tag) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                )
-                            }
-                        }
-                        FormField(
-                            value = draftText,
-                            onValueChange = { draftText = it.take(200) },
-                            label = if (selectedChannel == "Feedback & Leave") {
-                                if (isHindi) "$feedbackTopic स्कूल को भेजें" else "Submit $feedbackTopic to School Desk"
-                            } else if (isHindi) {
-                                "नया संदेश या प्रश्न लिखें"
-                            } else {
-                                "Ask a class question or post"
-                            },
-                            singleLine = false
-                        )
-                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                        PrimaryButton(
-                            text = if (selectedChannel == "Feedback & Leave") {
-                                if (isHindi) "स्कूल डेस्क को भेजें" else "Send to School Desk"
-                            } else if (isHindi) {
-                                "पोस्ट करें"
-                            } else {
-                                "Post to Group"
-                            },
-                            icon = Icons.AutoMirrored.Rounded.Send,
-                            onClick = {
-                                if (draftText.isNotBlank()) {
-                                    val textToSend = draftText.trim()
-                                    val isCross = selectedChannel == "Cross-School Forum"
-                                    val isFeedback = selectedChannel == "Feedback & Leave"
-                                    val wireChannel = when {
-                                        isCross -> "network"
-                                        isFeedback -> "parents"
-                                        else -> "group"
-                                    }
-                                    val effectiveBody = if (isFeedback) "[$feedbackTopic | ${feedbackRating}★] $textToSend" else textToSend
-                                    val nowMs = System.currentTimeMillis()
-                                    val newPost = ParentCommunityPostItem(
-                                        id = "p_$nowMs",
-                                        channel = selectedChannel,
-                                        authorAlias = "$classTag Parent (Parent)",
-                                        body = effectiveBody,
-                                        likes = 0,
-                                        groupTag = if (isFeedback) feedbackTopic else classTag,
-                                        authorRole = "Parent",
-                                        createdAtMs = nowMs
-                                    )
-                                    val next = listOf(newPost) + posts
-                                    posts = next
-                                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, encodePosts(next))
-                                    draftText = ""
-                                    if (orgId.isNotBlank()) {
-                                        coroutineScope.launch {
-                                            ParentSuiteCloudSync.publishCommunityPost(
-                                                context = context,
-                                                orgId = orgId,
-                                                schoolName = schoolLabel,
-                                                classTag = if (isFeedback) feedbackTopic else classTag,
-                                                authorName = "$classTag Parent",
-                                                body = effectiveBody,
-                                                isCrossSchool = isCross,
-                                                wireChannelOverride = wireChannel
-                                            )
+                                        IconButton(
+                                            onClick = {
+                                                val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
+                                                posts = next
+                                                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next))
+                                                coroutineScope.launch {
+                                                    ParentSuiteCloudSync.likeCommunityPost(
+                                                        context = context,
+                                                        orgId = orgId,
+                                                        postId = post.id,
+                                                        isCrossSchool = post.channel == "Cross-School Forum"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(Icons.Rounded.ThumbUp, contentDescription = "Like post ${post.likes}")
                                         }
                                     }
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else if (visiblePosts.isEmpty()) {
-                        StatusMessageBox(
-                            tone = StatusTone.INFO,
-                            message = if (isHindi) "इस चैनल पर अभी कोई लाइव अपडेट नहीं है।" else "No live updates posted in this channel yet."
-                        )
+                            }
+                        }
+                        if (selectedChannel != "School Notice" && selectedChannel != "Transport Alert") {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                            ) {
+                                PARENT_SOCIAL_HASHTAGS.take(4).forEach { tag ->
+                                    FilterChip(
+                                        selected = draftText.contains(tag, ignoreCase = true),
+                                        onClick = {
+                                            if (!draftText.contains(tag, ignoreCase = true)) {
+                                                draftText = "${draftText.trimEnd()} $tag".trimStart().take(200)
+                                            }
+                                        },
+                                        label = { Text(tag) },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    )
+                                }
+                            }
+                            FormField(
+                                value = draftText,
+                                onValueChange = { draftText = it.take(200) },
+                                label = if (isHindi) "नया संदेश या प्रश्न लिखें" else "Ask a class question or post",
+                                helperText = "${draftText.length}/200",
+                                singleLine = false
+                            )
+                            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                            PrimaryButton(
+                                text = if (isHindi) "पोस्ट करें" else "Post to Group",
+                                icon = Icons.AutoMirrored.Rounded.Send,
+                                onClick = {
+                                    if (draftText.isNotBlank()) {
+                                        val textToSend = draftText.trim()
+                                        val isCross = selectedChannel == "Cross-School Forum"
+                                        val wireChannel = if (isCross) "network" else "group"
+                                        val nowMs = System.currentTimeMillis()
+                                        val newPost = ParentCommunityPostItem(
+                                            id = "p_$nowMs",
+                                            channel = selectedChannel,
+                                            authorAlias = "$classTag Parent (Parent)",
+                                            body = textToSend,
+                                            likes = 0,
+                                            groupTag = classTag,
+                                            authorRole = "Parent",
+                                            createdAtMs = nowMs
+                                        )
+                                        val next = listOf(newPost) + posts
+                                        posts = next
+                                        ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next))
+                                        draftText = ""
+                                        if (orgId.isNotBlank()) {
+                                            coroutineScope.launch {
+                                                ParentSuiteCloudSync.publishCommunityPost(
+                                                    context = context,
+                                                    orgId = orgId,
+                                                    schoolName = schoolLabel,
+                                                    classTag = classTag,
+                                                    authorName = "$classTag Parent",
+                                                    body = textToSend,
+                                                    isCrossSchool = isCross,
+                                                    wireChannelOverride = wireChannel
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else if (channelFiltered.isEmpty()) {
+                            StatusMessageBox(
+                                tone = StatusTone.INFO,
+                                message = if (isHindi) "इस चैनल पर अभी कोई लाइव अपडेट नहीं है।" else "No live updates posted in this channel yet."
+                            )
+                        }
                     }
                 }
             }
@@ -940,7 +718,7 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.allowParentVideoPtm) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = "Video PTM rooms are currently paused by the School Owner."
+                        message = if (isHindi) "वीडियो PTM रूम अभी स्कूल प्रमुख द्वारा अस्थायी रूप से बंद हैं।" else "Video PTM rooms are currently paused by the School Owner."
                     )
                 } else {
                     if (videoRooms.isNotEmpty()) {
@@ -1000,7 +778,7 @@ fun ParentCommunityAndAiModalSheet(
                         val roomUrl = "https://meet.jit.si/StudySuite_$roomCode"
                         StatusMessageBox(
                             tone = StatusTone.INFO,
-                            message = "Join school-controlled PTM & Live Doubt Video Room: $roomCode"
+                            message = if (isHindi) "स्कूल-नियंत्रित PTM व लाइव डाउट वीडियो रूम: $roomCode" else "Join school-controlled PTM & Live Doubt Video Room: $roomCode"
                         )
                         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                         SecondaryButton(
@@ -1019,7 +797,7 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.studyToolsEnabled) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = "Study flashcards and polls are paused by your school administrator."
+                        message = if (isHindi) "अध्ययन फ़्लैशकार्ड व पोल अभी स्कूल व्यवस्थापक द्वारा रोके गए हैं।" else "Study flashcards and polls are paused by your school administrator."
                     )
                 } else {
                     Text(

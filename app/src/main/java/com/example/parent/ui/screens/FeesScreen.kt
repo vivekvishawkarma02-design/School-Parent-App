@@ -58,6 +58,7 @@ import com.example.parent.R
 import com.example.parent.data.DataErrorKind
 import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.data.ParentSyncedSuitePolicy
+import com.example.parent.model.ChildSummary
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.ui.design.DesignDataErrorState
@@ -105,6 +106,7 @@ fun FeesScreen(
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     isOffline: Boolean = false,
     orgId: String = "",
+    selectedChild: ChildSummary? = null,
     nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
     val context = LocalContext.current
@@ -245,9 +247,13 @@ fun FeesScreen(
                                     text = if (isHindi) "फीस स्टेटमेंट PDF" else "Statement PDF",
                                     icon = androidx.compose.material.icons.Icons.Rounded.Description,
                                     onClick = {
+                                        val feeChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
+                                            ?: data.childId.ifBlank { "Student" }
+                                        val feeSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() }
+                                            ?: "School Parent Suite"
                                         val pdfBytes = ParentReportPdfGenerator.buildFeeStatementPdfBytes(
-                                            childName = data.childId.ifBlank { "Student" },
-                                            schoolName = "School Parent Suite",
+                                            childName = feeChildName,
+                                            schoolName = feeSchoolName,
                                             summary = data,
                                             currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
                                         )

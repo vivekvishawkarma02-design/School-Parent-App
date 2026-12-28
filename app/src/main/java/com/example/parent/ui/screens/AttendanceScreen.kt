@@ -64,6 +64,9 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.model.AttendanceDay
 import com.example.parent.model.AttendanceStatus
 import com.example.parent.model.AttendanceSummary
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.ParentFeedbackCategory
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignKeyValueRow
 import com.example.parent.ui.design.DesignLoadingSkeletonList
@@ -110,6 +113,7 @@ fun AttendanceScreen(
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedChild: ChildSummary? = null,
     attendanceState: ScreenDataState<AttendanceSummary> = when {
         summary == null -> ScreenDataState.Empty
         !summary.hasAnyData -> ScreenDataState.Empty
@@ -272,6 +276,7 @@ fun AttendanceScreen(
                         item(key = "eligibility_and_export") {
                             AttendanceEligibilityAndExportCard(
                                 data = data,
+                                selectedChild = selectedChild,
                                 isHindi = isHindi,
                             )
                         }
@@ -465,12 +470,18 @@ private fun AttendanceSummaryCard(
 @Composable
 private fun AttendanceEligibilityAndExportCard(
     data: AttendanceSummary,
+    selectedChild: ChildSummary? = null,
     isHindi: Boolean,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var showLeaveSheet by remember { mutableStateOf(false) }
     val eligibility = remember(data) {
         ParentReportPdfGenerator.calculateAttendanceEligibility(data, targetPct = 75)
     }
+    val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
+        ?: data.childId.ifBlank { "Student" }
+    val realSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() }
+        ?: "School Parent Suite"
     InfoCard(
         elevated = false,
         testTag = "attendance_eligibility_banner",
@@ -505,9 +516,16 @@ private fun AttendanceEligibilityAndExportCard(
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
-                androidx.compose.material3.OutlinedButton(
+                SecondaryButton(
+                    text = if (isHindi) "अवकाश अनुरोध" else "Apply Leave",
+                    onClick = { showLeaveSheet = true },
+                    testTag = "attendance_apply_leave_button",
+                )
+                SecondaryButton(
+                    text = if (isHindi) "सारांश शेयर करें" else "Share Summary",
                     onClick = {
                         val summaryText = buildString {
+                            appendLine("$realSchoolName · $realChildName")
                             appendLine(if (isHindi) "उपस्थिति सारांश (${data.displayMonth(true)})" else "Attendance Summary (${data.displayMonth(false)})")
                             appendLine("${data.percentage}% | Present: ${data.presentCount}, Absent: ${data.absentCount}, Leave: ${data.leaveCount}")
                             appendLine(eligibilityText)
@@ -521,15 +539,14 @@ private fun AttendanceEligibilityAndExportCard(
                             context.startActivity(android.content.Intent.createChooser(sendIntent, if (isHindi) "उपस्थिति साझा करें" else "Share Attendance"))
                         }
                     },
-                    modifier = Modifier.testTag("attendance_share_summary_btn"),
-                ) {
-                    Text(if (isHindi) "सारांश शेयर करें" else "Share Summary")
-                }
-                androidx.compose.material3.OutlinedButton(
+                    testTag = "attendance_share_summary_btn",
+                )
+                SecondaryButton(
+                    text = if (isHindi) "रिपोर्ट PDF" else "Export PDF",
                     onClick = {
                         val pdfBytes = ParentReportPdfGenerator.buildAttendanceReportPdfBytes(
-                            childName = data.childId.ifBlank { "Student" },
-                            schoolName = "School Parent Suite",
+                            childName = realChildName,
+                            schoolName = realSchoolName,
                             summary = data,
                             targetPct = 75,
                         )
@@ -542,12 +559,18 @@ private fun AttendanceEligibilityAndExportCard(
                             shareText = if (isHindi) "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।" else "Attached student attendance summary PDF.",
                         )
                     },
-                    modifier = Modifier.testTag("attendance_export_pdf_btn"),
-                ) {
-                    Text(if (isHindi) "रिपोर्ट PDF" else "Export PDF")
-                }
+                    testTag = "attendance_export_pdf_btn",
+                )
             }
         }
+    }
+    if (showLeaveSheet) {
+        ParentFeedbackModalSheet(
+            summary = selectedChild,
+            isHindi = isHindi,
+            initialCategory = ParentFeedbackCategory.LEAVE,
+            onDismiss = { showLeaveSheet = false },
+        )
     }
 }
 
@@ -756,7 +779,8 @@ private fun AttendanceWeekdayHeader() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis,
             )
         }

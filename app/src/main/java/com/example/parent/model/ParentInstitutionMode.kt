@@ -21,6 +21,24 @@ enum class ParentInstitutionMode(
         COACHING -> if (isHindi) "बैच" else "Batch"
     }
 
+    fun resultsHeading(isHindi: Boolean): String = when (this) {
+        SCHOOL -> if (isHindi) "परीक्षा परिणाम" else "Exam Results"
+        ACADEMY -> if (isHindi) "सेमेस्टर परिणाम व ट्रांसक्रिप्ट" else "Semester Results & Transcripts"
+        COACHING -> if (isHindi) "टेस्ट सीरीज़ व बैच परिणाम" else "Test Series & Batch Results"
+    }
+
+    fun homeworkHeading(isHindi: Boolean): String = when (this) {
+        SCHOOL -> if (isHindi) "होमवर्क व डायरी" else "Homework & Diary"
+        ACADEMY -> if (isHindi) "असाइनमेंट व नोट्स" else "Assignments & Notes"
+        COACHING -> if (isHindi) "डीपीपी व अभ्यास शीट" else "DPP & Practice Sheets"
+    }
+
+    fun reportCardTitle(isHindi: Boolean): String = when (this) {
+        SCHOOL -> if (isHindi) "आधिकारिक प्रगति रिपोर्ट कार्ड" else "Official Progress Report Card"
+        ACADEMY -> if (isHindi) "आधिकारिक एकेडमिक ट्रांसक्रिप्ट" else "Official Academic Transcript"
+        COACHING -> if (isHindi) "आधिकारिक बैच प्रगति रिपोर्ट" else "Official Batch Progress Report"
+    }
+
     companion object {
         fun fromWire(raw: String?): ParentInstitutionMode? = when (raw?.trim()?.lowercase()) {
             "school" -> SCHOOL

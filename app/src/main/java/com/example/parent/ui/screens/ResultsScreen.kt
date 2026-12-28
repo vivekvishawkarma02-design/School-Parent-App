@@ -47,7 +47,11 @@ import androidx.compose.ui.unit.dp
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.model.ChildSummary
 import com.example.parent.model.ExamResult
+import com.example.parent.model.ParentInstitutionMode
+import com.example.parent.model.ParentInstitutionModeResolver
 import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignKeyValueRow
 import com.example.parent.ui.design.DesignLoadingSkeletonList
@@ -75,6 +79,7 @@ fun ResultsScreen(
     isHindi: Boolean,
     onResultDetailClosed: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedChild: ChildSummary? = null,
     resultsState: ScreenDataState<List<ExamResult>> =
         if (results.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(results),
     isRefreshing: Boolean = false,
@@ -89,7 +94,13 @@ fun ResultsScreen(
     if (onBack != null) {
         BackHandler(onBack = onBack)
     }
+    val screenContext = LocalContext.current
+    val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(screenContext)
+    val institutionMode = remember(modeOverride, selectedChild) {
+        ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
+    }
     var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
+    var officialReportExam by remember { mutableStateOf<ExamResult?>(null) }
 
     ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
         PullToRefreshBox(
@@ -114,6 +125,11 @@ fun ResultsScreen(
                 item(key = "header") {
                     AppTopHeader(
                         title = stringResource(R.string.results_title),
+                        subtitle = if (institutionMode != ParentInstitutionMode.SCHOOL) {
+                            institutionMode.resultsHeading(isHindi)
+                        } else {
+                            null
+                        },
                         titleStyle = MaterialTheme.typography.headlineSmall,
                         onBackClick = onBack,
                         backButtonTestTag = if (onBack != null) "results_back_button" else null,
@@ -172,6 +188,14 @@ fun ResultsScreen(
                             item(key = "results_academic_summary") {
                                 val summaryContext = LocalContext.current
                                 var fullReportCopied by remember { mutableStateOf(false) }
+                                var exportFeedback by remember { mutableStateOf<Pair<StatusTone, String>?>(null) }
+                                val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
+                                    ?: if (isHindi) "छात्र" else "Student"
+                                val realSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() }
+                                    ?: "School Parent Suite"
+                                val realClassLabel = selectedChild?.child?.let { p ->
+                                    ParentDisplayFormatters.formatClassAndRoll(p.className, p.section, p.rollNumber, isHindi)
+                                }?.takeIf { it.isNotBlank() } ?: "Academic Record"
                                 val validPercents = resultsState.data.mapNotNull {
                                     it.percentage.takeIf { p -> p.isFinite() && p >= 0.0 }
                                 }
@@ -185,9 +209,10 @@ fun ResultsScreen(
                                 } else {
                                     "—"
                                 }
-                                val fullProgressReportText = remember(resultsState.data, avgLabel, bestLabel, isHindi) {
+                                val fullProgressReportText = remember(resultsState.data, avgLabel, bestLabel, realChildName, realSchoolName, realClassLabel, isHindi) {
                                     buildString {
-                                        appendLine(if (isHindi) "प्रगति रिपोर्ट सारांश" else "Academic Progress Report Summary")
+                                        appendLine(institutionMode.reportCardTitle(isHindi))
+                                        appendLine("$realSchoolName · $realChildName ($realClassLabel)")
                                         appendLine("${if (isHindi) "औसत" else "Average"}: $avgLabel | ${if (isHindi) "सर्वश्रेष्ठ" else "Highest"}: $bestLabel | ${resultsState.data.size} ${if (isHindi) "परीक्षाएँ" else "Exams"}")
                                         appendLine("---")
                                         resultsState.data.forEach { ex ->
@@ -232,16 +257,25 @@ fun ResultsScreen(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
                                         SecondaryButton(
+                                            text = if (isHindi) "रिपोर्ट कार्ड" else "Report Card",
+                                            icon = Icons.Rounded.School,
+                                            onClick = { officialReportExam = resultsState.data.firstOrNull() },
+                                            testTag = "results_official_card_button",
+                                        )
+                                        SecondaryButton(
                                             text = if (isHindi) "रिपोर्ट शेयर" else "Share Report",
                                             icon = Icons.Rounded.Share,
                                             onClick = {
-                                                runCatching {
+                                                val ok = runCatching {
                                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                                         type = "text/plain"
                                                         putExtra(Intent.EXTRA_SUBJECT, if (isHindi) "प्रगति रिपोर्ट" else "Progress Report Summary")
                                                         putExtra(Intent.EXTRA_TEXT, fullProgressReportText)
                                                     }
                                                     summaryContext.startActivity(Intent.createChooser(intent, null))
+                                                }.isSuccess
+                                                if (!ok) {
+                                                    exportFeedback = StatusTone.WARNING to if (isHindi) "साझा करने में त्रुटि आई।" else "Could not open share dialog."
                                                 }
                                             },
                                             testTag = "results_share_full_report_button",
@@ -251,12 +285,16 @@ fun ResultsScreen(
                                             icon = Icons.Rounded.Description,
                                             onClick = {
                                                 val pdfBytes = ParentReportPdfGenerator.buildAllResultsPdfBytes(
-                                                    childName = "Student",
-                                                    schoolName = "School Parent Suite",
-                                                    classLabel = "Academic Record",
+                                                    childName = realChildName,
+                                                    schoolName = realSchoolName,
+                                                    classLabel = realClassLabel,
                                                     results = resultsState.data,
+                                                    rollNumber = selectedChild?.child?.rollNumber.orEmpty(),
+                                                    admissionNo = selectedChild?.child?.admissionNo.orEmpty(),
+                                                    attendancePct = selectedChild?.attendanceSummary?.percentage,
+                                                    reportHeading = institutionMode.reportCardTitle(false),
                                                 )
-                                                ParentReportPdfGenerator.writePdfAndShare(
+                                                val shared = ParentReportPdfGenerator.writePdfAndShare(
                                                     context = summaryContext,
                                                     fileName = "progress_report_all.pdf",
                                                     pdfBytes = pdfBytes,
@@ -264,6 +302,11 @@ fun ResultsScreen(
                                                     shareSubject = if (isHindi) "प्रगति रिपोर्ट PDF" else "Academic Progress Report PDF",
                                                     shareText = if (isHindi) "छात्र का प्रगति रिपोर्ट कार्ड PDF संलग्न है।" else "Attached student progress report PDF.",
                                                 )
+                                                exportFeedback = if (shared) {
+                                                    StatusTone.SUCCESS to if (isHindi) "PDF रिपोर्ट तैयार हो गई।" else "Progress report PDF ready."
+                                                } else {
+                                                    StatusTone.WARNING to if (isHindi) "PDF साझा करने का कोई ऐप उपलब्ध नहीं है।" else "No PDF viewer available to open report."
+                                                }
                                             },
                                             testTag = "results_export_pdf_button",
                                         )
@@ -286,6 +329,11 @@ fun ResultsScreen(
                                             tone = StatusTone.SUCCESS,
                                             message = if (isHindi) "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।" else "Full progress report copied.",
                                         )
+                                    } else {
+                                        exportFeedback?.let { (tone, msg) ->
+                                            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                                            StatusMessageBox(tone = tone, message = msg)
+                                        }
                                     }
                                 }
                             }
@@ -302,6 +350,12 @@ fun ResultsScreen(
                             )
                         }
                         if (resultsState.data.isNotEmpty()) {
+                            item(key = "results_subject_comparison") {
+                                ResultsSubjectComparisonCard(
+                                    results = resultsState.data,
+                                    isHindi = isHindi,
+                                )
+                            }
                             item(key = "results_subject_insights") {
                                 ResultsSubjectInsightsCard(
                                     results = resultsState.data,
@@ -323,9 +377,27 @@ fun ResultsScreen(
         }
         ExamResultDetailSheet(
             exam = examToShow,
+            selectedChild = selectedChild,
+            institutionMode = institutionMode,
             isHindi = isHindi,
             isDemoSession = isDemoSession,
+            onOpenOfficialCard = {
+                selectedResult = null
+                officialReportExam = examToShow
+            },
             onClose = closeDetail,
+        )
+    }
+
+    val officialToShow = officialReportExam
+    if (officialToShow != null) {
+        OfficialReportCardPreviewSheet(
+            exam = officialToShow,
+            selectedChild = selectedChild,
+            institutionMode = institutionMode,
+            isHindi = isHindi,
+            isDemoSession = isDemoSession,
+            onDismiss = { officialReportExam = null },
         )
     }
 }
@@ -506,14 +578,23 @@ private fun ExamResultCard(
 @Composable
 private fun ExamResultDetailSheet(
     exam: ExamResult,
+    selectedChild: ChildSummary?,
+    institutionMode: ParentInstitutionMode,
     isHindi: Boolean,
     isDemoSession: Boolean,
+    onOpenOfficialCard: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     var copiedNotice by remember { mutableStateOf(false) }
-    val summaryExportText = remember(exam, isHindi) {
+    val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() } ?: "Student"
+    val realSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() } ?: "School Parent Suite"
+    val realClassLabel = selectedChild?.child?.let { p ->
+        ParentDisplayFormatters.formatClassAndRoll(p.className, p.section, p.rollNumber, isHindi)
+    }?.takeIf { it.isNotBlank() } ?: exam.termLabel.ifBlank { "Term" }
+    val summaryExportText = remember(exam, realChildName, realSchoolName, realClassLabel, isHindi) {
         buildString {
+            appendLine("$realSchoolName · $realChildName ($realClassLabel)")
             appendLine(if (isHindi) exam.examNameHi else exam.examNameEn)
             appendLine("${ParentDisplayFormatters.safePercentage(exam.percentage)}% ${exam.grade}")
             exam.subjects.forEach { s ->
@@ -530,11 +611,53 @@ private fun ExamResultDetailSheet(
         onDismissRequest = onClose,
         testTag = "result_detail_dialog",
         actions = {
+            PrimaryButton(
+                text = stringResource(R.string.close_label),
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "result_detail_close_button",
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+            if (copiedNotice) {
+                StatusMessageBox(
+                    tone = StatusTone.SUCCESS,
+                    message = if (isHindi) "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।" else "Report summary copied to clipboard.",
+                )
+            }
+            if (isDemoSession) {
+                DemoBadge()
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
+            ) {
+                DesignStatusChip(
+                    text = stringResource(
+                        R.string.results_detail_score_summary_format,
+                        ParentDisplayFormatters.safePercentage(exam.percentage),
+                    ),
+                    tone = StatusTone.INFO,
+                )
+                if (exam.grade.isNotBlank()) {
+                    DesignStatusChip(
+                        text = stringResource(R.string.results_grade_format, exam.grade),
+                        tone = StatusTone.SUCCESS,
+                    )
+                }
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
+                SecondaryButton(
+                    text = if (isHindi) "आधिकारिक कार्ड" else "Official Card",
+                    icon = Icons.Rounded.School,
+                    onClick = onOpenOfficialCard,
+                    testTag = "result_detail_official_card_button",
+                )
                 SecondaryButton(
                     text = if (isHindi) "रिपोर्ट कॉपी" else "Copy Summary",
                     icon = Icons.Rounded.ContentCopy,
@@ -566,12 +689,17 @@ private fun ExamResultDetailSheet(
                     text = if (isHindi) "रिपोर्ट PDF" else "Download PDF",
                     icon = Icons.Rounded.Description,
                     onClick = {
-                        val pdfBytes = ParentReportPdfGenerator.buildExamResultPdfBytes(
-                            childName = "Student",
-                            schoolName = "School Parent Suite",
-                            classLabel = exam.termLabel.ifBlank { "Term" },
+                        val pdfBytes = ParentReportPdfGenerator.buildBilingualVisualExamPdfBytes(
+                            context = context,
+                            childName = realChildName,
+                            schoolName = realSchoolName,
+                            classLabel = realClassLabel,
+                            rollNumber = selectedChild?.child?.rollNumber.orEmpty(),
+                            admissionNo = selectedChild?.child?.admissionNo.orEmpty(),
+                            attendancePct = selectedChild?.attendanceSummary?.percentage,
+                            institutionLabel = if (isHindi) institutionMode.labelHi else institutionMode.labelEn,
                             result = exam,
-                            remarks = if (isHindi) exam.remarksHi else exam.remarksEn,
+                            isHindi = isHindi,
                         )
                         ParentReportPdfGenerator.writePdfAndShare(
                             context = context,
@@ -584,42 +712,6 @@ private fun ExamResultDetailSheet(
                     },
                     testTag = "result_detail_pdf_button",
                 )
-                PrimaryButton(
-                    text = stringResource(R.string.close_label),
-                    onClick = onClose,
-                    modifier = Modifier.fillMaxWidth(),
-                    testTag = "result_detail_close_button",
-                )
-            }
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-            if (copiedNotice) {
-                StatusMessageBox(
-                    tone = StatusTone.SUCCESS,
-                    message = if (isHindi) "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।" else "Report summary copied to clipboard.",
-                )
-            }
-            if (isDemoSession) {
-                DemoBadge()
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
-            ) {
-                DesignStatusChip(
-                    text = stringResource(
-                        R.string.results_detail_score_summary_format,
-                        ParentDisplayFormatters.safePercentage(exam.percentage),
-                    ),
-                    tone = StatusTone.INFO,
-                )
-                if (exam.grade.isNotBlank()) {
-                    DesignStatusChip(
-                        text = stringResource(R.string.results_grade_format, exam.grade),
-                        tone = StatusTone.SUCCESS,
-                    )
-                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (exam.subjects.isEmpty()) {

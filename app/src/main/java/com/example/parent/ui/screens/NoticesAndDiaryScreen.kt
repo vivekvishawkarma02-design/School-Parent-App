@@ -52,10 +52,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.parent.R
 import com.example.parent.data.DataErrorKind
+import com.example.parent.model.ChildSummary
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
+import com.example.parent.model.ParentFeedbackCategory
 import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignLoadingSkeletonList
 import com.example.parent.ui.design.DesignSegmentButton
@@ -83,6 +86,7 @@ fun NoticesAndDiaryScreen(
     onOpenNoticeDetail: (NoticeItem) -> Unit,
     onOpenDiaryDetail: (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
+    selectedChild: ChildSummary? = null,
     noticesState: ScreenDataState<List<NoticeItem>> =
         if (notices.isEmpty()) ScreenDataState.Empty else ScreenDataState.Content(notices),
     diaryState: ScreenDataState<List<DiaryEntry>> =
@@ -100,6 +104,7 @@ fun NoticesAndDiaryScreen(
     isOffline: Boolean = false,
 ) {
     var selectedSegment by rememberSaveable { mutableIntStateOf(initialSegment.coerceIn(0, 1)) }
+    var showFeedbackSheet by rememberSaveable { mutableStateOf(false) }
     var noticeQuery by rememberSaveable { mutableStateOf("") }
     var noticeFilter by rememberSaveable { mutableStateOf(NoticeFilterKind.ALL) }
     var diaryQuery by rememberSaveable { mutableStateOf("") }
@@ -208,6 +213,38 @@ fun NoticesAndDiaryScreen(
                         DesignUpdateRequiredCard()
                     }
                     return@LazyColumn
+                }
+
+                item(key = "notices_feedback_desk_card") {
+                    InfoCard(
+                        elevated = false,
+                        testTag = "notices_feedback_desk_card",
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
+                                Text(
+                                    text = if (isHindi) "स्कूल डेस्क, फ़ीडबैक व अवकाश" else "Feedback, Leave & School Desk",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = if (isHindi) "अवकाश अनुरोध, फ़ीस/बस प्रश्न या उत्तर ट्रैक करें।" else "Send leave dates, feedback or track school office replies.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            SecondaryButton(
+                                text = if (isHindi) "डेस्क खोलें" else "Open Desk",
+                                onClick = { showFeedbackSheet = true },
+                                testTag = "notices_open_feedback_desk_button",
+                            )
+                        }
+                    }
                 }
 
                 if (selectedSegment == 0) {
@@ -504,6 +541,15 @@ fun NoticesAndDiaryScreen(
                 }
             }
         }
+    }
+
+    if (showFeedbackSheet) {
+        ParentFeedbackModalSheet(
+            summary = selectedChild,
+            isHindi = isHindi,
+            initialCategory = ParentFeedbackCategory.GENERAL,
+            onDismiss = { showFeedbackSheet = false },
+        )
     }
 }
 

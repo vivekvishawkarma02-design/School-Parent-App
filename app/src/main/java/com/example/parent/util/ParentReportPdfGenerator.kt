@@ -2,12 +2,18 @@ package com.example.parent.util
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
+import com.example.parent.R
 import com.example.parent.model.AttendanceSummary
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FeeReceipt
 import com.example.parent.model.FeesSummary
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -82,13 +88,27 @@ object ParentReportPdfGenerator {
         classLabel: String,
         result: ExamResult,
         remarks: String = "",
+        rollNumber: String = "",
+        admissionNo: String = "",
+        attendancePct: Int? = null,
+        reportHeading: String = "PROGRESS REPORT CARD",
     ): ByteArray {
+        val cleanRoll = safeAscii(rollNumber, "")
+        val cleanAdm = safeAscii(admissionNo, "")
+        val idMeta = listOfNotNull(
+            classLabel.takeIf { it.isNotBlank() },
+            cleanRoll.takeIf { it.isNotBlank() }?.let { "Roll: $it" },
+            cleanAdm.takeIf { it.isNotBlank() }?.let { "Adm: $it" },
+        ).joinToString(" | ").ifBlank { "Academic Record" }
         val builder = SimplePdfDocBuilder(
-            title = "PROGRESS REPORT CARD",
-            subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")} ($classLabel)",
+            title = safeAscii(reportHeading, "PROGRESS REPORT CARD"),
+            subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")} ($idMeta)",
         )
         builder.addSectionHeader(safeAscii(result.examNameEn.ifBlank { result.examNameHi }, "Assessment"))
         builder.addKeyValue("Term / Cycle", result.termLabel.ifBlank { "-" })
+        if (attendancePct != null) {
+            builder.addKeyValue("Attendance Rate", "${attendancePct.coerceIn(0, 100)}%")
+        }
         val statusText = when (result.passed) {
             true -> "PASSED"
             false -> "NEEDS IMPROVEMENT"
@@ -121,12 +141,26 @@ object ParentReportPdfGenerator {
         schoolName: String,
         classLabel: String,
         results: List<ExamResult>,
+        rollNumber: String = "",
+        admissionNo: String = "",
+        attendancePct: Int? = null,
+        reportHeading: String = "ACADEMIC PERFORMANCE PORTFOLIO",
     ): ByteArray {
+        val cleanRoll = safeAscii(rollNumber, "")
+        val cleanAdm = safeAscii(admissionNo, "")
+        val idMeta = listOfNotNull(
+            classLabel.takeIf { it.isNotBlank() },
+            cleanRoll.takeIf { it.isNotBlank() }?.let { "Roll: $it" },
+            cleanAdm.takeIf { it.isNotBlank() }?.let { "Adm: $it" },
+        ).joinToString(" | ").ifBlank { "Academic Record" }
         val builder = SimplePdfDocBuilder(
-            title = "ACADEMIC PERFORMANCE PORTFOLIO",
-            subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")} ($classLabel)",
+            title = safeAscii(reportHeading, "ACADEMIC PERFORMANCE PORTFOLIO"),
+            subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")} ($idMeta)",
         )
         builder.addSectionHeader("Cumulative Exam Summary (${results.size} Exams)")
+        if (attendancePct != null) {
+            builder.addKeyValue("Attendance Rate", "${attendancePct.coerceIn(0, 100)}%")
+        }
         results.forEachIndexed { index, exam ->
             val examTitle = safeAscii(exam.examNameEn.ifBlank { exam.examNameHi }, "Exam ${index + 1}")
             val pctStr = "${ParentDisplayFormatters.formatScoreNumber(exam.percentage)}%"
@@ -138,6 +172,139 @@ object ParentReportPdfGenerator {
             if (index < results.lastIndex) builder.addSpacer(6f)
         }
         return builder.build()
+    }
+
+    /**
+     * Renders Devanagari + English report card cleanly using Android's PdfDocument & bundled Hindi font,
+     * falling back to pure-Kotlin %PDF-1.4 bytes in headless JVM environments.
+     */
+    fun buildBilingualVisualExamPdfBytes(
+        context: Context,
+        childName: String,
+        schoolName: String,
+        classLabel: String,
+        rollNumber: String,
+        admissionNo: String,
+        attendancePct: Int?,
+        institutionLabel: String,
+        result: ExamResult,
+        isHindi: Boolean,
+    ): ByteArray = runCatching {
+        val doc = PdfDocument()
+        val devanagariFont = runCatching {
+            ResourcesCompat.getFont(context, R.font.noto_sans_devanagari)
+        }.getOrNull() ?: Typeface.SANS_SERIF
+        val bodyFont = Typeface.create(devanagariFont, Typeface.NORMAL)
+        val boldFont = Typeface.create(devanagariFont, Typeface.BOLD)
+
+        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
+        val page = doc.startPage(pageInfo)
+        val canvas = page.canvas
+
+        val headerBg = Paint().apply { color = android.graphics.Color.rgb(18, 61, 125) }
+        val sectionBg = Paint().apply { color = android.graphics.Color.rgb(235, 242, 252) }
+        val linePaint = Paint().apply {
+            color = android.graphics.Color.rgb(195, 206, 224)
+            strokeWidth = 1f
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = boldFont
+            textSize = 16f
+            color = android.graphics.Color.WHITE
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = bodyFont
+            textSize = 10f
+            color = android.graphics.Color.WHITE
+        }
+        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = boldFont
+            textSize = 11.5f
+            color = android.graphics.Color.rgb(18, 61, 125)
+        }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = bodyFont
+            textSize = 10.5f
+            color = android.graphics.Color.rgb(25, 32, 46)
+        }
+        val boldTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = boldFont
+            textSize = 10.5f
+            color = android.graphics.Color.rgb(25, 32, 46)
+        }
+
+        canvas.drawRect(0f, 0f, 595f, 88f, headerBg)
+        canvas.drawText(schoolName.ifBlank { "School Parent Suite" }.take(54), 36f, 36f, titlePaint)
+        val subtitle = "$institutionLabel · ${if (isHindi) result.examNameHi.ifBlank { result.examNameEn } else result.examNameEn.ifBlank { result.examNameHi }}"
+        canvas.drawText(subtitle.take(72), 36f, 60f, subPaint)
+
+        var y = 116f
+        canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
+        canvas.drawText(if (isHindi) "छात्र विवरण व उपस्थिति" else "Student Profile & Attendance", 44f, y, headPaint)
+        y += 26f
+        canvas.drawText("${if (isHindi) "नाम" else "Student"}: $childName", 44f, y, boldTextPaint)
+        val meta = listOfNotNull(
+            classLabel.takeIf { it.isNotBlank() },
+            rollNumber.takeIf { it.isNotBlank() }?.let { "${if (isHindi) "रोल नं." else "Roll"}: $it" },
+            admissionNo.takeIf { it.isNotBlank() }?.let { "${if (isHindi) "प्रवेश नं." else "Adm"}: $it" },
+            attendancePct?.let { "${if (isHindi) "उपस्थिति" else "Attendance"}: $it%" },
+        ).joinToString("  |  ")
+        y += 18f
+        if (meta.isNotBlank()) {
+            canvas.drawText(meta.take(86), 44f, y, textPaint)
+            y += 22f
+        }
+
+        val scoreLine = "${if (isHindi) "कुल प्रतिशत" else "Overall Score"}: ${ParentDisplayFormatters.formatScoreNumber(result.percentage)}%   |   ${if (isHindi) "ग्रेड" else "Grade"}: ${result.grade.ifBlank { "-" }}"
+        canvas.drawText(scoreLine, 44f, y, boldTextPaint)
+        y += 26f
+
+        canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
+        canvas.drawText(if (isHindi) "विषय-वार अंक तालिका" else "Subject-Wise Marks Breakdown", 44f, y, headPaint)
+        y += 24f
+        canvas.drawText(if (isHindi) "विषय" else "SUBJECT", 44f, y, boldTextPaint)
+        canvas.drawText(if (isHindi) "अंक" else "MARKS", 340f, y, boldTextPaint)
+        canvas.drawText(if (isHindi) "ग्रेड" else "GRADE", 475f, y, boldTextPaint)
+        y += 8f
+        canvas.drawLine(36f, y, 559f, y, linePaint)
+        y += 18f
+
+        result.subjects.take(18).forEach { sub ->
+            if (y > 760f) return@forEach
+            val label = (if (isHindi) sub.subjectHi.ifBlank { sub.subjectEn } else sub.subjectEn.ifBlank { sub.subjectHi }).ifBlank { "Subject" }
+            canvas.drawText(label.take(36), 44f, y, textPaint)
+            canvas.drawText("${ParentDisplayFormatters.formatScoreNumber(sub.obtained)} / ${sub.maxMarks}", 340f, y, textPaint)
+            canvas.drawText(sub.grade.ifBlank { "-" }, 475f, y, boldTextPaint)
+            y += 20f
+        }
+
+        val remarks = (if (isHindi) result.remarksHi.ifBlank { result.remarksEn } else result.remarksEn.ifBlank { result.remarksHi }).trim()
+        if (remarks.isNotBlank() && y < 740f) {
+            y += 10f
+            canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
+            canvas.drawText(if (isHindi) "शिक्षक की टिप्पणी" else "Teacher Remarks", 44f, y, headPaint)
+            y += 24f
+            canvas.drawText(remarks.take(86), 44f, y, textPaint)
+        }
+
+        doc.finishPage(page)
+        val out = ByteArrayOutputStream()
+        doc.writeTo(out)
+        doc.close()
+        val bytes = out.toByteArray()
+        require(bytes.size > 128)
+        bytes
+    }.getOrElse {
+        buildExamResultPdfBytes(
+            childName = childName,
+            schoolName = schoolName,
+            classLabel = classLabel,
+            result = result,
+            remarks = if (isHindi) result.remarksHi.ifBlank { result.remarksEn } else result.remarksEn.ifBlank { result.remarksHi },
+            rollNumber = rollNumber,
+            admissionNo = admissionNo,
+            attendancePct = attendancePct,
+        )
     }
 
     fun buildFeeStatementPdfBytes(

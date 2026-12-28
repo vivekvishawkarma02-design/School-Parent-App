@@ -192,9 +192,10 @@ internal fun HomeSelectedChildCard(
                     softWrap = true,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (isDemoSession && summary.child.isDemo) {
-                DemoBadge()
+                if (isDemoSession && summary.child.isDemo) {
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
+                    DemoBadge()
+                }
             }
             if (onOpenSwitcher != null) {
                 Icon(

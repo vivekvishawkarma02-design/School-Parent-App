@@ -210,7 +210,9 @@ private fun SummaryMetricPill(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) toneColors.onContainerColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -369,14 +371,14 @@ internal fun UpgradedHomeworkEntryCard(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        Row(
+        androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val doneToneColors = rememberStatusToneColors(
                     if (isDone) StatusTone.SUCCESS else StatusTone.NEUTRAL,
@@ -420,7 +422,7 @@ internal fun UpgradedHomeworkEntryCard(
                 }
             }
 
-            Box(modifier = Modifier.padding(start = 8.dp)) {
+            Box(modifier = Modifier.padding(start = 8.dp).align(Alignment.CenterVertically)) {
                 Text(
                     text = stringResource(R.string.homework_read_more),
                     style = MaterialTheme.typography.labelLarge,

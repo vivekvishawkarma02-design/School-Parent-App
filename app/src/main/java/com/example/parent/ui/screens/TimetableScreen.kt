@@ -443,6 +443,7 @@ private fun TimetablePeriodRowCard(
     val isDark = LocalGlassColors.current.isDark
     val subjectColors = SubjectPalette.colorsForSubject(period.subject, isDark = isDark)
     val timeText = LearningScheduleHelpers.formatPeriodTimeRange12h(period.time, isHindi = isHindi)
+    val stackPeriodBadge = LocalDensity.current.fontScale >= 1.5f
 
     InfoCard(
         elevated = isCurrent || isNextUp,
@@ -453,33 +454,35 @@ private fun TimetablePeriodRowCard(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             verticalAlignment = Alignment.Top,
         ) {
-            Surface(
-                shape = RoundedCornerShape(DesignTokens.Radius.md),
-                color = if (isCurrent) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                border = BorderStroke(
-                    width = 1.dp,
+            if (!stackPeriodBadge) {
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.md),
                     color = if (isCurrent) {
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        MaterialTheme.colorScheme.outlineVariant
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                ),
-            ) {
-                Text(
-                    text = stringResource(R.string.timetable_period_chip_format, period.n),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isCurrent) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                )
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isCurrent) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.timetable_period_chip_format, period.n),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isCurrent) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
             }
 
             Column(
@@ -490,6 +493,12 @@ private fun TimetablePeriodRowCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (stackPeriodBadge) {
+                        DesignStatusChip(
+                            text = stringResource(R.string.timetable_period_chip_format, period.n),
+                            tone = if (isCurrent) StatusTone.INFO else StatusTone.NEUTRAL,
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(DesignTokens.Radius.sm),
                         color = subjectColors.containerColor,

@@ -52,7 +52,12 @@ import com.example.parent.data.DataErrorKind
 import com.example.parent.data.HomeworkKindFilter
 import com.example.parent.data.HomeworkSummaryFilter
 import com.example.parent.data.LearningScheduleHelpers
+import com.example.parent.data.ParentSuiteLocalPrefs
+import com.example.parent.model.ChildSummary
 import com.example.parent.model.DiaryEntry
+import com.example.parent.model.ParentInstitutionMode
+import com.example.parent.model.ParentInstitutionModeResolver
+import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.design.DesignDataErrorState
 import com.example.parent.ui.design.DesignLoadingSkeletonList
 import com.example.parent.ui.design.DesignTokens
@@ -91,6 +96,7 @@ fun HomeworkScreen(
     requiresAppUpdate: Boolean = false,
     dataErrorKind: DataErrorKind = DataErrorKind.GENERIC,
     initialFilter: HomeworkFilter = HomeworkFilter.ALL,
+    selectedChild: ChildSummary? = null,
     nowMsProvider: () -> Long = System::currentTimeMillis,
     doneEntryIds: Set<String> = emptySet(),
     unreadDiaryIds: Set<String> = emptySet(),
@@ -179,8 +185,13 @@ fun HomeworkScreen(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
             ) {
                 item(key = "header") {
+                    val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
+                    val instMode = remember(modeOverride, selectedChild) {
+                        ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
+                    }
                     AppTopHeader(
                         title = stringResource(R.string.homework_screen_title),
+                        subtitle = if (instMode != ParentInstitutionMode.SCHOOL) instMode.homeworkHeading(isHindi) else null,
                         titleStyle = MaterialTheme.typography.titleLarge,
                         onBackClick = onBack,
                         backButtonTestTag = "homework_back_button",
@@ -240,10 +251,14 @@ fun HomeworkScreen(
                                 text = stringResource(R.string.homework_weekly_pdf_button),
                                 icon = Icons.Rounded.PictureAsPdf,
                                 onClick = {
+                                    val childName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() } ?: "Student"
+                                    val schoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() } ?: "Weekly Homework"
                                     val pdfBytes = ParentSchedulePdfExports.buildWeeklyHomeworkPdfBytes(
-                                        childName = "Student",
-                                        schoolName = "Weekly Homework",
-                                        classLabel = selectedSubject ?: "All Subjects",
+                                        childName = childName,
+                                        schoolName = schoolName,
+                                        classLabel = selectedSubject ?: selectedChild?.child?.let {
+                                            ParentDisplayFormatters.formatClassAndRoll(it.className, it.section, it.rollNumber, isHindi)
+                                        }.orEmpty().ifBlank { "All Subjects" },
                                         entries = effectiveEntries,
                                         doneIds = doneEntryIds,
                                     )

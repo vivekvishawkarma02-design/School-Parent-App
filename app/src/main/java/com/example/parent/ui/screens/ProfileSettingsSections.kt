@@ -32,6 +32,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -128,11 +129,12 @@ internal fun ProfileChildRowItem(
             onClick = onSelect,
             testTag = "profile_child_row_${summary.child.id}",
         )
+        val compactPaddingStart = if (LocalDensity.current.fontScale >= 1.5f) 0.dp else 52.dp
         DesignStatusChip(
             text = statusChipText,
             tone = if (isLeft) StatusTone.DANGER else StatusTone.SUCCESS,
             testTag = "profile_child_status_${summary.child.id}",
-            modifier = Modifier.padding(start = 52.dp, bottom = DesignTokens.Spacing.xs),
+            modifier = Modifier.padding(start = compactPaddingStart, bottom = DesignTokens.Spacing.xs),
         )
         if (isUsingFirestore &&
             !isDemoSession &&
