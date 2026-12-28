@@ -830,7 +830,8 @@
     <string name="homework_weekly_pdf_button">साप्ताहिक पीडीएफ</string>
     <string name="timetable_pdf_cd">समय-सारणी पीडीएफ डाउनलोड करें</string>
     <string name="circular_acknowledge_button">सर्कुलर पढ़ा गया</string>
-    <string name="circular_acknowledged_badge">सत्यापित व पढ़ा गया</string>
+    <string name="circular_acknowledged_badge">पढ़ा गया</string>
+    <string name="link_code_rules_hint">8-अक्षर का लिंक कोड 7 दिन के लिए वैध होता है और अधिकतम 4 अभिभावकों द्वारा उपयोग किया जा सकता है। भ्रम से बचने के लिए कोड में 0, 1, I, O नहीं होते।</string>
     <string name="circular_pdf_button">सर्कुलर पीडीएफ डाउनलोड</string>
     <string name="calendar_filter_all">सभी</string>
     <string name="calendar_pdf_cd">कैलेंडर पीडीएफ डाउनलोड करें</string>

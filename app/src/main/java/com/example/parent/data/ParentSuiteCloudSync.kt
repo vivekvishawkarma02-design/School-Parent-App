@@ -18,8 +18,10 @@ data class ParentSyncedSuitePolicy(
     val allowParentCommunityAccess: Boolean = true,
     val allowParentVideoPtm: Boolean = true,
     val allowParentOnlineFeeGateway: Boolean = true,
-    val allowParentOfflineChess: Boolean = true,
-    val allowParentChildWiki: Boolean = true,
+    val allowParentOfflineChess: Boolean = false,
+    val allowParentChildWiki: Boolean = false,
+    val allowParentAiHelper: Boolean = false,
+    val regionalLanguagesEnabled: Boolean = false,
     val allowCrossSchoolNetwork: Boolean = true,
     val studyToolsEnabled: Boolean = true,
     val uiPattern: ParentUiPattern = ParentUiPattern.AURORA_GLASS,
@@ -228,51 +230,26 @@ object ParentSuiteCloudSync {
     private fun boolVal(value: Boolean): JSONObject = JSONObject().put("booleanValue", value)
     private fun intVal(value: Long): JSONObject = JSONObject().put("integerValue", value.toString())
 
+    /**
+     * Grants parent suite read access strictly via the `registerParentSuiteAccess` Cloud Function
+     * (Admin SDK verifies real child link). No client-side `guardianLinks` REST write fallback exists.
+     */
     suspend fun tryRegisterGuardianSuiteAccess(
         context: Context,
         orgId: String,
-        childKey: String = ""
-    ) {
-        if (orgId.isBlank()) return
-        val (projectId, dbId) = resolveProjectAndDb(context) ?: return
-        val token = fetchIdTokenOrNull(context) ?: return
-        val uid = currentUid()
-        if (uid.isNotBlank() && childKey.isNotBlank()) {
-            val docPath = "projects/$projectId/databases/$dbId/documents/organisations/$orgId/guardianLinks/$uid"
-            val commitUrl = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents:commit"
-            val commitBody = JSONObject().put(
-                "writes",
-                JSONArray().put(
-                    JSONObject()
-                        .put(
-                            "update",
-                            JSONObject()
-                                .put("name", docPath)
-                                .put(
-                                    "fields",
-                                    JSONObject()
-                                        .put("uid", strVal(uid))
-                                        .put("orgId", strVal(orgId))
-                                        .put("active", boolVal(true))
-                                        .put("proofChildKey", strVal(childKey.trim()))
-                                )
-                        )
-                        .put(
-                            "updateTransforms",
-                            JSONArray().put(
-                                JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME")
-                            )
-                        )
-                )
-            ).toString()
-            val (code, _) = runCatching { httpJsonRequest("POST", commitUrl, token, commitBody) }
-                .getOrDefault(0 to "")
-            if (code in 200..299) return
-        }
-
+    ): Result<Unit> {
+        if (orgId.isBlank()) return Result.success(Unit)
+        val (projectId, _) = resolveProjectAndDb(context)
+            ?: return Result.failure(IllegalStateException("offline"))
+        val token = fetchIdTokenOrNull(context)
+            ?: return Result.failure(IllegalStateException("unauthenticated"))
         val fnUrl = "https://asia-south1-$projectId.cloudfunctions.net/registerParentSuiteAccess"
         val body = JSONObject().put("data", JSONObject().put("orgId", orgId)).toString()
-        runCatching { httpJsonRequest("POST", fnUrl, token, body) }
+        return runCatching {
+            val (code, raw) = httpJsonRequest("POST", fnUrl, token, body)
+            if (code !in 200..299) error("fn_http_$code: ${raw.take(120)}")
+            Unit
+        }
     }
 
     suspend fun fetchSuitePolicy(context: Context, orgId: String): Result<ParentSyncedSuitePolicy> {
@@ -291,8 +268,10 @@ object ParentSuiteCloudSync {
                 allowParentCommunityAccess = fields.boolField("allowParentCommunityAccess", true),
                 allowParentVideoPtm = fields.boolField("allowParentVideoPtm", true),
                 allowParentOnlineFeeGateway = fields.boolField("allowParentOnlineFeeGateway", true),
-                allowParentOfflineChess = fields.boolField("allowParentOfflineChess", true),
-                allowParentChildWiki = fields.boolField("allowParentChildWiki", true),
+                allowParentOfflineChess = fields.boolField("allowParentOfflineChess", false),
+                allowParentChildWiki = fields.boolField("allowParentChildWiki", false),
+                allowParentAiHelper = fields.boolField("allowParentAiHelper", false),
+                regionalLanguagesEnabled = fields.boolField("regionalLanguagesEnabled", false),
                 allowCrossSchoolNetwork = fields.boolField("allowCrossSchoolNetwork", true),
                 studyToolsEnabled = fields.boolField("studyToolsEnabled", true),
                 uiPattern = ParentUiPattern.fromWire(fields.strField("uiPattern")),

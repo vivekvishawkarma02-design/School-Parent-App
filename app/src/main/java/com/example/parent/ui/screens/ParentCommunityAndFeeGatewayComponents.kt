@@ -379,7 +379,13 @@ fun FeesMultiTemplateAndGatewayCard(
                             onClick = {
                                 val cleanUtr = utrInput.trim().take(40)
                                 // Deliberately NO leading '[' so Main SuiteErpInsightsEngine.matchPaymentIntentsToStudents matches it.
-                                val proofBody = "UPI payment proof for $studentLabel [Ref:$previewRef] ₹$dueRupees UTR:$cleanUtr"
+                                val proofBody = com.example.parent.util.ParentShareExport.formatFeeNoticeBody(
+                                    childName = studentLabel,
+                                    refCode = previewRef,
+                                    amountRupees = dueRupees,
+                                    utr = cleanUtr,
+                                    isHindi = isHindi,
+                                )
                                 isSubmittingProof = true
                                 proofStatus = null
                                 payScope.launch {
@@ -394,9 +400,9 @@ fun FeesMultiTemplateAndGatewayCard(
                                         wireChannelOverride = "parents"
                                     ).onSuccess {
                                         proofStatus = StatusTone.SUCCESS to if (isHindi) {
-                                            "भुगतान प्रमाण स्कूल फ़ीस डेस्क को भेजा गया ($previewRef)।"
+                                            "यह केवल स्कूल को सूचना है ($previewRef); भुगतान की पुष्टि स्कूल करेगा।"
                                         } else {
-                                            "Payment proof sent to School Fee Desk ($previewRef)."
+                                            "Notice sent to school ($previewRef). This is only a notice; payment confirmation is done by the school."
                                         }
                                         utrInput = ""
                                     }.onFailure { err ->
@@ -425,9 +431,9 @@ fun FeesMultiTemplateAndGatewayCard(
             StatusMessageBox(
                 tone = StatusTone.INFO,
                 message = if (isHindi) {
-                    "देय राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}। अपना UPI ऐप खोलने के लिए स्कूल की आधिकारिक UPI आईडी दर्ज करें। भुगतान केवल स्कूल कार्यालय सत्यापन ($previewRef) के बाद पूर्ण माना जाएगा।"
+                    "देय राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}। यह केवल स्कूल को सूचना भेजने की सुविधा है; भुगतान की पुष्टि स्कूल करेगा ($previewRef)।"
                 } else {
-                    "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. Payment is marked paid only after School Office verification ($previewRef)."
+                    "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. This is only a notice to the school; payment confirmation is done by the school ($previewRef)."
                 }
             )
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
@@ -460,7 +466,7 @@ fun FeesMultiTemplateAndGatewayCard(
                 label = if (isHindi) "गेटवे स्थिति" else "Gateway Status",
                 value = when {
                     dueRupees <= 0 -> if (isHindi) "कोई बकाया नहीं" else "No Dues Pending"
-                    upiUriString != null -> if (isHindi) "तैयार — कार्यालय सत्यापन लंबित" else "Ready — Manual Office Verification"
+                    upiUriString != null -> if (isHindi) "तैयार — पुष्टि स्कूल करेगा" else "Ready — Confirmed by School Only"
                     else -> if (isHindi) "स्कूल UPI आईडी दर्ज करें" else "Enter School UPI ID"
                 }
             )
@@ -522,8 +528,9 @@ fun ParentCommunityAndAiModalSheet(
             ParentSuiteCloudSync.tryRegisterGuardianSuiteAccess(
                 context = context,
                 orgId = orgId,
-                childKey = if (summary?.child?.isDemo == false) summary.child.id else ""
-            )
+            ).onFailure {
+                syncErr = true
+            }
             var crossEnabled = policy.allowCrossSchoolNetwork
             ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
                 policy = remote
@@ -582,23 +589,26 @@ fun ParentCommunityAndAiModalSheet(
             StatusMessageBox(tone = tone, message = msg, testTag = "parent_community_feedback_banner")
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         }
+        val visibleTabs = buildList {
+            add(0 to if (isHindi) "समूह चैट" else "Class Chat")
+            if (policy.allowParentAiHelper) {
+                add(1 to if (isHindi) "AI सहायक" else "Parent AI")
+            }
+            add(2 to if (isHindi) "वीडियो व कॉल" else "Video & Calls")
+            add(3 to if (isHindi) "स्टडी हब" else "Study Hub")
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
-            listOf(
-                if (isHindi) "समूह चैट" else "Class Chat",
-                if (isHindi) "AI सहायक" else "Parent AI",
-                if (isHindi) "वीडियो व कॉल" else "Video & Calls",
-                if (isHindi) "स्टडी हब" else "Study Hub"
-            ).forEachIndexed { idx, label ->
+            visibleTabs.forEach { (tabId, label) ->
                 FilterChip(
-                    selected = activeTab == idx,
-                    onClick = { activeTab = idx },
+                    selected = activeTab == tabId,
+                    onClick = { activeTab = tabId },
                     label = { Text(label) },
                     leadingIcon = {
                         Icon(
-                            imageVector = when (idx) {
+                            imageVector = when (tabId) {
                                 0 -> Icons.Rounded.Forum
                                 1 -> Icons.Rounded.AutoAwesome
                                 2 -> Icons.Rounded.VideoCall
@@ -651,7 +661,7 @@ fun ParentCommunityAndAiModalSheet(
                             posts = posts,
                             onPostsUpdated = { updated ->
                                 posts = updated
-                                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(updated))
+                                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(updated), orgId)
                             },
                             isHindi = isHindi,
                         )

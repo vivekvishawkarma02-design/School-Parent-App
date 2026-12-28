@@ -130,6 +130,18 @@ fun ProfileSettingsScreen(
     val bottomPadding = rememberScrollBottomPadding(extraGap = DesignTokens.Spacing.md)
     var showDebugCrashConfirm by remember { mutableStateOf(false) }
     var showFeedbackDesk by remember { mutableStateOf(false) }
+    val activeOrgId = children.getOrNull(selectedChildIndex)?.child?.orgId.orEmpty()
+    val profileContext = LocalContext.current
+    var syncedPolicy by remember(activeOrgId) {
+        mutableStateOf(com.example.parent.data.ParentSyncedSuitePolicy())
+    }
+    androidx.compose.runtime.LaunchedEffect(activeOrgId, isOffline) {
+        if (activeOrgId.isNotBlank() && !isOffline) {
+            com.example.parent.data.ParentSuiteCloudSync.fetchSuitePolicy(profileContext, activeOrgId).onSuccess {
+                syncedPolicy = it
+            }
+        }
+    }
 
     val safePrivacyUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.privacyPolicyUrl)
     val safeTermsUrl = LegalSupportConfig.sanitizeLegalUrl(legalSupportConfig.termsUrl)
@@ -615,8 +627,10 @@ fun ProfileSettingsScreen(
                 isHindi = isHindi,
                 showGroupingSummary = false,
             )
-            Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
-            ParentRegionalLanguagePickerCard(isHindi = isHindi)
+            if (syncedPolicy.regionalLanguagesEnabled) {
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+                ParentRegionalLanguagePickerCard(isHindi = isHindi)
+            }
         }
 
         // 6. Data

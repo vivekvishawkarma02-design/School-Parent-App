@@ -47,7 +47,6 @@ fun OfflineBlockingDialog(
     onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
-    var showChessSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         ParentFirestoreProvider.pauseNetwork(context)
@@ -77,12 +76,6 @@ fun OfflineBlockingDialog(
                 title = null,
                 testTag = "offline_blocking_dialog",
                 actions = {
-                    SecondaryButton(
-                        text = "Play Offline Chess",
-                        onClick = { showChessSheet = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "offline_play_chess_button",
-                    )
                     PrimaryButton(
                         text = stringResource(R.string.offline_retry_button),
                         onClick = {
@@ -122,13 +115,5 @@ fun OfflineBlockingDialog(
                 }
             }
         }
-    }
-
-    if (showChessSheet) {
-        OfflineChessModalSheet(
-            isOffline = true,
-            isHindi = false,
-            onDismiss = { showChessSheet = false },
-        )
     }
 }

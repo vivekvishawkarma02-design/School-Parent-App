@@ -721,22 +721,18 @@ private fun HomeLoadedBody(
                 )
             }
 
-            if (syncedPolicy.allowParentChildWiki || syncedPolicy.allowParentOfflineChess) {
+            if (syncedPolicy.allowParentChildWiki || syncedPolicy.allowParentOfflineChess || syncedPolicy.allowParentCommunityAccess) {
                 StaggeredGlassEntrance(index = 13) {
                     ChildKnowledgeWikiAndOfflineChessCard(
                         summary = activeSummary,
                         isOffline = isOffline,
                         isHindi = isHindi,
+                        showChessButton = syncedPolicy.allowParentOfflineChess,
+                        showAiLabel = syncedPolicy.allowParentAiHelper,
                         onOpenChessGame = {
                             if (syncedPolicy.allowParentOfflineChess) {
                                 policyNotice = null
                                 showChessSheet = true
-                            } else {
-                                policyNotice = if (isHindi) {
-                                    "ऑफ़लाइन शतरंज अभी स्कूल व्यवस्थापक द्वारा रोका गया है।"
-                                } else {
-                                    "Offline Chess is currently paused by your school administrator."
-                                }
                             }
                         },
                         onOpenCommunityHub = { showCommunityAiSheet = true },

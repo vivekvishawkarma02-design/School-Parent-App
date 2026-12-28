@@ -200,7 +200,9 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
     isHindi: Boolean,
     onOpenChessGame: () -> Unit,
     onOpenCommunityHub: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showChessButton: Boolean = false,
+    showAiLabel: Boolean = false,
 ) {
     val articles = remember(summary, isHindi) { buildChildWikiArticles(summary, isHindi) }
     var selectedTopicIdx by remember { mutableIntStateOf(0) }
@@ -303,14 +305,20 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
-            PrimaryButton(
-                text = if (isHindi) "ऑफ़लाइन शतरंज खेलें" else "Play Offline Chess",
-                icon = Icons.Rounded.SportsEsports,
-                onClick = onOpenChessGame,
-                testTag = "home_open_chess_button"
-            )
+            if (showChessButton) {
+                PrimaryButton(
+                    text = if (isHindi) "ऑफ़लाइन शतरंज खेलें" else "Play Offline Chess",
+                    icon = Icons.Rounded.SportsEsports,
+                    onClick = onOpenChessGame,
+                    testTag = "home_open_chess_button"
+                )
+            }
             SecondaryButton(
-                text = if (isHindi) "अभिभावक कम्युनिटी व AI" else "Parent Community & AI",
+                text = if (showAiLabel) {
+                    if (isHindi) "अभिभावक कम्युनिटी व AI" else "Parent Community & AI"
+                } else {
+                    if (isHindi) "अभिभावक कम्युनिटी व डेस्क" else "Parent Community & Desk"
+                },
                 icon = Icons.Rounded.AutoAwesome,
                 onClick = onOpenCommunityHub,
                 testTag = "home_open_community_button"

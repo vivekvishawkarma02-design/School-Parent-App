@@ -831,6 +831,7 @@
     <string name="timetable_pdf_cd">Download timetable PDF</string>
     <string name="circular_acknowledge_button">Acknowledge Circular</string>
     <string name="circular_acknowledged_badge">Acknowledged</string>
+    <string name="link_code_rules_hint">The 8-character link code is valid for 7 days and can be used by up to 4 guardians. Ambiguous characters 0, 1, I, and O are excluded.</string>
     <string name="circular_pdf_button">Download Notice PDF</string>
     <string name="calendar_filter_all">All</string>
     <string name="calendar_pdf_cd">Download calendar PDF</string>
