@@ -270,7 +270,7 @@ fun ProfileSettingsScreen(
                 val langContext = LocalContext.current
                 var selectedRegionalCode by androidx.compose.runtime.remember {
                     androidx.compose.runtime.mutableStateOf(
-                        ParentSuiteLocalPrefs.getRegionalLangCode(langContext)
+                        ParentSuiteLocalPrefs.getRegionalLanguageCode(langContext)
                             .let { if (it == "en" && language == AppLanguage.HINDI) "hi" else it }
                     )
                 }
@@ -296,7 +296,7 @@ fun ProfileSettingsScreen(
                             selected = isSel,
                             onClick = {
                                 selectedRegionalCode = option.code
-                                ParentSuiteLocalPrefs.setRegionalLangCode(langContext, option.code)
+                                ParentSuiteLocalPrefs.setRegionalLanguageCode(langContext, option.code)
                                 if (option.code == "hi") {
                                     onLanguageChange(AppLanguage.HINDI)
                                 } else {
@@ -312,6 +312,15 @@ fun ProfileSettingsScreen(
                     text = com.example.parent.model.ParentRegionalLanguageRegistry.greetingFor(selectedRegionalCode),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                Text(
+                    text = com.example.parent.util.ParentApaarAndGateHelper.formatDigitalConsentNotice(
+                        studentName = children.firstOrNull()?.child?.let { if (isHindi) it.nameHi.ifBlank { it.nameEn } else it.nameEn.ifBlank { it.nameHi } }?.ifBlank { "your child" } ?: "your child",
+                        isHindi = isHindi,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
