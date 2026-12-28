@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -94,7 +95,7 @@ fun ParentFeedbackBurstOverlay(
             }
         }
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = c1.copy(alpha = 0.95f * fade),
             tonalElevation = 6.dp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 24.dp, end = 24.dp)
@@ -103,7 +104,7 @@ fun ParentFeedbackBurstOverlay(
                 text = if (isHindi) effect.labelHi else effect.labelEn,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
             )
         }
@@ -119,7 +120,7 @@ fun ParentSlideChatDrawerOverlay(
     content: @Composable () -> Unit
 ) {
     AnimatedVisibility(visible = visible, enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)).clickable(onClick = onDismiss))
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f)).clickable(onClick = onDismiss))
     }
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         AnimatedVisibility(
@@ -128,7 +129,10 @@ fun ParentSlideChatDrawerOverlay(
             exit = slideOutHorizontally(tween(200)) { it }
         ) {
             Surface(
-                shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+                shape = RoundedCornerShape(
+                    topStart = com.example.parent.ui.theme.DesignTokens.Radius.sheet,
+                    bottomStart = com.example.parent.ui.theme.DesignTokens.Radius.sheet
+                ),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
                 modifier = Modifier.fillMaxHeight().fillMaxWidth(0.88f).widthIn(max = 420.dp)
@@ -143,7 +147,7 @@ fun ParentSlideChatDrawerOverlay(
                             Icon(Icons.Rounded.Forum, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.minimumInteractiveComponentSize()) {
                             Icon(Icons.Rounded.Close, contentDescription = if (isHindi) "बंद करें" else "Close")
                         }
                     }

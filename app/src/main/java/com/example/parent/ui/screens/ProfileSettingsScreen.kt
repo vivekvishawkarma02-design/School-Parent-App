@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -275,7 +277,7 @@ fun ProfileSettingsScreen(
                     )
                 }
                 Text(
-                    text = if (isHindi) "भाषा (सभी 13 भारतीय भाषाएँ)" else "Language (All 13 Indian Languages)",
+                    text = stringResource(R.string.language_label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -304,7 +306,11 @@ fun ProfileSettingsScreen(
                                 }
                             },
                             label = { Text(option.nativeLabel) },
-                            modifier = Modifier.minimumInteractiveComponentSize().testTag(chipTag),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .widthIn(min = 48.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag(chipTag),
                         )
                     }
                 }
