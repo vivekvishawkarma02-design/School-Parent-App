@@ -790,8 +790,7 @@ fun ParentCommunityAndAiModalSheet(
                             } else {
                                 "Ask a class question or post"
                             },
-                            singleLine = false,
-                            maxLines = 4
+                            singleLine = false
                         )
                         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                         PrimaryButton(
@@ -861,8 +860,7 @@ fun ParentCommunityAndAiModalSheet(
                     value = aiInput,
                     onValueChange = { aiInput = it.take(160) },
                     label = if (isHindi) "AI सहायक से पूछें" else "Ask Parent AI (fees, attendance, study tip)",
-                    singleLine = false,
-                    maxLines = 3
+                    singleLine = false
                 )
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 PrimaryButton(
