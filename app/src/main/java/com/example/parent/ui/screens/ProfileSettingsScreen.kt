@@ -319,36 +319,6 @@ fun ProfileSettingsScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                Text(
-                    text = com.example.parent.util.ParentApaarAndGateHelper.formatDigitalConsentNotice(
-                        studentName = children.firstOrNull()?.child?.let { if (isHindi) it.nameHi.ifBlank { it.nameEn } else it.nameEn.ifBlank { it.nameHi } }?.ifBlank { "your child" } ?: "your child",
-                        isHindi = isHindi,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-
-                val vibrationCd = stringResource(R.string.vibration_feedback_title)
-                ListItemRow(
-                    title = stringResource(R.string.vibration_feedback_title),
-                    subtitle = stringResource(R.string.vibration_feedback_subtitle),
-                    leadingIcon = Icons.Rounded.Vibration,
-                    trailing = {
-                        Switch(
-                            checked = vibrationEnabled,
-                            onCheckedChange = onVibrationToggle,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { contentDescription = vibrationCd }
-                                .testTag("vibration_feedback_switch"),
-                        )
-                    },
-                )
 
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
@@ -368,21 +338,55 @@ fun ProfileSettingsScreen(
                         selected = themeMode == ThemeMode.SYSTEM,
                         onClick = { onThemeChange(ThemeMode.SYSTEM) },
                         label = { Text(stringResource(R.string.theme_system)) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_system_chip"),
+                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_system_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.LIGHT,
                         onClick = { onThemeChange(ThemeMode.LIGHT) },
                         label = { Text(stringResource(R.string.theme_light)) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_light_chip"),
+                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_light_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.DARK,
                         onClick = { onThemeChange(ThemeMode.DARK) },
                         label = { Text(stringResource(R.string.theme_dark)) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("theme_dark_chip"),
+                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_dark_chip"),
                     )
                 }
+            }
+        }
+
+        item(key = "profile_style_and_alerts_card") {
+            InfoCard {
+                Text(
+                    text = com.example.parent.util.ParentApaarAndGateHelper.formatDigitalConsentNotice(
+                        studentName = children.firstOrNull()?.child?.let { if (isHindi) it.nameHi.ifBlank { it.nameEn } else it.nameEn.ifBlank { it.nameHi } }?.ifBlank { "your child" } ?: "your child",
+                        isHindi = isHindi,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+
+                val vibrationCd = stringResource(R.string.vibration_feedback_title)
+                ListItemRow(
+                    title = stringResource(R.string.vibration_feedback_title),
+                    subtitle = stringResource(R.string.vibration_feedback_subtitle),
+                    leadingIcon = Icons.Rounded.Vibration,
+                    trailing = {
+                        Switch(
+                            checked = vibrationEnabled,
+                            onCheckedChange = onVibrationToggle,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { contentDescription = vibrationCd }
+                                .testTag("vibration_feedback_switch"),
+                        )
+                    },
+                )
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 val context = LocalContext.current
