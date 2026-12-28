@@ -357,6 +357,11 @@ fun FeesScreen(
                                 feesSummary = data,
                                 isHindi = isHindi,
                                 gatewayEnabled = syncedPolicy.allowParentOnlineFeeGateway,
+                                orgId = orgId,
+                                childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
+                                schoolName = selectedChild?.let {
+                                    if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn
+                                }.orEmpty(),
                             )
 
                             SectionHeader(
@@ -450,13 +455,23 @@ fun FeesScreen(
         var receiptCopied by remember(receiptToShow.receiptId) { mutableStateOf(false) }
         val receiptExportSummary = remember(receiptToShow, isHindi) {
             buildString {
-                appendLine("Receipt #${receiptToShow.receiptId}")
-                if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
-                appendLine("Amount: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
-                appendLine("Date: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = isHindi)}")
-                val modeText = if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn
-                if (modeText.isNotBlank()) appendLine("Mode: $modeText")
-                if (forMonthsLabel != null) appendLine(forMonthsLabel)
+                if (isHindi) {
+                    appendLine("रसीद #${receiptToShow.receiptId}")
+                    if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
+                    appendLine("राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
+                    appendLine("तिथि: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = true)}")
+                    val modeText = receiptToShow.paymentModeHi.ifBlank { receiptToShow.paymentModeEn }
+                    if (modeText.isNotBlank()) appendLine("माध्यम: $modeText")
+                    if (forMonthsLabel != null) appendLine(forMonthsLabel)
+                } else {
+                    appendLine("Receipt #${receiptToShow.receiptId}")
+                    if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
+                    appendLine("Amount: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
+                    appendLine("Date: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = false)}")
+                    val modeText = receiptToShow.paymentModeEn.ifBlank { receiptToShow.paymentModeHi }
+                    if (modeText.isNotBlank()) appendLine("Mode: $modeText")
+                    if (forMonthsLabel != null) appendLine(forMonthsLabel)
+                }
             }.trim()
         }
         FormModalSheet(
@@ -554,8 +569,10 @@ fun FeesScreen(
                         icon = androidx.compose.material.icons.Icons.Rounded.Description,
                         onClick = {
                             val pdfBytes = ParentReportPdfGenerator.buildFeeReceiptPdfBytes(
-                                childName = "Student",
-                                schoolName = "School Parent Suite",
+                                childName = selectedChild?.child?.displayName(isHindi)?.ifBlank { "Student" } ?: "Student",
+                                schoolName = selectedChild?.let {
+                                    (if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn).ifBlank { "School Parent Suite" }
+                                } ?: "School Parent Suite",
                                 receipt = receiptToShow,
                                 currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
                             )

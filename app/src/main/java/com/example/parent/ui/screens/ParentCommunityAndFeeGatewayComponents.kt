@@ -101,10 +101,12 @@ internal fun answerParentAiQuery(
     isHindi: Boolean
 ): String {
     val q = query.trim().lowercase()
-    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn } ?: "Student"
-    val cls = summary?.child?.className?.ifBlank { "Class" } ?: "Class"
+    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
+        ?: if (isHindi) "छात्र" else "Student"
+    val cls = summary?.child?.className?.ifBlank { if (isHindi) "कक्षा" else "Class" }
+        ?: if (isHindi) "कक्षा" else "Class"
     val attPct = summary?.attendanceSummary?.percentage ?: 0
-    val dueText = summary?.feesSummary?.effectiveDuePaise?.let { ParentDisplayFormatters.formatRupeesFromPaise(it) } ?: "Rs. 0"
+    val dueText = summary?.feesSummary?.effectiveDuePaise?.let { ParentDisplayFormatters.formatRupeesFromPaise(it) } ?: "₹0"
 
     return when {
         q.isBlank() -> if (isHindi) {
@@ -112,16 +114,31 @@ internal fun answerParentAiQuery(
         } else {
             "Ask about $childName ($cls): attendance, pending fees, study tips, or offline mode."
         }
-        q.contains("fee") || q.contains("due") || q.contains("pay") || q.contains("फ़ीस") ->
-            "$childName pending fee due: $dueText. Use Fees -> Digital Pay & Receipt Preview for UPI slip generation."
-        q.contains("attend") || q.contains("present") || q.contains("उपस्थिति") ->
+        q.contains("fee") || q.contains("due") || q.contains("pay") || q.contains("फ़ीस") -> if (isHindi) {
+            "$childName की शेष फ़ीस: $dueText। UPI रसीद और भुगतान प्रमाण भेजने के लिए फ़ीस → डिजिटल पे खोलें।"
+        } else {
+            "$childName pending fee due: $dueText. Use Fees -> Digital Pay & Receipt Preview to open UPI or send UTR proof."
+        }
+        q.contains("attend") || q.contains("present") || q.contains("उपस्थिति") -> if (isHindi) {
+            "$cls में $childName की वर्तमान उपस्थिति $attPct% है।"
+        } else {
             "$childName current attendance rate is $attPct% across $cls."
-        q.contains("video") || q.contains("call") || q.contains("ptm") ->
+        }
+        q.contains("video") || q.contains("call") || q.contains("ptm") || q.contains("बैठक") -> if (isHindi) {
+            "अभिभावक PTM वीडियो रूम स्कूल व्यवस्थापक द्वारा नियंत्रित होते हैं और सुरक्षित HTTPS लिंक से खुलते हैं।"
+        } else {
             "Parent PTM video rooms are controlled by your school admin and launch safely via encrypted HTTPS room links."
-        q.contains("homework") || q.contains("diary") || q.contains("test") || q.contains("study") ->
+        }
+        q.contains("homework") || q.contains("diary") || q.contains("test") || q.contains("study") || q.contains("होमवर्क") -> if (isHindi) {
+            "$cls के दैनिक रिवीज़न कार्ड और टेस्ट-सीरीज़ सारांश के लिए लर्निंग → होमवर्क व चाइल्ड विकि देखें।"
+        } else {
             "Check Learning -> Homework & Child Wiki for daily revision cards and batch test-series summaries for $cls."
-        else ->
+        }
+        else -> if (isHindi) {
+            "$childName ($cls): उपस्थिति $attPct%, शेष फ़ीस $dueText। फ़ीस, उपस्थिति, PTM वीडियो या पढ़ाई टिप्स के बारे में पूछें!"
+        } else {
             "$childName ($cls): Attendance $attPct%, Due Fees $dueText. Ask specifically about fees, attendance, PTM video, or study tips!"
+        }
     }
 }
 
@@ -131,6 +148,9 @@ fun FeesMultiTemplateAndGatewayCard(
     feesSummary: FeesSummary,
     isHindi: Boolean,
     gatewayEnabled: Boolean = true,
+    orgId: String = "",
+    childName: String = "",
+    schoolName: String = "",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -252,9 +272,10 @@ fun FeesMultiTemplateAndGatewayCard(
                 if (style == ParentFeeCardStyle.CLASSIC || style == ParentFeeCardStyle.MINIMAL) {
                     HorizontalDivider()
                 }
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
                 ) {
                     Text(
                         text = "${if (isHindi) "जमा" else "Paid"}: ${ParentDisplayFormatters.formatRupeesFromPaise(paidPaise)}",
@@ -306,13 +327,20 @@ fun FeesMultiTemplateAndGatewayCard(
 
     if (showPaySheet) {
         val payContext = LocalContext.current
+        val payScope = rememberCoroutineScope()
         var upiVpaInput by remember { mutableStateOf("") }
+        var utrInput by remember { mutableStateOf("") }
+        var isSubmittingProof by remember { mutableStateOf(false) }
+        var proofStatus by remember { mutableStateOf<Pair<StatusTone, String>?>(null) }
         val dueRupees = (feesSummary.effectiveDuePaise / 100L).toInt().coerceAtLeast(0)
-        val previewRef = "TXN-${dueRupees}-${System.currentTimeMillis() % 10000}"
-        val upiUriString = remember(upiVpaInput, dueRupees, previewRef) {
+        val previewRef = remember(dueRupees) {
+            "TXN-${dueRupees}-${(System.currentTimeMillis() % 10000).toString().padStart(4, '0')}"
+        }
+        val studentLabel = childName.ifBlank { if (isHindi) "छात्र" else "Student" }
+        val upiUriString = remember(upiVpaInput, dueRupees, previewRef, schoolName) {
             com.example.parent.model.ParentAnalyticsAndFocusEngine.buildUpiPaymentUriString(
                 upiVpa = upiVpaInput,
-                payeeName = "School Fee Desk",
+                payeeName = schoolName.ifBlank { "School Fee Desk" },
                 amountRupees = dueRupees,
                 transactionNote = "Fee $previewRef"
             )
@@ -337,6 +365,55 @@ fun FeesMultiTemplateAndGatewayCard(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                    if (orgId.isNotBlank() && dueRupees > 0) {
+                        SecondaryButton(
+                            text = if (isSubmittingProof) {
+                                if (isHindi) "भेजा जा रहा है..." else "Submitting..."
+                            } else if (isHindi) {
+                                "स्कूल डेस्क को भुगतान प्रमाण भेजें"
+                            } else {
+                                "Submit Payment Proof to School Desk"
+                            },
+                            icon = Icons.AutoMirrored.Rounded.Send,
+                            enabled = !isSubmittingProof && utrInput.trim().length >= 4,
+                            onClick = {
+                                val cleanUtr = utrInput.trim().take(40)
+                                // Deliberately NO leading '[' so Main SuiteErpInsightsEngine.matchPaymentIntentsToStudents matches it.
+                                val proofBody = "UPI payment proof for $studentLabel [Ref:$previewRef] ₹$dueRupees UTR:$cleanUtr"
+                                isSubmittingProof = true
+                                proofStatus = null
+                                payScope.launch {
+                                    ParentSuiteCloudSync.publishCommunityPost(
+                                        context = payContext,
+                                        orgId = orgId,
+                                        schoolName = schoolName,
+                                        classTag = "Fee Proof",
+                                        authorName = "$studentLabel Parent",
+                                        body = proofBody,
+                                        isCrossSchool = false,
+                                        wireChannelOverride = "parents"
+                                    ).onSuccess {
+                                        proofStatus = StatusTone.SUCCESS to if (isHindi) {
+                                            "भुगतान प्रमाण स्कूल फ़ीस डेस्क को भेजा गया ($previewRef)।"
+                                        } else {
+                                            "Payment proof sent to School Fee Desk ($previewRef)."
+                                        }
+                                        utrInput = ""
+                                    }.onFailure { err ->
+                                        proofStatus = StatusTone.WARNING to if (isHindi) {
+                                            "भेजा नहीं जा सका: ${err.message ?: "ऑफ़लाइन"}"
+                                        } else {
+                                            "Could not send proof: ${err.message ?: "Offline"}"
+                                        }
+                                    }
+                                    isSubmittingProof = false
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("parent_submit_fee_proof_button")
+                        )
+                    }
                     SecondaryButton(
                         text = if (isHindi) "ठीक है" else "Close",
                         onClick = { showPaySheet = false },
@@ -347,7 +424,11 @@ fun FeesMultiTemplateAndGatewayCard(
         ) {
             StatusMessageBox(
                 tone = StatusTone.INFO,
-                message = "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. Payment is marked paid only after School Office verification ($previewRef)."
+                message = if (isHindi) {
+                    "देय राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}। अपना UPI ऐप खोलने के लिए स्कूल की आधिकारिक UPI आईडी दर्ज करें। भुगतान केवल स्कूल कार्यालय सत्यापन ($previewRef) के बाद पूर्ण माना जाएगा।"
+                } else {
+                    "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. Payment is marked paid only after School Office verification ($previewRef)."
+                }
             )
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
             FormField(
@@ -356,14 +437,31 @@ fun FeesMultiTemplateAndGatewayCard(
                 label = if (isHindi) "स्कूल UPI आईडी (उदा. school@upi)" else "School UPI ID (e.g. school@upi)",
                 singleLine = true
             )
+            if (orgId.isNotBlank() && dueRupees > 0) {
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                FormField(
+                    value = utrInput,
+                    onValueChange = { utrInput = it.trim().take(40) },
+                    label = if (isHindi) "UTR / लेनदेन संख्या (भुगतान के बाद)" else "UTR / Reference No. (after paying)",
+                    singleLine = true
+                )
+            }
+            proofStatus?.let { (tone, msg) ->
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                StatusMessageBox(tone = tone, message = msg, testTag = "parent_fee_proof_status")
+            }
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-            DesignKeyValueRow(label = "Preview Ref", value = previewRef, valueFontWeight = FontWeight.Bold)
             DesignKeyValueRow(
-                label = "Gateway Status",
+                label = if (isHindi) "संदर्भ कोड" else "Preview Ref",
+                value = previewRef,
+                valueFontWeight = FontWeight.Bold
+            )
+            DesignKeyValueRow(
+                label = if (isHindi) "गेटवे स्थिति" else "Gateway Status",
                 value = when {
-                    dueRupees <= 0 -> "No Dues Pending"
-                    upiUriString != null -> "Ready — Manual Office Verification"
-                    else -> "Enter School UPI ID"
+                    dueRupees <= 0 -> if (isHindi) "कोई बकाया नहीं" else "No Dues Pending"
+                    upiUriString != null -> if (isHindi) "तैयार — कार्यालय सत्यापन लंबित" else "Ready — Manual Office Verification"
+                    else -> if (isHindi) "स्कूल UPI आईडी दर्ज करें" else "Enter School UPI ID"
                 }
             )
         }
@@ -750,7 +848,11 @@ fun ParentCommunityAndAiModalSheet(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                                     ) {
                                         Text(
-                                            text = "Host: ${room.createdByName} · Code: ${room.roomCode}",
+                                            text = if (isHindi) {
+                                                "होस्ट: ${room.createdByName} · कोड: ${room.roomCode}"
+                                            } else {
+                                                "Host: ${room.createdByName} · Code: ${room.roomCode}"
+                                            },
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 2,
                                             softWrap = true,
@@ -870,13 +972,21 @@ fun ParentCommunityAndAiModalSheet(
                                     if (picked != null && res.correctOptionIdx >= 0) {
                                         val isRight = picked == res.correctOptionIdx
                                         DesignStatusChip(
-                                            text = if (isRight) "Great answer!" else "Option ${res.correctOptionIdx + 1} is highlighted",
+                                            text = if (isRight) {
+                                                if (isHindi) "सही उत्तर!" else "Great answer!"
+                                            } else {
+                                                if (isHindi) "विकल्प ${res.correctOptionIdx + 1} चिह्नित है" else "Option ${res.correctOptionIdx + 1} is highlighted"
+                                            },
                                             tone = if (isRight) StatusTone.SUCCESS else StatusTone.INFO
                                         )
                                     }
                                 } else {
                                     SecondaryButton(
-                                        text = if (isDone) "Reviewed ✓" else "Mark Reviewed",
+                                        text = if (isDone) {
+                                            if (isHindi) "पढ़ लिया ✓" else "Reviewed ✓"
+                                        } else {
+                                            if (isHindi) "पढ़ लिया चिह्नित करें" else "Mark Reviewed"
+                                        },
                                         onClick = {
                                             ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
                                             completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)

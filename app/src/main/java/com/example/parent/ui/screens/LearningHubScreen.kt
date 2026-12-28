@@ -224,6 +224,7 @@ fun LearningHubScreen(
                                         diaryEntries = diaryEntries,
                                         results = results,
                                         doneHomeworkIds = doneHomeworkIds,
+                                        instMode = instMode,
                                         isHindi = isHindi,
                                         nowMs = nowMsProvider(),
                                         onOpenHomework = onOpenHomework,
@@ -249,6 +250,7 @@ private fun LearningHubCards(
     diaryEntries: List<DiaryEntry>,
     results: List<ExamResult>,
     doneHomeworkIds: Set<String>,
+    instMode: ParentInstitutionMode,
     isHindi: Boolean,
     nowMs: Long,
     onOpenHomework: () -> Unit,
@@ -333,7 +335,11 @@ private fun LearningHubCards(
 
     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
         ActionCard(
-            title = stringResource(R.string.homework_screen_title),
+            title = if (instMode == ParentInstitutionMode.SCHOOL) {
+                stringResource(R.string.homework_screen_title)
+            } else {
+                instMode.homeworkHeading(isHindi)
+            },
             subtitle = hwSubtitle,
             icon = Icons.AutoMirrored.Rounded.MenuBook,
             tone = StatusTone.INFO,
@@ -368,7 +374,11 @@ private fun LearningHubCards(
             testTag = "learning_card_calendar",
         )
         ActionCard(
-            title = stringResource(R.string.results_title),
+            title = if (instMode == ParentInstitutionMode.SCHOOL) {
+                stringResource(R.string.results_title)
+            } else {
+                instMode.resultsHeading(isHindi)
+            },
             subtitle = resultsSubtitle,
             icon = Icons.Rounded.School,
             tone = StatusTone.SUCCESS,

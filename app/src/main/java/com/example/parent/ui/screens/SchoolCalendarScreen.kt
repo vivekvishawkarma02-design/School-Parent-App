@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -82,10 +84,12 @@ import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.OfflineBanner
 import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.ScreenScaffold
+import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.CalendarMarkerShape
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.util.ParentReportPdfGenerator
@@ -113,6 +117,8 @@ fun SchoolCalendarScreen(
     nowMsProvider: () -> Long = System::currentTimeMillis,
     onFeedbackMessage: (String) -> Unit = {},
     isOffline: Boolean = false,
+    childName: String = "",
+    schoolName: String = "",
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -252,8 +258,8 @@ fun SchoolCalendarScreen(
                             FilledTonalIconButton(
                                 onClick = {
                                     val pdfBytes = ParentSchedulePdfExports.buildCalendarPdfBytes(
-                                        childName = "Student",
-                                        schoolName = "Academic Calendar",
+                                        childName = childName.ifBlank { if (isHindi) "छात्र" else "Student" },
+                                        schoolName = schoolName.ifBlank { if (isHindi) "शैक्षणिक कैलेंडर" else "Academic Calendar" },
                                         items = visibleItems,
                                     )
                                     ParentReportPdfGenerator.writePdfAndShare(
@@ -296,6 +302,42 @@ fun SchoolCalendarScreen(
                     item { CalendarLegendCard() }
 
                     val grouped = LearningScheduleHelpers.groupCalendarItems(visibleItems, nowMs)
+                    val upcomingFlat = grouped.today + grouped.thisWeek + grouped.later
+                    val nextHoliday = upcomingFlat.firstOrNull { it.item.kind == CalendarKind.HOLIDAY }
+                    val nextExam = upcomingFlat.firstOrNull { it.item.kind == CalendarKind.EXAM }
+                    if (nextHoliday != null || nextExam != null) {
+                        item(key = "calendar_countdown_chips") {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                            ) {
+                                nextHoliday?.let { hol ->
+                                    val dayText = if (hol.isOngoingToday || hol.daysUntilStart <= 0L) {
+                                        if (isHindi) "आज अवकाश" else "Holiday Today"
+                                    } else {
+                                        if (isHindi) "अगला अवकाश: ${hol.daysUntilStart} दिन" else "Next Holiday: ${hol.daysUntilStart}d"
+                                    }
+                                    DesignStatusChip(
+                                        text = "$dayText (${hol.item.title})",
+                                        tone = StatusTone.SUCCESS,
+                                        testTag = "calendar_next_holiday_chip",
+                                    )
+                                }
+                                nextExam?.let { ex ->
+                                    val dayText = if (ex.isOngoingToday || ex.daysUntilStart <= 0L) {
+                                        if (isHindi) "आज परीक्षा" else "Exam Today"
+                                    } else {
+                                        if (isHindi) "अगली परीक्षा: ${ex.daysUntilStart} दिन" else "Next Exam: ${ex.daysUntilStart}d"
+                                    }
+                                    DesignStatusChip(
+                                        text = "$dayText (${ex.item.title})",
+                                        tone = StatusTone.WARNING,
+                                        testTag = "calendar_next_exam_chip",
+                                    )
+                                }
+                            }
+                        }
+                    }
                     item {
                         Text(
                             text = stringResource(R.string.calendar_section_upcoming),
@@ -741,19 +783,40 @@ private fun CalendarDetailSheet(
         first.title
     }
 
+    val detailContext = LocalContext.current
     FormModalSheet(
         title = sheetTitle,
         onDismissRequest = onDismiss,
         testTag = "calendar_detail_sheet",
         actions = {
             if (items.size == 1) {
-                PrimaryButton(
-                    text = stringResource(R.string.calendar_add_to_phone_button),
-                    onClick = { onAddToPhoneCalendar(first) },
-                    icon = Icons.Rounded.EventAvailable,
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    testTag = "calendar_add_to_phone_button",
-                )
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                ) {
+                    PrimaryButton(
+                        text = stringResource(R.string.calendar_add_to_phone_button),
+                        onClick = { onAddToPhoneCalendar(first) },
+                        icon = Icons.Rounded.EventAvailable,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "calendar_add_to_phone_button",
+                    )
+                    SecondaryButton(
+                        text = if (isHindi) "इवेंट शेयर करें" else "Share Event",
+                        icon = Icons.Rounded.Share,
+                        onClick = {
+                            val dateRange = LearningScheduleHelpers.formatCalendarDateRange(first, isHindi = isHindi)
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, first.title)
+                                putExtra(Intent.EXTRA_TEXT, "${first.title}\n$dateRange")
+                            }
+                            runCatching { detailContext.startActivity(Intent.createChooser(sendIntent, null)) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "calendar_share_event_button",
+                    )
+                }
             }
         },
     ) {

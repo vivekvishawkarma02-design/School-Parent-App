@@ -78,22 +78,46 @@ internal fun buildChildWikiArticles(summary: ChildSummary?, isHindi: Boolean): L
             studyTip = if (isHindi) "रोज़ 20 मिनट दोहराएँ।" else "Active recall beats passive re-reading."
         ),
         WikiArticleItem(
-            topic = "Science Wiki",
-            title = "How Photosynthesis Powers Earth",
-            summary = "Chloroplasts capture sunlight to turn carbon dioxide and water into glucose and oxygen inside green leaves.",
-            studyTip = "Remember equation inputs: 6 CO2 + 6 H2O + Light -> C6H12O6 + 6 O2."
+            topic = if (isHindi) "विज्ञान विकि" else "Science Wiki",
+            title = if (isHindi) "प्रकाश संश्लेषण पृथ्वी को कैसे ऊर्जा देता है" else "How Photosynthesis Powers Earth",
+            summary = if (isHindi) {
+                "हरित पत्तियों में क्लोरोप्लास्ट सूर्य के प्रकाश की मदद से कार्बन डाइऑक्साइड और पानी को ग्लूकोज़ व ऑक्सीजन में बदलते हैं।"
+            } else {
+                "Chloroplasts capture sunlight to turn carbon dioxide and water into glucose and oxygen inside green leaves."
+            },
+            studyTip = if (isHindi) {
+                "समीकरण याद रखें: 6 CO2 + 6 H2O + प्रकाश → C6H12O6 + 6 O2."
+            } else {
+                "Remember equation inputs: 6 CO2 + 6 H2O + Light -> C6H12O6 + 6 O2."
+            }
         ),
         WikiArticleItem(
-            topic = "Maths Shortcut",
-            title = "Fast Mental Percentage Trick",
-            summary = "Because x% of y equals y% of x, computing 16% of 50 is the same as 50% of 16 = 8.",
-            studyTip = "Flip the numbers whenever the second number ends with 50, 25, or 10."
+            topic = if (isHindi) "गणित शॉर्टकट" else "Maths Shortcut",
+            title = if (isHindi) "तेज़ मानसिक प्रतिशत ट्रिक" else "Fast Mental Percentage Trick",
+            summary = if (isHindi) {
+                "क्योंकि y का x%, x के y% के बराबर होता है — इसलिए 50 का 16% निकालना उतना ही आसान है जितना 16 का 50% = 8।"
+            } else {
+                "Because x% of y equals y% of x, computing 16% of 50 is the same as 50% of 16 = 8."
+            },
+            studyTip = if (isHindi) {
+                "जब दूसरी संख्या 50, 25 या 10 पर समाप्त हो तो संख्याएँ आपस में बदल कर तुरंत हल करें।"
+            } else {
+                "Flip the numbers whenever the second number ends with 50, 25, or 10."
+            }
         ),
         WikiArticleItem(
-            topic = "India & Space",
-            title = "ISRO Chandrayaan-3 Milestone",
-            summary = "India became the first nation to achieve a soft landing near the Moon south polar region in August 2023.",
-            studyTip = "Pragyan rover explored lunar soil composition near Shiv Shakti Point."
+            topic = if (isHindi) "भारत व अंतरिक्ष" else "India & Space",
+            title = if (isHindi) "इसरो चंद्रयान-3 की ऐतिहासिक उपलब्धि" else "ISRO Chandrayaan-3 Milestone",
+            summary = if (isHindi) {
+                "अगस्त 2023 में भारत चंद्रमा के दक्षिणी ध्रुवीय क्षेत्र के पास सॉफ्ट लैंडिंग करने वाला पहला देश बना।"
+            } else {
+                "India became the first nation to achieve a soft landing near the Moon south polar region in August 2023."
+            },
+            studyTip = if (isHindi) {
+                "प्रज्ञान रोवर ने शिव शक्ति पॉइंट के पास चंद्र मिट्टी की संरचना का अध्ययन किया।"
+            } else {
+                "Pragyan rover explored lunar soil composition near Shiv Shakti Point."
+            }
         )
     )
 }

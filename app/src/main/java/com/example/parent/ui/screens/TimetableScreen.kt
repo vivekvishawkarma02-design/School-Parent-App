@@ -569,6 +569,7 @@ private fun TimetableBreakDivider() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FullWeekTimetableSection(
     days: List<TimetableDay>,
@@ -594,20 +595,22 @@ private fun FullWeekTimetableSection(
                         Spacer(modifier = Modifier.height(6.dp))
                         day.periods.forEach { period ->
                             val timeStr = LearningScheduleHelpers.formatPeriodTimeRange12h(period.time, isHindi)
-                            Row(
+                            FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 3.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(
                                     text = "${period.n}. ${period.subject}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(end = 8.dp),
                                 )
                                 if (timeStr.isNotBlank()) {
-                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = timeStr,
                                         style = MaterialTheme.typography.labelSmall,

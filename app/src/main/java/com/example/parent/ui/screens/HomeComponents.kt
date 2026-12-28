@@ -40,6 +40,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -177,8 +179,10 @@ internal fun HomeSelectedChildCard(
                     )
                 }
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val instMode = ParentSuiteLocalPrefs.getInstitutionModeOverride(context)
-                    ?: ParentInstitutionMode.SCHOOL
+                val modeOverride by ParentSuiteLocalPrefs.rememberInstitutionModeOverride(context)
+                val instMode = remember(modeOverride, summary) {
+                    com.example.parent.model.ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(summary))
+                }
                 val readinessLine = if (isHindi) {
                     "${instMode.labelHi} · ${summary.attendanceSummary.percentage}% उपस्थिति · ${summary.results.size} परीक्षाएँ"
                 } else {

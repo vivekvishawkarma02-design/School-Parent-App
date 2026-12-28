@@ -182,6 +182,7 @@ internal fun MainPortalContent(
                 onTapToContinue = callbacks.onBusTapToContinue,
                 isOffline = isOffline,
                 onRetry = callbacks.onBusTapToContinue,
+                selectedChild = uiState.selectedChild,
                 modifier = contentModifier,
             )
 

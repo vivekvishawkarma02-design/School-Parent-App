@@ -36,11 +36,14 @@ import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,9 +52,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -77,6 +82,8 @@ import com.example.parent.bus.StopProgressStatus
 import com.example.parent.bus.StopTimelineItem
 import com.example.parent.data.ParentBusLiveFeed
 import com.example.parent.data.ParentSuiteCloudSync
+import com.example.parent.model.ChildSummary
+import com.example.parent.model.ParentFeedbackCategory
 import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.InfoCard
@@ -106,11 +113,22 @@ fun BusTrackingScreen(
     onOpenMapsOverride: ((BusLatLng, String) -> Unit)? = null,
     isOffline: Boolean = false,
     onRetry: (() -> Unit)? = null,
+    selectedChild: ChildSummary? = null,
 ) {
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    var showTransportDeskSheet by remember { mutableStateOf(false) }
+    var freshnessTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(uiState.liveState) {
+        if (uiState.liveState is BusLiveState.Live || uiState.liveState is BusLiveState.Stale) {
+            while (true) {
+                delay(30_000L)
+                freshnessTick += 1
+            }
+        }
+    }
     var busSuiteLiveFeed by remember(uiState.orgId, uiState.isDemoData) {
         mutableStateOf(ParentBusLiveFeed())
     }
@@ -194,6 +212,8 @@ fun BusTrackingScreen(
                             uiState = uiState,
                             isHindi = isHindi,
                             onTapToContinue = onTapToContinue,
+                            freshnessTick = freshnessTick,
+                            onRetry = onRetry,
                         )
                     }
 
@@ -267,28 +287,49 @@ fun BusTrackingScreen(
                     }
 
                     item(key = "stops_header") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.bus_route_stops_title, uiState.stops.size),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                softWrap = true,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = DesignTokens.Spacing.xs),
-                            )
-                            if (uiState.routeCacheOrigin == RouteCacheOrigin.CACHED_OFFLINE_SAVED) {
-                                DesignStatusChip(
-                                    text = stringResource(R.string.bus_saved_route_chip),
-                                    tone = StatusTone.INFO,
-                                    testTag = "bus_saved_route_chip",
+                        val passedCount = uiState.stops.count {
+                            it.status == StopProgressStatus.PASSED || it.status == StopProgressStatus.CURRENT
+                        }
+                        val totalStops = uiState.stops.size
+                        val progressFrac = if (totalStops > 0) (passedCount.toFloat() / totalStops.toFloat()).coerceIn(0f, 1f) else 0f
+                        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bus_route_stops_title, totalStops),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = DesignTokens.Spacing.xs),
+                                )
+                                if (uiState.routeCacheOrigin == RouteCacheOrigin.CACHED_OFFLINE_SAVED) {
+                                    DesignStatusChip(
+                                        text = stringResource(R.string.bus_saved_route_chip),
+                                        tone = StatusTone.INFO,
+                                        testTag = "bus_saved_route_chip",
+                                    )
+                                } else if (totalStops > 0) {
+                                    DesignStatusChip(
+                                        text = "$passedCount/$totalStops",
+                                        tone = if (passedCount == totalStops) StatusTone.SUCCESS else StatusTone.INFO,
+                                        testTag = "bus_stops_progress_chip",
+                                    )
+                                }
+                            }
+                            if (totalStops > 0) {
+                                LinearProgressIndicator(
+                                    progress = { progressFrac },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("bus_stops_progress_bar"),
                                 )
                             }
                         }
@@ -317,18 +358,35 @@ fun BusTrackingScreen(
                     }
 
                     item(key = "privacy_note") {
-                        StatusMessageBox(
-                            tone = StatusTone.NEUTRAL,
-                            message = stringResource(R.string.bus_privacy_note),
-                            icon = Icons.Rounded.Lock,
-                            cornerRadius = DesignTokens.Radius.card,
-                            testTag = "bus_privacy_note",
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                            StatusMessageBox(
+                                tone = StatusTone.NEUTRAL,
+                                message = stringResource(R.string.bus_privacy_note),
+                                icon = Icons.Rounded.Lock,
+                                cornerRadius = DesignTokens.Radius.card,
+                                testTag = "bus_privacy_note",
+                            )
+                            SecondaryButton(
+                                text = if (isHindi) "परिवहन डेस्क से संपर्क करें" else "Contact Transport Desk",
+                                icon = Icons.Rounded.SupportAgent,
+                                onClick = { showTransportDeskSheet = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "bus_contact_transport_desk_button",
+                            )
+                        }
                     }
                 }
             }
         }
         }
+    }
+    if (showTransportDeskSheet) {
+        ParentFeedbackModalSheet(
+            summary = selectedChild,
+            isHindi = isHindi,
+            initialCategory = ParentFeedbackCategory.TRANSPORT,
+            onDismiss = { showTransportDeskSheet = false },
+        )
     }
 }
 
@@ -639,7 +697,11 @@ private fun BusStatusHeadlineCard(
     uiState: BusTrackingUiState,
     isHindi: Boolean,
     onTapToContinue: () -> Unit,
+    freshnessTick: Int = 0,
+    onRetry: (() -> Unit)? = null,
 ) {
+    // freshnessTick triggers recomposition every 30s so live/stale age badges stay honest
+    val tickDeltaMin = freshnessTick / 2
     val endedByContract = isLiveStateEndedByContract(uiState.liveState, uiState.isContractV11Enabled)
     val (headline, subtitle, tone) = when (val state = uiState.liveState) {
         is BusLiveState.Live -> if (endedByContract) {
@@ -648,7 +710,7 @@ private fun BusStatusHeadlineCard(
             val etaLabel = BusTrackingEngine.formatEtaLabel(state.eta, isHindi)
             val distLabel = BusTrackingEngine.formatRemainingDistance(state.eta.remainingDistanceMeters, isHindi)
             val updatedLabel = BusTrackingEngine.formatUpdatedAgo(
-                ageMinutes = state.ageMinutes,
+                ageMinutes = state.ageMinutes + tickDeltaMin,
                 unknown = state.updatedAgoUnknown,
                 isHindi = isHindi,
             )
@@ -661,7 +723,7 @@ private fun BusStatusHeadlineCard(
             Triple(stringResource(R.string.bus_status_ended_title), "", StatusTone.NEUTRAL)
         } else {
             val etaLabel = BusTrackingEngine.formatEtaLabel(state.eta, isHindi)
-            val staleSub = stringResource(R.string.bus_status_stale_subtitle, state.ageMinutes)
+            val staleSub = stringResource(R.string.bus_status_stale_subtitle, state.ageMinutes + tickDeltaMin)
             Triple(
                 "${stringResource(R.string.bus_status_stale_title)} • $etaLabel",
                 staleSub,
@@ -769,6 +831,15 @@ private fun BusStatusHeadlineCard(
                 icon = Icons.Rounded.PlayArrow,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "bus_tap_continue_button",
+            )
+        } else if (onRetry != null && !endedByContract && (uiState.liveState is BusLiveState.Stale || uiState.liveState is BusLiveState.Denied)) {
+            Spacer(modifier = Modifier.height(8.dp))
+            SecondaryButton(
+                text = if (isHindi) "स्थिति रिफ़्रेश करें" else "Refresh Live Status",
+                icon = Icons.Rounded.Refresh,
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "bus_manual_refresh_button",
             )
         }
     }

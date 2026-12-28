@@ -149,8 +149,11 @@ object ParentFeedbackAndLeaveEngine {
         }
     }
 
+    private val refCodePattern = Regex("""\[Ref:([A-Za-z0-9_-]{4,16})]""", RegexOption.IGNORE_CASE)
+    private val refCodeStripPattern = Regex("""\[Ref:[A-Za-z0-9_-]{4,16}]\s*""", RegexOption.IGNORE_CASE)
+
     fun extractRefCode(text: String): String? {
-        val match = Regex("""\[Ref:([A-Za-z0-9_-]{4,12})]""").find(text)
+        val match = refCodePattern.find(text)
         return match?.groupValues?.getOrNull(1)
     }
 
@@ -174,8 +177,8 @@ object ParentFeedbackAndLeaveEngine {
         val ref = extractRefCode(raw)
         val status = parseOfficeStatusFromBody(raw)
         val stripped = raw
-            .replace(Regex("""^\[(Approved|Declined|Reviewing|Resolved|Fee Desk Checked|Fee Follow-Up|Noted by Office|Reply)]\s*""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\[Ref:[A-Za-z0-9_-]{4,12}]\s*"""), "")
+            .replace(Regex("""^\[(Approved|Declined|Reviewing|Resolved|Fee Desk Checked|Fee Follow-Up|Noted by Office|Noted by Desk|Fee Desk Updated|Reply)]\s*""", RegexOption.IGNORE_CASE), "")
+            .replace(refCodeStripPattern, "")
             .trim()
         return ParsedOfficeReply(
             post = post,
@@ -198,8 +201,15 @@ object ParentFeedbackAndLeaveEngine {
             val directMatches = officeReplies.filter { reply ->
                 val rawBody = reply.post.body
                 val timeCompatible = post.createdAtMs <= 0L || reply.post.createdAtMs <= 0L || reply.post.createdAtMs >= post.createdAtMs - 60_000L
-                val byRef = !parsedMeta.refCode.isNullOrBlank() &&
-                    (reply.refCode.equals(parsedMeta.refCode, ignoreCase = true) || rawBody.contains("[Ref:${parsedMeta.refCode}]", ignoreCase = true))
+                val fallbackRefs = buildSet {
+                    if (!parsedMeta.refCode.isNullOrBlank()) add(parsedMeta.refCode.lowercase(Locale.US))
+                    post.id.take(8).takeIf { it.length >= 4 }?.let { add(it.lowercase(Locale.US)) }
+                    post.id.removePrefix("p_").take(6).takeIf { it.length >= 4 }?.let { add(it.lowercase(Locale.US)) }
+                }
+                val byRef = fallbackRefs.any { refLower ->
+                    reply.refCode?.equals(refLower, ignoreCase = true) == true ||
+                        rawBody.contains("[Ref:$refLower]", ignoreCase = true)
+                }
                 val byQuotedSnippet = snippet.length >= 8 && rawBody.contains(snippet, ignoreCase = true)
                 val byAuthorAndGroup = shortAuthor.isNotBlank() &&
                     !shortAuthor.equals("Parent", ignoreCase = true) &&
@@ -261,8 +271,10 @@ object ParentFeedbackAndLeaveEngine {
                 }
             }
         }
-        val ref = extractRefCode(remaining) ?: post.id.removePrefix("p_").take(6).takeIf { it.isNotBlank() }
-        remaining = remaining.replace(Regex("""\[Ref:[A-Za-z0-9_-]{4,12}]\s*"""), "").trim()
+        val ref = extractRefCode(remaining)
+            ?: post.id.take(8).takeIf { it.length >= 4 }
+            ?: post.id.removePrefix("p_").take(6).takeIf { it.isNotBlank() }
+        remaining = remaining.replace(refCodeStripPattern, "").trim()
         return ParsedPostMeta(
             category = category,
             ratingStars = stars,

@@ -303,9 +303,10 @@ private fun StudyFocusModalSheet(
                 modifier = Modifier.testTag("study_focus_countdown_text"),
             )
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 PrimaryButton(
                     text = when {
@@ -320,7 +321,6 @@ private fun StudyFocusModalSheet(
                         }
                         isRunning = !isRunning
                     },
-                    modifier = Modifier.weight(1f),
                     testTag = "study_focus_start_pause_button",
                 )
                 SecondaryButton(
@@ -330,7 +330,6 @@ private fun StudyFocusModalSheet(
                         isRunning = false
                         remainingSeconds = selectedPreset.minutes * 60
                     },
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
