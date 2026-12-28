@@ -130,8 +130,8 @@ fun ParentSlideChatDrawerOverlay(
         ) {
             Surface(
                 shape = RoundedCornerShape(
-                    topStart = com.example.parent.ui.theme.DesignTokens.Radius.sheet,
-                    bottomStart = com.example.parent.ui.theme.DesignTokens.Radius.sheet
+                    topStart = com.example.parent.ui.design.DesignTokens.Radius.sheet,
+                    bottomStart = com.example.parent.ui.design.DesignTokens.Radius.sheet
                 ),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
