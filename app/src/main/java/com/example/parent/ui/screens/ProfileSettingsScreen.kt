@@ -377,9 +377,9 @@ fun ProfileSettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 val previewShape = when (currentPattern) {
-                    ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp)
-                    ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp)
-                    ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp)
+                    ParentUiPattern.AURORA_GLASS -> MaterialTheme.shapes.large
+                    ParentUiPattern.CLEAN_PAPER -> MaterialTheme.shapes.small
+                    ParentUiPattern.ROYAL_CAMPUS -> MaterialTheme.shapes.medium
                 }
                 val previewBorder = when (currentPattern) {
                     ParentUiPattern.AURORA_GLASS -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
