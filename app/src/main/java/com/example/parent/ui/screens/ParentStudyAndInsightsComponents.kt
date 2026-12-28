@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -236,9 +237,9 @@ private fun StudyFocusModalSheet(
     onSessionCompleted: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedPreset by remember { mutableStateOf(FocusTimerPreset.POMODORO_25) }
-    var remainingSeconds by remember { mutableIntStateOf(selectedPreset.minutes * 60) }
-    var isRunning by remember { mutableStateOf(false) }
+    var selectedPreset by rememberSaveable { mutableStateOf(FocusTimerPreset.POMODORO_25) }
+    var remainingSeconds by rememberSaveable { mutableIntStateOf(selectedPreset.minutes * 60) }
+    var isRunning by rememberSaveable { mutableStateOf(false) }
 
     val flashcards = ParentAnalyticsAndFocusEngine.defaultFlashcards
     var cardIndex by remember { mutableIntStateOf(0) }

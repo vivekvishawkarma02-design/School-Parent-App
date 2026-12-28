@@ -111,6 +111,10 @@ internal fun TimetableSubScreenContent(
         dataErrorKind = uiState.dataErrorKind,
         nowMsProvider = nowMsProvider,
         isOffline = !uiState.isOnline,
+        childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
+        schoolName = selectedChild?.let {
+            if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn
+        }.orEmpty(),
         modifier = modifier,
     )
 }

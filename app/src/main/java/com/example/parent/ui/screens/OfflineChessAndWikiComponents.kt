@@ -205,7 +205,8 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
     val articles = remember(summary, isHindi) { buildChildWikiArticles(summary, isHindi) }
     var selectedTopicIdx by remember { mutableIntStateOf(0) }
     val activeArticle = articles[selectedTopicIdx.coerceIn(0, articles.lastIndex)]
-    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn } ?: "Student"
+    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
+        ?: if (isHindi) "छात्र" else "Student"
 
     InfoCard(
         elevated = false,
@@ -339,9 +340,17 @@ fun OfflineChessModalSheet(
     FormModalSheet(
         title = if (isHindi) "ऑफ़लाइन शतरंज" else "Offline Chess Studio",
         subtitle = if (isOffline) {
-            "Cloud reads paused offline · Zero internet required · Wins: $wins"
+            if (isHindi) {
+                "ऑफ़लाइन मोड — बिना इंटरनेट खेलें · जीत: $wins"
+            } else {
+                "Cloud reads paused offline · Zero internet required · Wins: $wins"
+            }
         } else {
-            "Play Pass & Play or vs Bot · Wins: $wins"
+            if (isHindi) {
+                "2 खिलाड़ी या बॉट के साथ खेलें · जीत: $wins"
+            } else {
+                "Play Pass & Play or vs Bot · Wins: $wins"
+            }
         },
         onDismissRequest = onDismiss,
         testTag = "offline_chess_sheet",
@@ -370,7 +379,16 @@ fun OfflineChessModalSheet(
             FilterChip(
                 selected = vsAi,
                 onClick = { vsAi = !vsAi },
-                label = { Text(if (vsAi) "Mode: Vs Bot" else "Mode: 2 Players") },
+                label = {
+                    Text(
+                        when {
+                            vsAi && isHindi -> "मोड: बॉट के साथ"
+                            vsAi -> "Mode: Vs Bot"
+                            isHindi -> "मोड: 2 खिलाड़ी"
+                            else -> "Mode: 2 Players"
+                        }
+                    )
+                },
                 modifier = Modifier.minimumInteractiveComponentSize()
             )
             DesignStatusChip(

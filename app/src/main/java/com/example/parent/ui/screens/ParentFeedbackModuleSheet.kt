@@ -59,29 +59,31 @@ fun ParentFeedbackModalSheet(
 ) {
     val context = LocalContext.current
     val orgId = summary?.child?.orgId.orEmpty()
-    var posts by remember {
-        mutableStateOf(ParentFeedbackAndLeaveEngine.parsePostsJson(ParentSuiteLocalPrefs.loadCommunityPostsJson(context)))
+    var posts by remember(orgId) {
+        mutableStateOf(
+            ParentFeedbackAndLeaveEngine.parsePostsJson(
+                ParentSuiteLocalPrefs.loadCommunityPostsJson(context, orgId)
+            )
+        )
     }
 
     LaunchedEffect(orgId) {
         if (orgId.isNotBlank()) {
             ParentSuiteCloudSync.fetchCommunityPosts(context, orgId, includeCrossSchool = false).onSuccess { remotePosts ->
-                if (remotePosts.isNotEmpty()) {
-                    val mapped = remotePosts.map {
-                        ParentCommunityPostItem(
-                            id = it.id,
-                            channel = it.channel,
-                            authorAlias = it.authorAlias,
-                            body = it.body,
-                            likes = it.likes,
-                            groupTag = it.groupTag,
-                            authorRole = it.authorRole,
-                            createdAtMs = it.createdAtMs,
-                        )
-                    }.sortedByDescending { it.createdAtMs }
-                    posts = mapped
-                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(mapped))
-                }
+                val mapped = remotePosts.map {
+                    ParentCommunityPostItem(
+                        id = it.id,
+                        channel = it.channel,
+                        authorAlias = it.authorAlias,
+                        body = it.body,
+                        likes = it.likes,
+                        groupTag = it.groupTag,
+                        authorRole = it.authorRole,
+                        createdAtMs = it.createdAtMs,
+                    )
+                }.sortedByDescending { it.createdAtMs }
+                posts = mapped
+                ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(mapped), orgId)
             }
         }
     }

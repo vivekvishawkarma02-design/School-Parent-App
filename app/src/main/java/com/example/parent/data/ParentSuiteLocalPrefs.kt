@@ -58,11 +58,14 @@ object ParentSuiteLocalPrefs {
         prefs(context).edit().putInt(KEY_CHESS_WINS, next).apply()
     }
 
-    fun loadCommunityPostsJson(context: Context): String? =
-        prefs(context).getString(KEY_PARENT_COMMUNITY_POSTS, null)
+    fun loadCommunityPostsJson(context: Context, orgId: String = ""): String? {
+        val scopedKey = if (orgId.isNotBlank()) "${KEY_PARENT_COMMUNITY_POSTS}_${orgId.trim()}" else KEY_PARENT_COMMUNITY_POSTS
+        return prefs(context).getString(scopedKey, null)
+    }
 
-    fun saveCommunityPostsJson(context: Context, json: String) {
-        prefs(context).edit().putString(KEY_PARENT_COMMUNITY_POSTS, json).apply()
+    fun saveCommunityPostsJson(context: Context, json: String, orgId: String = "") {
+        val scopedKey = if (orgId.isNotBlank()) "${KEY_PARENT_COMMUNITY_POSTS}_${orgId.trim()}" else KEY_PARENT_COMMUNITY_POSTS
+        prefs(context).edit().putString(scopedKey, json).apply()
     }
 
     fun getInstitutionModeOverride(context: Context): ParentInstitutionMode? =

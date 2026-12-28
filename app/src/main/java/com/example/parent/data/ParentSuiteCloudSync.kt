@@ -416,10 +416,32 @@ object ParentSuiteCloudSync {
         val alerts = posts.filter { it.wireChannel == "transport" || it.channel == "Transport Alert" }.take(4)
         val resources = fetchStudyResources(context, orgId).getOrDefault(emptyList())
         val circulars = resources.filter {
-            it.kind.equals("CIRCULAR", ignoreCase = true) &&
-                (it.targetAudience == "ALL" || it.targetAudience == "PARENTS")
+            (it.kind.equals("CIRCULAR", ignoreCase = true) ||
+                it.kind.equals("STUDY_CARD", ignoreCase = true)) &&
+                (it.targetAudience.equals("ALL", ignoreCase = true) ||
+                    it.targetAudience.equals("PARENT", ignoreCase = true) ||
+                    it.targetAudience.equals("PARENTS", ignoreCase = true))
         }.take(3)
-        return Result.success(ParentBusLiveFeed(alerts = alerts, circulars = circulars))
+        val campusCircularPosts = posts
+            .filter { it.wireChannel == "campus" || it.channel == "School Notice" }
+            .take(3)
+            .map {
+                ParentStudyResourceItem(
+                    id = "notice_${it.id}",
+                    kind = "STUDY_CARD",
+                    title = it.authorAlias.ifBlank { "School Notice" },
+                    subjectOrRoute = it.groupTag,
+                    body = it.body,
+                    targetAudience = "PARENT",
+                    createdAtMs = it.createdAtMs
+                )
+            }
+        return Result.success(
+            ParentBusLiveFeed(
+                alerts = alerts,
+                circulars = (circulars + campusCircularPosts).distinctBy { it.id }.take(4)
+            )
+        )
     }
 
     suspend fun publishCommunityPost(

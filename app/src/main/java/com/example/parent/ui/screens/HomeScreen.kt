@@ -317,6 +317,7 @@ fun HomeScreen(
                                 selectedChildIndex = selectedChildIndex,
                                 activeSummary = activeSummary,
                                 isHindi = isHindi,
+                                isOffline = !isOnline,
                                 isDemoSession = isDemoSession,
                                 unreadNoticesCount = unreadNoticesCount,
                                 doneHomeworkIds = doneHomeworkIds,
@@ -424,6 +425,7 @@ private fun HomeLoadedBody(
     selectedChildIndex: Int,
     activeSummary: ChildSummary?,
     isHindi: Boolean,
+    isOffline: Boolean = false,
     isDemoSession: Boolean,
     unreadNoticesCount: Int,
     doneHomeworkIds: Set<String>,
@@ -447,7 +449,11 @@ private fun HomeLoadedBody(
     var showChessSheet by rememberSaveable { mutableStateOf(false) }
     var showCommunityAiSheet by rememberSaveable { mutableStateOf(false) }
     val orgId = activeSummary?.child?.orgId.orEmpty()
-    var syncedPolicy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
+    var syncedPolicy by remember(orgId) {
+        val cachedBanner = ParentSuiteLocalPrefs.getCachedSuiteBanner(context)
+        mutableStateOf(ParentSyncedSuitePolicy(announcementBanner = cachedBanner))
+    }
+    var policyNotice by remember(orgId) { mutableStateOf<String?>(null) }
     LaunchedEffect(orgId) {
         if (orgId.isNotBlank()) {
             ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { remote ->
@@ -715,15 +721,33 @@ private fun HomeLoadedBody(
                 )
             }
 
-            StaggeredGlassEntrance(index = 13) {
-                ChildKnowledgeWikiAndOfflineChessCard(
-                    summary = activeSummary,
-                    isOffline = false,
-                    isHindi = isHindi,
-                    onOpenChessGame = {
-                        if (syncedPolicy.allowParentOfflineChess) showChessSheet = true
-                    },
-                    onOpenCommunityHub = { showCommunityAiSheet = true },
+            if (syncedPolicy.allowParentChildWiki || syncedPolicy.allowParentOfflineChess) {
+                StaggeredGlassEntrance(index = 13) {
+                    ChildKnowledgeWikiAndOfflineChessCard(
+                        summary = activeSummary,
+                        isOffline = isOffline,
+                        isHindi = isHindi,
+                        onOpenChessGame = {
+                            if (syncedPolicy.allowParentOfflineChess) {
+                                policyNotice = null
+                                showChessSheet = true
+                            } else {
+                                policyNotice = if (isHindi) {
+                                    "ऑफ़लाइन शतरंज अभी स्कूल व्यवस्थापक द्वारा रोका गया है।"
+                                } else {
+                                    "Offline Chess is currently paused by your school administrator."
+                                }
+                            }
+                        },
+                        onOpenCommunityHub = { showCommunityAiSheet = true },
+                    )
+                }
+            }
+            policyNotice?.let { msg ->
+                StatusMessageBox(
+                    tone = StatusTone.WARNING,
+                    message = msg,
+                    testTag = "home_policy_restricted_banner",
                 )
             }
 
@@ -768,7 +792,7 @@ private fun HomeLoadedBody(
 
     if (showChessSheet) {
         OfflineChessModalSheet(
-            isOffline = false,
+            isOffline = isOffline,
             isHindi = isHindi,
             onDismiss = { showChessSheet = false },
         )

@@ -99,8 +99,8 @@ fun ResultsScreen(
     val institutionMode = remember(modeOverride, selectedChild) {
         ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(selectedChild))
     }
-    var selectedResult by remember { mutableStateOf<ExamResult?>(null) }
-    var officialReportExam by remember { mutableStateOf<ExamResult?>(null) }
+    var selectedResult by remember(selectedChild?.child?.id) { mutableStateOf<ExamResult?>(null) }
+    var officialReportExam by remember(selectedChild?.child?.id) { mutableStateOf<ExamResult?>(null) }
 
     ScreenScaffold(modifier = modifier) { scrollBottomPadding ->
         PullToRefreshBox(
@@ -286,7 +286,7 @@ fun ResultsScreen(
                                                     rollNumber = selectedChild?.child?.rollNumber.orEmpty(),
                                                     admissionNo = selectedChild?.child?.admissionNo.orEmpty(),
                                                     attendancePct = selectedChild?.attendanceSummary?.percentage,
-                                                    reportHeading = institutionMode.reportCardTitle(false),
+                                                    reportHeading = institutionMode.reportCardTitle(isHindi),
                                                 )
                                                 val shared = ParentReportPdfGenerator.writePdfAndShare(
                                                     context = summaryContext,

@@ -110,11 +110,14 @@ fun FeesScreen(
     nowMsProvider: () -> Long = System::currentTimeMillis,
 ) {
     val context = LocalContext.current
-    var activeReceipt by remember { mutableStateOf<FeeReceipt?>(null) }
+    var activeReceipt by remember(selectedChild?.child?.id) { mutableStateOf<FeeReceipt?>(null) }
     var syncedPolicy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
     LaunchedEffect(orgId) {
         if (orgId.isNotBlank()) {
-            ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess { syncedPolicy = it }
+            ParentSuiteCloudSync.fetchSuitePolicy(context, orgId).onSuccess {
+                syncedPolicy = it
+                com.example.parent.data.ParentSuiteLocalPrefs.setSchoolDefaultUiPattern(context, it.uiPattern)
+            }
         }
     }
     val semantics = LocalSemanticColors.current
