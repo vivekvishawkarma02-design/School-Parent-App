@@ -384,6 +384,10 @@ fun SchoolCalendarScreen(
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = DesignTokens.Spacing.xs),
                                     )
                                     Icon(
                                         imageVector = if (showPastSection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,

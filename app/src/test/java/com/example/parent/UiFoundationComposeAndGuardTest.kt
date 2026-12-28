@@ -587,6 +587,44 @@ class UiFoundationComposeAndGuardTest {
         )
     }
 
+    @Test
+    fun `fees multi template card renders live slip preview inside 320dp at 1_5x fontScale`() {
+        val sampleFees = FeesSummary(
+            childId = "c1",
+            pendingAmountInr = 1500,
+            paidTotalInr = 3500,
+            dueDateLabel = "15 Jan",
+            receipts = emptyList(),
+        )
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = baseDensity.density,
+                    fontScale = 1.5f,
+                ),
+            ) {
+                SchoolParentTheme(darkTheme = false, isHindi = true, reduceMotion = true) {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        com.example.parent.ui.screens.FeesMultiTemplateAndGatewayCard(
+                            feesSummary = sampleFees,
+                            isHindi = true,
+                            gatewayEnabled = true,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("parent_fees_template_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_fees_template_preview").assertIsDisplayed()
+        val previewBounds = composeRule.onNodeWithTag("parent_fees_template_preview").getUnclippedBoundsInRoot()
+        assertTrue(
+            "Fee slip preview must stay within 320dp width: ${previewBounds.left}..${previewBounds.right}",
+            previewBounds.left >= 0.dp && previewBounds.right <= 320.dp,
+        )
+    }
+
     private fun locateAppDir(): File {
         val candidates = listOf(File("."), File("app"))
         return candidates.first { File(it, "src/main/java").exists() }

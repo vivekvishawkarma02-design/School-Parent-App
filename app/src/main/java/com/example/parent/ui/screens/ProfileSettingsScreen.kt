@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -28,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -368,6 +372,48 @@ fun ProfileSettingsScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("parent_ui_pattern_${pattern.wireValue}"),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                val previewShape = when (currentPattern) {
+                    ParentUiPattern.AURORA_GLASS -> RoundedCornerShape(16.dp)
+                    ParentUiPattern.CLEAN_PAPER -> RoundedCornerShape(10.dp)
+                    ParentUiPattern.ROYAL_CAMPUS -> RoundedCornerShape(14.dp)
+                }
+                val previewBorder = when (currentPattern) {
+                    ParentUiPattern.AURORA_GLASS -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ParentUiPattern.CLEAN_PAPER -> BorderStroke(1.25.dp, MaterialTheme.colorScheme.outline)
+                    ParentUiPattern.ROYAL_CAMPUS -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary)
+                }
+                Surface(
+                    shape = previewShape,
+                    border = previewBorder,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = if (isHindi) {
+                                "सक्रिय स्टाइल: ${currentPattern.labelHi}"
+                            } else {
+                                "Active Style: ${currentPattern.labelEn}"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = when (currentPattern) {
+                                ParentUiPattern.AURORA_GLASS -> if (isHindi) "सॉफ़्ट ग्लास गहराई और गोलाकार कार्ड्स" else "Frosted depth with smooth pill surfaces"
+                                ParentUiPattern.CLEAN_PAPER -> if (isHindi) "साफ़ और उच्च-कंट्रास्ट पेपर कार्ड लेआउट" else "Crisp high-contrast paper ledger edges"
+                                ParentUiPattern.ROYAL_CAMPUS -> if (isHindi) "गोल्ड एक्सेंट बॉर्डर और प्रीमियम फ़िनिश" else "Framed campus accent borders"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

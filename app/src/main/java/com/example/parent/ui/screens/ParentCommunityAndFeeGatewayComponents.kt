@@ -2,6 +2,7 @@ package com.example.parent.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -286,31 +288,91 @@ fun FeesMultiTemplateAndGatewayCard(
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
+        val paidPaise = feesSummary.effectivePaidPaise.coerceAtLeast(0L)
+        val duePaise = feesSummary.effectiveDuePaise.coerceAtLeast(0L)
+        val totalPaise = paidPaise + duePaise
+        val paidPct = if (totalPaise > 0L) ((paidPaise * 100L) / totalPaise).toInt().coerceIn(0, 100) else 100
+        val previewBorder = when (style) {
+            ParentFeeCardStyle.CLASSIC -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
+            ParentFeeCardStyle.MODERN -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+            ParentFeeCardStyle.MINIMAL -> BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant)
+            ParentFeeCardStyle.DIGITAL_QR -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
+        }
         Surface(
-            shape = MaterialTheme.shapes.medium,
+            shape = when (style) {
+                ParentFeeCardStyle.CLASSIC -> MaterialTheme.shapes.small
+                else -> MaterialTheme.shapes.medium
+            },
             color = cardColor,
-            modifier = Modifier.fillMaxWidth()
+            border = previewBorder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("parent_fees_template_preview")
         ) {
             Column(
                 modifier = Modifier.padding(DesignTokens.Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isHindi) {
+                            "${style.labelHi} · रसीद प्रारूप"
+                        } else {
+                            "${style.labelEn} · Live Slip Layout"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = DesignTokens.Spacing.xs)
+                    )
+                    DesignStatusChip(
+                        text = if (duePaise > 0L) {
+                            if (isHindi) "UPI चेकआउट उपलब्ध" else "UPI Ready"
+                        } else {
+                            if (isHindi) "पूर्ण भुगतान" else "100% Paid"
+                        },
+                        tone = if (duePaise > 0L) StatusTone.INFO else StatusTone.SUCCESS
+                    )
+                }
+                if (style == ParentFeeCardStyle.CLASSIC || style == ParentFeeCardStyle.MINIMAL) {
+                    HorizontalDivider()
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "${if (isHindi) "जमा" else "Paid"}: ${ParentDisplayFormatters.formatRupeesFromPaise(paidPaise)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "${if (isHindi) "शेष" else "Due"}: ${ParentDisplayFormatters.formatRupeesFromPaise(duePaise)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (duePaise > 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { paidPct / 100f },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
-                    text = if (isHindi) {
-                        "चयनित टेम्पलेट: ${style.labelHi} · रसीद पूर्वावलोकन तैयार है।"
-                    } else {
-                        "Active fee layout: ${style.labelEn} · Digital QR & receipt preview ready."
+                    text = when (style) {
+                        ParentFeeCardStyle.CLASSIC -> if (isHindi) "पारंपरिक डबल-बॉर्डर लेज़र रसीद (${paidPct}% पूर्ण)" else "Traditional ledger slip with formal header (${paidPct}% cleared)"
+                        ParentFeeCardStyle.MODERN -> if (isHindi) "कार्ड बैज और प्रगति मीटर स्टाइल (${paidPct}% पूर्ण)" else "Rounded highlight card with live progress (${paidPct}% cleared)"
+                        ParentFeeCardStyle.MINIMAL -> if (isHindi) "साफ़ और हल्की एक-लाइन तालिका (${paidPct}% पूर्ण)" else "Crisp minimalist hairline summary (${paidPct}% cleared)"
+                        ParentFeeCardStyle.DIGITAL_QR -> if (isHindi) "त्वरित UPI भुगतान व डिजिटल संदर्भ पट्टी (${paidPct}% पूर्ण)" else "Digital UPI reference slip & instant checkout (${paidPct}% cleared)"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                DesignStatusChip(
-                    text = if (feesSummary.effectiveDuePaise > 0L) {
-                        if (isHindi) "UPI चेकआउट उपलब्ध" else "UPI Checkout Enabled"
-                    } else {
-                        if (isHindi) "कोई बकाया नहीं" else "All Settled"
-                    },
-                    tone = if (feesSummary.effectiveDuePaise > 0L) StatusTone.INFO else StatusTone.SUCCESS
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -991,7 +1053,10 @@ fun ParentCommunityAndAiModalSheet(
                                         text = "${res.subjectOrRoute} · ${res.kind.replace('_', ' ')}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = DesignTokens.Spacing.xs)
                                     )
                                     if (isDone) {
                                         Icon(Icons.Rounded.CheckCircle, contentDescription = "Completed", tint = MaterialTheme.colorScheme.primary)

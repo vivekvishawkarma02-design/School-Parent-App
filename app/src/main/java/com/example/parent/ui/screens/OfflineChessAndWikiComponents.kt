@@ -337,10 +337,10 @@ fun OfflineChessModalSheet(
             )
         }
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
             FilterChip(
                 selected = vsAi,
