@@ -294,6 +294,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OfflineChessModalSheet(
     isOffline: Boolean,
