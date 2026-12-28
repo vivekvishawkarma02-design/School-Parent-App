@@ -432,8 +432,7 @@ object ParentSuiteCloudSync {
                     title = it.authorAlias.ifBlank { "School Notice" },
                     subjectOrRoute = it.groupTag,
                     body = it.body,
-                    targetAudience = "PARENT",
-                    createdAtMs = it.createdAtMs
+                    targetAudience = "PARENT"
                 )
             }
         return Result.success(

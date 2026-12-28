@@ -728,12 +728,14 @@ fun ParentCommunityAndAiModalSheet(
                                                     posts = next
                                                     ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next), orgId)
                                                     coroutineScope.launch {
-                                                        ParentSuiteCloudSync.likeCommunityPost(
-                                                            context = context,
-                                                            orgId = orgId,
-                                                            postId = post.id,
-                                                            isCrossSchool = post.channel == "Cross-School Forum"
-                                                        ).onFailure {
+                                                        runCatching {
+                                                            ParentSuiteCloudSync.likeCommunityPost(
+                                                                context = context,
+                                                                orgId = orgId,
+                                                                postId = post.id,
+                                                                isCrossSchool = post.channel == "Cross-School Forum"
+                                                            )
+                                                        }.onFailure {
                                                             postFeedback = StatusTone.WARNING to if (isHindi) "लाइक सिंक नहीं हो सका।" else "Could not sync like."
                                                         }
                                                     }
