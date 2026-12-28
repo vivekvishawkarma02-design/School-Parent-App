@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.example.parent.data.ParentStudyResourceItem
 import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.data.ParentSuiteLocalPrefs
