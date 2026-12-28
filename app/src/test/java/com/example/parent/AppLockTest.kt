@@ -50,13 +50,14 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -67,22 +68,26 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class AppLockTest {
 
-    @get:Rule
-    val composeRule = createComposeRule()
-
     private val testDispatcher = StandardTestDispatcher()
+    private val composeRule = createComposeRule()
     private lateinit var app: Application
 
-    @Before
-    fun setup() {
-        Dispatchers.setMain(testDispatcher)
-        app = ApplicationProvider.getApplicationContext()
-    }
+    // Reset Dispatchers.Main only after composeRule finishes disposing SchoolParentApp.
+    @get:Rule
+    val ruleChain: RuleChain = RuleChain
+        .outerRule(
+            object : TestWatcher() {
+                override fun starting(description: Description) {
+                    Dispatchers.setMain(testDispatcher)
+                    app = ApplicationProvider.getApplicationContext()
+                }
 
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+                override fun finished(description: Description) {
+                    Dispatchers.resetMain()
+                }
+            },
+        )
+        .around(composeRule)
 
     private class FakePreferences(
         initialLockEnabled: Boolean = false,

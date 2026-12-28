@@ -257,12 +257,6 @@ fun ResultsScreen(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
                                         SecondaryButton(
-                                            text = if (isHindi) "रिपोर्ट कार्ड" else "Report Card",
-                                            icon = Icons.Rounded.School,
-                                            onClick = { officialReportExam = resultsState.data.firstOrNull() },
-                                            testTag = "results_official_card_button",
-                                        )
-                                        SecondaryButton(
                                             text = if (isHindi) "रिपोर्ट शेयर" else "Share Report",
                                             icon = Icons.Rounded.Share,
                                             onClick = {
@@ -341,12 +335,14 @@ fun ResultsScreen(
                         itemsIndexed(
                             items = resultsState.data,
                             key = { idx, exam -> "result_${exam.resultId}_$idx" },
-                        ) { _, exam ->
+                        ) { idx, exam ->
                             ExamResultCard(
                                 exam = exam,
                                 isHindi = isHindi,
                                 isDemoSession = isDemoSession,
+                                isFirstCard = idx == 0,
                                 onOpenDetail = { selectedResult = exam },
+                                onOpenOfficialCard = { officialReportExam = exam },
                             )
                         }
                         if (resultsState.data.isNotEmpty()) {
@@ -436,7 +432,9 @@ private fun ExamResultCard(
     exam: ExamResult,
     isHindi: Boolean,
     isDemoSession: Boolean,
+    isFirstCard: Boolean,
     onOpenDetail: () -> Unit,
+    onOpenOfficialCard: () -> Unit,
 ) {
     InfoCard(
         elevated = true,
@@ -552,7 +550,7 @@ private fun ExamResultCard(
         val hasMarksCardDetails = exam.subjects.isNotEmpty() ||
             exam.remarksHi.isNotBlank() ||
             exam.remarksEn.isNotBlank()
-        if (isDemoSession || hasMarksCardDetails) {
+        if (isDemoSession || hasMarksCardDetails || exam.percentage.isFinite()) {
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -562,11 +560,22 @@ private fun ExamResultCard(
                 if (isDemoSession) {
                     DemoBadge()
                 }
-                if (hasMarksCardDetails) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                ) {
+                    if (hasMarksCardDetails) {
+                        SecondaryButton(
+                            text = stringResource(R.string.results_open_detail),
+                            onClick = onOpenDetail,
+                            testTag = "open_result_button_${exam.resultId}",
+                        )
+                    }
                     SecondaryButton(
-                        text = stringResource(R.string.results_open_detail),
-                        onClick = onOpenDetail,
-                        testTag = "open_result_button_${exam.resultId}",
+                        text = if (isHindi) "रिपोर्ट कार्ड" else "Report Card",
+                        icon = Icons.Rounded.School,
+                        onClick = onOpenOfficialCard,
+                        testTag = if (isFirstCard) "results_official_card_button" else "results_official_card_button_${exam.resultId}",
                     )
                 }
             }

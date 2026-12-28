@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.parent.model.AttendanceStatus
@@ -237,10 +238,12 @@ class ParentRound7ReportsAndFeedbackTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("official_report_card_identity_header").assertIsDisplayed()
-        composeRule.onNodeWithTag("official_report_pdf_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("official_report_card_identity_header").performScrollTo().assertIsDisplayed()
         val headerBounds = composeRule.onNodeWithTag("official_report_card_identity_header").getUnclippedBoundsInRoot()
         assertTrue("Report header must fit 320dp width: $headerBounds", headerBounds.right <= 320.dp)
+        composeRule.onNodeWithTag("official_report_pdf_button").performScrollTo().assertIsDisplayed()
+        val pdfBounds = composeRule.onNodeWithTag("official_report_pdf_button").getUnclippedBoundsInRoot()
+        assertTrue("PDF button must fit 320dp width: $pdfBounds", pdfBounds.right <= 320.dp)
     }
 
     @Test
@@ -281,9 +284,9 @@ class ParentRound7ReportsAndFeedbackTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("parent_leave_from_date").assertIsDisplayed()
-        composeRule.onNodeWithTag("parent_feedback_input").assertIsDisplayed()
-        composeRule.onNodeWithTag("parent_feedback_submit_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_leave_from_date").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_feedback_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_feedback_submit_button").performScrollTo().assertIsDisplayed()
         val submitBounds = composeRule.onNodeWithTag("parent_feedback_submit_button").getUnclippedBoundsInRoot()
         assertTrue("Submit CTA must fit 320dp width: $submitBounds", submitBounds.right <= 320.dp)
     }

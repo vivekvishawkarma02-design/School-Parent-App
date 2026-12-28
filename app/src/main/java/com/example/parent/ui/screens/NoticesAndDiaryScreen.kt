@@ -215,38 +215,6 @@ fun NoticesAndDiaryScreen(
                     return@LazyColumn
                 }
 
-                item(key = "notices_feedback_desk_card") {
-                    InfoCard(
-                        elevated = false,
-                        testTag = "notices_feedback_desk_card",
-                    ) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
-                                Text(
-                                    text = if (isHindi) "स्कूल डेस्क, फ़ीडबैक व अवकाश" else "Feedback, Leave & School Desk",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = if (isHindi) "अवकाश अनुरोध, फ़ीस/बस प्रश्न या उत्तर ट्रैक करें।" else "Send leave dates, feedback or track school office replies.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            SecondaryButton(
-                                text = if (isHindi) "डेस्क खोलें" else "Open Desk",
-                                onClick = { showFeedbackSheet = true },
-                                testTag = "notices_open_feedback_desk_button",
-                            )
-                        }
-                    }
-                }
-
                 if (selectedSegment == 0) {
                     when (noticesState) {
                         ScreenDataState.Loading -> item(key = "notices_loading") {
@@ -536,6 +504,38 @@ fun NoticesAndDiaryScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+
+                item(key = "notices_feedback_desk_card") {
+                    InfoCard(
+                        elevated = false,
+                        testTag = "notices_feedback_desk_card",
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
+                                Text(
+                                    text = if (isHindi) "स्कूल डेस्क, फ़ीडबैक व अवकाश" else "Feedback, Leave & School Desk",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = if (isHindi) "अवकाश अनुरोध, फ़ीस/बस प्रश्न या उत्तर ट्रैक करें।" else "Send leave dates, feedback or track school office replies.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            SecondaryButton(
+                                text = if (isHindi) "डेस्क खोलें" else "Open Desk",
+                                onClick = { showFeedbackSheet = true },
+                                testTag = "notices_open_feedback_desk_button",
+                            )
                         }
                     }
                 }
