@@ -115,6 +115,8 @@ fun TimetableScreen(
     nowMsProvider: () -> Long = System::currentTimeMillis,
     enableLiveTicker: Boolean = true,
     isOffline: Boolean = false,
+    childName: String = "",
+    schoolName: String = "",
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -288,8 +290,8 @@ fun TimetableScreen(
                                 FilledTonalIconButton(
                                     onClick = {
                                         val pdfBytes = ParentSchedulePdfExports.buildTimetablePdfBytes(
-                                            childName = classLabel.ifBlank { "Student" },
-                                            schoolName = "School Timetable",
+                                            childName = childName.ifBlank { classLabel.ifBlank { if (isHindi) "छात्र" else "Student" } },
+                                            schoolName = schoolName.ifBlank { if (isHindi) "स्कूल समय-सारिणी" else "School Timetable" },
                                             classLabel = classLabel,
                                             timetable = data,
                                         )
@@ -298,8 +300,8 @@ fun TimetableScreen(
                                             fileName = "Timetable_${classLabel.ifBlank { "Class" }}",
                                             pdfBytes = pdfBytes,
                                             chooserTitle = chooserTitle,
-                                            shareSubject = "$classLabel Timetable PDF",
-                                            shareText = "Weekly timetable PDF attached.",
+                                            shareSubject = if (isHindi) "$classLabel समय-सारिणी PDF" else "$classLabel Timetable PDF",
+                                            shareText = if (isHindi) "साप्ताहिक समय-सारिणी PDF संलग्न है।" else "Weekly timetable PDF attached.",
                                         )
                                     },
                                     modifier = Modifier
