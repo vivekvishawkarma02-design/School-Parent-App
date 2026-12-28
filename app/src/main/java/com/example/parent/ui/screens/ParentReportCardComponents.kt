@@ -55,6 +55,7 @@ import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.util.ParentReportPdfGenerator
 import java.util.Locale
 import kotlin.math.abs
 
