@@ -598,7 +598,7 @@ private fun NoticeListCard(
         onClick = onClick,
         testTag = "notice_card_${notice.id}",
     ) {
-        val rawCategory = (if (isHindi) notice.categoryHi else notice.categoryEn).trim()
+        val rawCategory = (parentUiStr(isHindi, notice.categoryHi, notice.categoryEn)).trim()
         val noticeCategoryLabel = when {
             notice.isImportant -> stringResource(R.string.priority_important)
             rawCategory.isNotBlank() -> rawCategory
@@ -668,14 +668,14 @@ private fun NoticeListCard(
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         }
         Text(
-            text = if (isHindi) notice.titleHi else notice.titleEn,
+            text = parentUiStr(isHindi, notice.titleHi, notice.titleEn),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        val noticeBody = (if (isHindi) notice.bodyHi else notice.bodyEn).trim()
+        val noticeBody = (parentUiStr(isHindi, notice.bodyHi, notice.bodyEn)).trim()
         if (noticeBody.isNotBlank()) {
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
             Text(
@@ -726,7 +726,7 @@ private fun DiaryListCard(
         onClick = onClick,
         testTag = "diary_card_${entry.id}",
     ) {
-        val diarySubject = (if (isHindi) entry.subjectHi else entry.subjectEn).trim()
+        val diarySubject = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn)).trim()
         val formattedDiaryDue = ParentDisplayFormatters.formatDate(
             raw = entry.dueDate,
             isHindi = isHindi,
@@ -782,14 +782,14 @@ private fun DiaryListCard(
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         }
         Text(
-            text = if (isHindi) entry.titleHi else entry.titleEn,
+            text = parentUiStr(isHindi, entry.titleHi, entry.titleEn),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        val diaryDescription = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
+        val diaryDescription = (parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn)).trim()
         if (diaryDescription.isNotBlank()) {
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
             val segments = ParentDisplayFormatters.parseDiaryLines(diaryDescription)

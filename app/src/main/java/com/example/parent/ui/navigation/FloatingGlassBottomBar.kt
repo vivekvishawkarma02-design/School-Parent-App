@@ -186,9 +186,18 @@ fun FloatingGlassBottomBar(
     ) {
         val bottomInset = rememberNavigationAndCutoutBottomInsets()
 
+        val archOuterSpec = LocalParentPatternArchSpec.current
+        val archOuterPalette = LocalParentPatternPalette.current
+        val dockedBgMod = if (!archOuterSpec.floatingBottomBarPreferred) {
+            Modifier.background(archOuterPalette.navBg)
+        } else {
+            Modifier
+        }
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(dockedBgMod)
                 .windowInsetsPadding(bottomInset),
         ) {
             val archSpec = LocalParentPatternArchSpec.current

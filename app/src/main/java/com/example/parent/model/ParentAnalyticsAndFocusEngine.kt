@@ -104,7 +104,7 @@ object ParentAnalyticsAndFocusEngine {
             for (sub in exam.subjects) {
                 if (sub.maxMarks <= 0) continue
                 val pct = ((sub.obtained / sub.maxMarks.toDouble()) * 100.0).coerceIn(0.0, 100.0)
-                val label = (if (isHindi) sub.subjectHi else sub.subjectEn)
+                val label = (parentUiStr(isHindi, sub.subjectHi, sub.subjectEn))
                     .ifBlank { sub.subjectEn.ifBlank { sub.subjectHi } }
                     .ifBlank { "Subject" }
                 val cur = subjectAcc[label] ?: (0.0 to 0)
@@ -149,7 +149,7 @@ object ParentAnalyticsAndFocusEngine {
             val key = sub.subjectEn.ifBlank { sub.subjectHi }.trim().lowercase(Locale.US)
             val prevPct = prevByKey[key] ?: return@mapNotNull null
             val latestPct = ((sub.obtained / sub.maxMarks.toDouble()) * 100.0).coerceIn(0.0, 100.0)
-            val label = (if (isHindi) sub.subjectHi else sub.subjectEn)
+            val label = (parentUiStr(isHindi, sub.subjectHi, sub.subjectEn))
                 .ifBlank { sub.subjectEn.ifBlank { sub.subjectHi } }
                 .ifBlank { "Subject" }
             val marksText = "${sub.obtained.let { if (it % 1.0 == 0.0) it.toInt().toString() else String.format(Locale.US, "%.1f", it) }}/${sub.maxMarks}"

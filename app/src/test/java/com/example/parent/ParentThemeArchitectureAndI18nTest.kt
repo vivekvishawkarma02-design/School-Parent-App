@@ -133,5 +133,14 @@ class ParentThemeArchitectureAndI18nTest {
             assertTrue("Expected non-blank translation for $lc", translated.isNotBlank())
             assertNotEquals("Expected localized text for $lc", "Absent", translated)
         }
+        assertEquals(5, ParentUiPattern.flagshipPatterns.size)
+        all13Langs.forEach { lc ->
+            val reply = com.example.parent.ui.components.ParentSupportChatbotEngine.reply("fees", lc, isHindi = lc == "hi")
+            assertTrue("Expected Parent chatbot reply for $lc", reply.isNotBlank())
+            if (lc != "en") {
+                val enReply = com.example.parent.ui.components.ParentSupportChatbotEngine.reply("fees", "en", isHindi = false)
+                assertNotEquals("Expected localized Parent chatbot reply for $lc", enReply, reply)
+            }
+        }
     }
 }

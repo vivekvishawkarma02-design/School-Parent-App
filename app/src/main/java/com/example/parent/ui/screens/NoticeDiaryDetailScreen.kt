@@ -51,6 +51,7 @@ import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
+import com.example.parent.model.i18n.parentUiStr
 
 sealed interface DetailPayload {
     data class Notice(val item: NoticeItem) : DetailPayload
@@ -103,7 +104,7 @@ fun NoticeDiaryDetailScreen(
                 when (payload) {
                     is DetailPayload.Notice -> {
                         val item = payload.item
-                        val categoryText = (if (isHindi) item.categoryHi else item.categoryEn).trim()
+                        val categoryText = (parentUiStr(isHindi, item.categoryHi, item.categoryEn)).trim()
                         if (categoryText.isNotBlank()) {
                             DesignStatusChip(
                                 text = categoryText,
@@ -112,7 +113,7 @@ fun NoticeDiaryDetailScreen(
                             Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                         }
                         Text(
-                            text = if (isHindi) item.titleHi else item.titleEn,
+                            text = parentUiStr(isHindi, item.titleHi, item.titleEn),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -129,7 +130,7 @@ fun NoticeDiaryDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        val noticeBody = (if (isHindi) item.bodyHi else item.bodyEn).trim()
+                        val noticeBody = (parentUiStr(isHindi, item.bodyHi, item.bodyEn)).trim()
                         if (noticeBody.isNotBlank()) {
                             Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                             HorizontalDivider()
@@ -144,7 +145,7 @@ fun NoticeDiaryDetailScreen(
 
                     is DetailPayload.Diary -> {
                         val item = payload.item
-                        val subjectText = (if (isHindi) item.subjectHi else item.subjectEn).trim()
+                        val subjectText = (parentUiStr(isHindi, item.subjectHi, item.subjectEn)).trim()
                         if (subjectText.isNotBlank() || item.hasAttachment) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
@@ -168,7 +169,7 @@ fun NoticeDiaryDetailScreen(
                             Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                         }
                         Text(
-                            text = if (isHindi) item.titleHi else item.titleEn,
+                            text = parentUiStr(isHindi, item.titleHi, item.titleEn),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -197,7 +198,7 @@ fun NoticeDiaryDetailScreen(
                                 },
                             )
                         }
-                        val descriptionText = (if (isHindi) item.descriptionHi else item.descriptionEn).trim()
+                        val descriptionText = (parentUiStr(isHindi, item.descriptionHi, item.descriptionEn)).trim()
                         if (descriptionText.isNotBlank()) {
                             Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                             HorizontalDivider()
@@ -241,10 +242,10 @@ fun NoticeDiaryDetailScreen(
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.md))
                 val meetingUrl = when (payload) {
                     is DetailPayload.Diary -> ScreenViewStateMappers.extractOnlineClassUrl(
-                        if (isHindi) payload.item.descriptionHi else payload.item.descriptionEn,
+                        parentUiStr(isHindi, payload.item.descriptionHi, payload.item.descriptionEn),
                     ) ?: ScreenViewStateMappers.extractOnlineClassUrl(payload.item.descriptionEn)
                     is DetailPayload.Notice -> ScreenViewStateMappers.extractOnlineClassUrl(
-                        if (isHindi) payload.item.bodyHi else payload.item.bodyEn,
+                        parentUiStr(isHindi, payload.item.bodyHi, payload.item.bodyEn),
                     )
                 }
                 if (meetingUrl != null) {
@@ -271,8 +272,8 @@ fun NoticeDiaryDetailScreen(
                     is DetailPayload.Diary -> LearningScheduleHelpers.buildShareDiaryText(payload.item, isHindi = isHindi)
                     is DetailPayload.Notice -> {
                         val item = payload.item
-                        val title = if (isHindi) item.titleHi else item.titleEn
-                        val body = if (isHindi) item.bodyHi else item.bodyEn
+                        val title = parentUiStr(isHindi, item.titleHi, item.titleEn)
+                        val body = parentUiStr(isHindi, item.bodyHi, item.bodyEn)
                         val date = ParentDisplayFormatters.formatDate(item.dateLabel, isHindi = isHindi)
                             .takeIf { it.isNotBlank() && it != "—" }
                         listOfNotNull(title, date, body.takeIf { it.isNotBlank() }).joinToString("\n\n")

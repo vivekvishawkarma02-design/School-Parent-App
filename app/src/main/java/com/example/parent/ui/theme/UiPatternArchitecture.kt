@@ -679,6 +679,13 @@ fun ParentPatternMiniMockup(
     val frameShape = parentCardShape(spec)
     val tileShape = parentShapeFor(spec, spec.cornerSmallDp)
     val navShape = parentNavIndicatorShape(spec)
+    val badgeLabel = when (spec.pattern) {
+        ParentUiPattern.CLEAN_PAPER -> "LEDGER"
+        ParentUiPattern.CLASSIC_SLATE -> "SWISS"
+        ParentUiPattern.MIDNIGHT_CYBER -> "HUD"
+        ParentUiPattern.WARM_PARCHMENT -> "FOLIO"
+        else -> "GLASS"
+    }
 
     Surface(
         shape = frameShape,
@@ -704,17 +711,18 @@ fun ParentPatternMiniMockup(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isHindi) pattern.labelHi else pattern.labelEn,
+                    text = parentUiStr(isHindi, pattern.labelHi, pattern.labelEn),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = if (spec.useSerifHeadings) FontFamily.Serif else PlusJakartaFontFamily,
                         fontWeight = if (spec.heavyDisplayWeight) FontWeight.ExtraBold else FontWeight.Bold
                     ),
                     color = palette.textPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = parentUiStr(isHindi, "सक्रिय", "ACTIVE"),
+                    text = badgeLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = if (spec.useMonospaceMetrics) FontFamily.Monospace else PlusJakartaFontFamily
                     ),

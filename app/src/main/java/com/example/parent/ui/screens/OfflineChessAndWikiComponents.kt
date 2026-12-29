@@ -181,7 +181,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
     val articles = remember(summary, isHindi) { buildChildWikiArticles(summary, isHindi) }
     var selectedTopicIdx by remember { mutableIntStateOf(0) }
     val activeArticle = articles[selectedTopicIdx.coerceIn(0, articles.lastIndex)]
-    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
+    val childName = summary?.let { parentUiStr(isHindi, it.child.nameHi, it.child.nameEn) }
         ?: parentUiStr(isHindi, "छात्र", "Student")
 
     InfoCard(

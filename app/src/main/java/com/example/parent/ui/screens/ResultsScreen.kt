@@ -218,7 +218,7 @@ fun ResultsScreen(
                                         appendLine("${if (isHindi) "औसत" else "Average"}: $avgLabel | ${if (isHindi) "सर्वश्रेष्ठ" else "Highest"}: $bestLabel | ${resultsState.data.size} ${if (isHindi) "परीक्षाएँ" else "Exams"}")
                                         appendLine("---")
                                         resultsState.data.forEach { ex ->
-                                            val title = if (isHindi) ex.examNameHi else ex.examNameEn
+                                            val title = parentUiStr(isHindi, ex.examNameHi, ex.examNameEn)
                                             val pct = ParentDisplayFormatters.safePercentage(ex.percentage)
                                             val marks = if (ex.totalMax > 0) " (${ParentDisplayFormatters.formatScoreNumber(ex.totalObtained)}/${ex.totalMax})" else ""
                                             appendLine("• $title: $pct%$marks ${ex.grade}")
@@ -454,7 +454,7 @@ private fun ExamResultCard(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
             ) {
                 Text(
-                    text = if (isHindi) exam.examNameHi else exam.examNameEn,
+                    text = parentUiStr(isHindi, exam.examNameHi, exam.examNameEn),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -534,7 +534,7 @@ private fun ExamResultCard(
                     subject.maxMarks,
                 )
                 DesignKeyValueRow(
-                    label = if (isHindi) subject.subjectHi else subject.subjectEn,
+                    label = parentUiStr(isHindi, subject.subjectHi, subject.subjectEn),
                     value = if (subject.grade.isNotBlank()) "$marksLabel (${subject.grade})" else marksLabel,
                     stackThreshold = 340.dp,
                 )
@@ -606,19 +606,19 @@ private fun ExamResultDetailSheet(
     val summaryExportText = remember(exam, realChildName, realSchoolName, realClassLabel, isHindi) {
         buildString {
             appendLine("$realSchoolName · $realChildName ($realClassLabel)")
-            appendLine(if (isHindi) exam.examNameHi else exam.examNameEn)
+            appendLine(parentUiStr(isHindi, exam.examNameHi, exam.examNameEn))
             appendLine("${ParentDisplayFormatters.safePercentage(exam.percentage)}% ${exam.grade}")
             exam.subjects.forEach { s ->
-                val label = if (isHindi) s.subjectHi else s.subjectEn
+                val label = parentUiStr(isHindi, s.subjectHi, s.subjectEn)
                 appendLine("• $label: ${ParentDisplayFormatters.formatScoreNumber(s.obtained)}/${s.maxMarks} ${s.grade}")
             }
-            val remarks = if (isHindi) exam.remarksHi else exam.remarksEn
+            val remarks = parentUiStr(isHindi, exam.remarksHi, exam.remarksEn)
             if (remarks.isNotBlank()) appendLine(remarks)
         }.trim()
     }
     FormModalSheet(
         title = stringResource(R.string.results_detail_title),
-        subtitle = if (isHindi) exam.examNameHi else exam.examNameEn,
+        subtitle = parentUiStr(isHindi, exam.examNameHi, exam.examNameEn),
         onDismissRequest = onClose,
         testTag = "result_detail_dialog",
         actions = {
@@ -688,10 +688,10 @@ private fun ExamResultDetailSheet(
                         runCatching {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, if (isHindi) exam.examNameHi else exam.examNameEn)
+                                putExtra(Intent.EXTRA_SUBJECT, parentUiStr(isHindi, exam.examNameHi, exam.examNameEn))
                                 putExtra(Intent.EXTRA_TEXT, summaryExportText)
                             }
-                            context.startActivity(Intent.createChooser(intent, if (isHindi) exam.examNameHi else exam.examNameEn))
+                            context.startActivity(Intent.createChooser(intent, parentUiStr(isHindi, exam.examNameHi, exam.examNameEn)))
                         }
                     },
                     testTag = "result_share_summary_button",
@@ -708,7 +708,7 @@ private fun ExamResultDetailSheet(
                             rollNumber = selectedChild?.child?.rollNumber.orEmpty(),
                             admissionNo = selectedChild?.child?.admissionNo.orEmpty(),
                             attendancePct = selectedChild?.attendanceSummary?.percentage,
-                            institutionLabel = if (isHindi) institutionMode.labelHi else institutionMode.labelEn,
+                            institutionLabel = parentUiStr(isHindi, institutionMode.labelHi, institutionMode.labelEn),
                             result = exam,
                             isHindi = isHindi,
                         )
@@ -741,7 +741,7 @@ private fun ExamResultDetailSheet(
                             0f
                         }
                         DesignKeyValueRow(
-                            label = if (isHindi) subject.subjectHi else subject.subjectEn,
+                            label = parentUiStr(isHindi, subject.subjectHi, subject.subjectEn),
                             value = stringResource(
                                 R.string.results_subject_marks_str_format,
                                 ParentDisplayFormatters.formatScoreNumber(subject.obtained),
@@ -760,7 +760,7 @@ private fun ExamResultDetailSheet(
                     }
                 }
             }
-            val remarksText = if (isHindi) exam.remarksHi else exam.remarksEn
+            val remarksText = parentUiStr(isHindi, exam.remarksHi, exam.remarksEn)
             if (remarksText.isNotBlank()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {

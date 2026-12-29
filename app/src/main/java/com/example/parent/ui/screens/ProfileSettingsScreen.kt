@@ -447,7 +447,7 @@ fun ProfileSettingsScreen(
                             .minimumInteractiveComponentSize()
                             .testTag("parent_ui_pattern_follow_school"),
                     )
-                    ParentUiPattern.entries.forEach { pattern ->
+                    ParentUiPattern.flagshipPatterns.forEach { pattern ->
                         FilterChip(
                             selected = isPatternOverridden && currentPattern == pattern,
                             onClick = {
@@ -456,7 +456,7 @@ fun ProfileSettingsScreen(
                             },
                             label = {
                                 Text(
-                                    text = if (isHindi) pattern.labelHi else pattern.labelEn,
+                                    text = parentUiStr(isHindi, pattern.labelHi, pattern.labelEn),
                                     maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
@@ -471,7 +471,7 @@ fun ProfileSettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 Text(
-                    text = if (isHindi) currentPattern.subtitleHi else currentPattern.subtitleEn,
+                    text = parentUiStr(isHindi, currentPattern.subtitleHi, currentPattern.subtitleEn),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -550,6 +550,11 @@ fun ProfileSettingsScreen(
             SectionHeader(
                 title = stringResource(R.string.profile_help_section),
                 testTag = "profile_help_heading",
+            )
+        }
+        item(key = "profile_support_chatbot_card") {
+            com.example.parent.ui.components.ParentSupportChatbotCard(
+                isHindi = isHindi,
             )
         }
         item(key = "profile_feedback_desk_card") {

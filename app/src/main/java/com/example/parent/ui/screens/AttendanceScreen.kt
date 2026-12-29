@@ -225,7 +225,7 @@ fun AttendanceScreen(
                                             selectedDayDetail = AttendanceDayDetailSelection(
                                                 day = day,
                                                 monthKey = grid.monthKey,
-                                                monthFallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
+                                                monthFallback = parentUiStr(isHindi, grid.monthLabelHi, grid.monthLabelEn),
                                             )
                                         },
                                     )
@@ -589,7 +589,7 @@ private fun AttendanceRecentCalendarCard(
         val gridMonthTitle = ParentDisplayFormatters.formatMonthYear(
             monthKeyOrLabel = grid.monthKey,
             isHindi = isHindi,
-            fallback = if (isHindi) grid.monthLabelHi else grid.monthLabelEn,
+            fallback = parentUiStr(isHindi, grid.monthLabelHi, grid.monthLabelEn),
         )
         if (gridMonthTitle.isNotBlank()) {
             Text(

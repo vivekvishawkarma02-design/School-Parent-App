@@ -16,6 +16,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import com.example.parent.model.i18n.parentUiFmt
+import com.example.parent.model.i18n.parentUiStr
 
 enum class CalendarBucket {
     TODAY,
@@ -507,7 +508,7 @@ object LearningScheduleHelpers {
     fun extractDistinctSubjects(entries: List<DiaryEntry>, isHindi: Boolean): List<String> {
         val seen = LinkedHashSet<String>()
         for (entry in entries) {
-            val label = (if (isHindi) entry.subjectHi else entry.subjectEn)
+            val label = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn))
                 .ifBlank { if (isHindi) entry.subjectEn else entry.subjectHi }
                 .trim()
             if (label.isNotEmpty()) {
@@ -546,7 +547,7 @@ object LearningScheduleHelpers {
                 HomeworkKindFilter.NOTES -> if (entry.kind != DiaryKind.NOTE) continue
             }
 
-            val subjectText = (if (isHindi) entry.subjectHi else entry.subjectEn)
+            val subjectText = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn))
                 .ifBlank { if (isHindi) entry.subjectEn else entry.subjectHi }
                 .trim()
             if (cleanSubject != null && !subjectText.equals(cleanSubject, ignoreCase = true)) {
@@ -556,8 +557,8 @@ object LearningScheduleHelpers {
             if (cleanQuery.isNotEmpty()) {
                 val haystack = buildString {
                     append(subjectText).append(' ')
-                    append(if (isHindi) entry.titleHi else entry.titleEn).append(' ')
-                    append(if (isHindi) entry.descriptionHi else entry.descriptionEn)
+                    append(parentUiStr(isHindi, entry.titleHi, entry.titleEn)).append(' ')
+                    append(parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn))
                 }.lowercase(Locale.ROOT)
                 if (!haystack.contains(cleanQuery)) continue
             }
@@ -616,9 +617,9 @@ object LearningScheduleHelpers {
     }
 
     fun buildShareDiaryText(entry: DiaryEntry, isHindi: Boolean): String {
-        val subject = (if (isHindi) entry.subjectHi else entry.subjectEn).trim()
-        val title = (if (isHindi) entry.titleHi else entry.titleEn).trim()
-        val body = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
+        val subject = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn)).trim()
+        val title = (parentUiStr(isHindi, entry.titleHi, entry.titleEn)).trim()
+        val body = (parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn)).trim()
         val assigned = ParentDisplayFormatters.formatDate(entry.assignedDate, isHindi = isHindi)
             .takeIf { it.isNotBlank() && it != "—" }
         val due = ParentDisplayFormatters.formatDate(entry.dueDate, isHindi = isHindi)

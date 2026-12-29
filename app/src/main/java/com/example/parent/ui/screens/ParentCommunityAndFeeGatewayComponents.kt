@@ -103,7 +103,7 @@ internal fun answerParentAiQuery(
     isHindi: Boolean
 ): String {
     val q = query.trim().lowercase()
-    val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
+    val childName = summary?.let { parentUiStr(isHindi, it.child.nameHi, it.child.nameEn) }
         ?: parentUiStr(isHindi, "छात्र", "Student")
     val cls = summary?.child?.className?.ifBlank { parentUiStr(isHindi, "कक्षा", "Class") }
         ?: parentUiStr(isHindi, "कक्षा", "Class")
@@ -169,7 +169,7 @@ fun FeesMultiTemplateAndGatewayCard(
                 )
             }
             DesignStatusChip(
-                text = if (isHindi) style.labelHi else style.labelEn,
+                text = parentUiStr(isHindi, style.labelHi, style.labelEn),
                 tone = StatusTone.INFO
             )
         }
@@ -187,7 +187,7 @@ fun FeesMultiTemplateAndGatewayCard(
                         style = tpl
                         ParentSuiteLocalPrefs.setFeeCardTemplate(context, tpl.wire)
                     },
-                    label = { Text(if (isHindi) tpl.labelHi else tpl.labelEn) },
+                    label = { Text(parentUiStr(isHindi, tpl.labelHi, tpl.labelEn)) },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 )
             }
@@ -446,7 +446,7 @@ fun ParentCommunityAndAiModalSheet(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val orgId = summary?.child?.orgId.orEmpty()
-    val schoolLabel = summary?.let { if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn }.orEmpty()
+    val schoolLabel = summary?.let { parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn) }.orEmpty()
     val classTag = summary?.child?.className?.ifBlank { "General" } ?: "General"
     var activeTab by remember { mutableIntStateOf(0) }
     var policy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }

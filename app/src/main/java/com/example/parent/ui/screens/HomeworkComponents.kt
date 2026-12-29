@@ -56,6 +56,7 @@ import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -248,7 +249,7 @@ internal fun UpgradedHomeworkEntryCard(
     onClick: () -> Unit,
 ) {
     val isDark = LocalGlassColors.current.isDark
-    val subjectLabel = (if (isHindi) entry.subjectHi else entry.subjectEn)
+    val subjectLabel = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn))
         .ifBlank { if (isHindi) entry.subjectEn else entry.subjectHi }
         .trim()
     val subjectColors = SubjectPalette.colorsForSubject(subjectLabel, isDark = isDark)
@@ -338,14 +339,14 @@ internal fun UpgradedHomeworkEntryCard(
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = if (isHindi) entry.titleHi else entry.titleEn,
+            text = parentUiStr(isHindi, entry.titleHi, entry.titleEn),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             textDecoration = if (isDone) TextDecoration.LineThrough else null,
             color = if (isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
 
-        val description = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
+        val description = (parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn)).trim()
         if (description.isNotBlank()) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(

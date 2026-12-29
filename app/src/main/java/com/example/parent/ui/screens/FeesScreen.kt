@@ -364,7 +364,7 @@ fun FeesScreen(
                                 orgId = orgId,
                                 childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
                                 schoolName = selectedChild?.let {
-                                    if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn
+                                    parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)
                                 }.orEmpty(),
                             )
 
@@ -448,7 +448,7 @@ fun FeesScreen(
             onReceiptViewCompleted()
             activeReceipt = null
         }
-        val receiptTitle = (if (isHindi) receiptToShow.titleHi else receiptToShow.titleEn).trim()
+        val receiptTitle = (parentUiStr(isHindi, receiptToShow.titleHi, receiptToShow.titleEn)).trim()
         val forMonthsLabel = receiptToShow.forMonths.trim().takeIf { it.isNotEmpty() }?.let {
             "${stringResource(R.string.fees_receipt_for_months_label)}: $it"
         }
@@ -532,7 +532,7 @@ fun FeesScreen(
                 )
                 DesignKeyValueRow(
                     label = stringResource(R.string.fees_payment_mode_label),
-                    value = (if (isHindi) receiptToShow.paymentModeHi else receiptToShow.paymentModeEn)
+                    value = (parentUiStr(isHindi, receiptToShow.paymentModeHi, receiptToShow.paymentModeEn))
                         .ifBlank { "—" },
                     stackThreshold = 220.dp,
                 )
@@ -575,7 +575,7 @@ fun FeesScreen(
                             val pdfBytes = ParentReportPdfGenerator.buildFeeReceiptPdfBytes(
                                 childName = selectedChild?.child?.displayName(isHindi)?.ifBlank { "Student" } ?: "Student",
                                 schoolName = selectedChild?.let {
-                                    (if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn).ifBlank { "School Parent Suite" }
+                                    (parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)).ifBlank { "School Parent Suite" }
                                 } ?: "School Parent Suite",
                                 receipt = receiptToShow,
                                 currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
@@ -900,7 +900,7 @@ private fun FeeReceiptCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = if (isHindi) receipt.titleHi else receipt.titleEn,
+                    text = parentUiStr(isHindi, receipt.titleHi, receipt.titleEn),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,

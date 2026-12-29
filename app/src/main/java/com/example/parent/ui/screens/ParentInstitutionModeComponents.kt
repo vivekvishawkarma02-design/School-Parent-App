@@ -114,7 +114,7 @@ fun ParentInstitutionModeSelectorCard(
                 )
             }
             DesignStatusChip(
-                text = if (isHindi) resolvedMode.labelHi else resolvedMode.labelEn,
+                text = parentUiStr(isHindi, resolvedMode.labelHi, resolvedMode.labelEn),
                 tone = when (resolvedMode) {
                     ParentInstitutionMode.COACHING -> StatusTone.INFO
                     ParentInstitutionMode.ACADEMY -> StatusTone.WARNING
@@ -137,7 +137,7 @@ fun ParentInstitutionModeSelectorCard(
                     onClick = { ParentSuiteLocalPrefs.setInstitutionModeOverride(context, mode) },
                     label = {
                         Text(
-                            text = if (isHindi) mode.labelHi else mode.labelEn,
+                            text = parentUiStr(isHindi, mode.labelHi, mode.labelEn),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )

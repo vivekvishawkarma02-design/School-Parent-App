@@ -12,6 +12,7 @@ import com.example.parent.model.NoticeItem
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import java.util.Calendar
 import java.util.Locale
+import com.example.parent.model.i18n.parentUiStr
 
 data class AttendanceAbsentEntry(
     val dayOfMonth: Int,
@@ -179,13 +180,13 @@ object ScreenViewStateMappers {
         if (needle.isEmpty()) return byKind
         return byKind.filter { entry ->
             val fields = listOf(
-                if (isHindi) entry.subjectHi else entry.subjectEn,
+                parentUiStr(isHindi, entry.subjectHi, entry.subjectEn),
                 entry.subjectEn,
                 entry.subjectHi,
-                if (isHindi) entry.titleHi else entry.titleEn,
+                parentUiStr(isHindi, entry.titleHi, entry.titleEn),
                 entry.titleEn,
                 entry.titleHi,
-                if (isHindi) entry.descriptionHi else entry.descriptionEn,
+                parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn),
             )
             fields.any { it.lowercase(Locale.ROOT).contains(needle) }
         }
@@ -240,10 +241,10 @@ object ScreenViewStateMappers {
         if (needle.isEmpty()) return byFilter
         return byFilter.filter { notice ->
             listOf(
-                if (isHindi) notice.titleHi else notice.titleEn,
+                parentUiStr(isHindi, notice.titleHi, notice.titleEn),
                 notice.titleEn,
                 notice.titleHi,
-                if (isHindi) notice.bodyHi else notice.bodyEn,
+                parentUiStr(isHindi, notice.bodyHi, notice.bodyEn),
                 notice.categoryEn,
                 notice.categoryHi,
             ).any { it.lowercase(Locale.ROOT).contains(needle) }

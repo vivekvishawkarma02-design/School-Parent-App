@@ -300,6 +300,14 @@ enum class ParentUiPattern(
     );
 
     companion object {
+        val flagshipPatterns: List<ParentUiPattern> = listOf(
+            AURORA_GLASS,
+            CLEAN_PAPER,
+            CLASSIC_SLATE,
+            MIDNIGHT_CYBER,
+            WARM_PARCHMENT
+        )
+
         fun fromWire(raw: String?): ParentUiPattern =
             entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: AURORA_GLASS
     }

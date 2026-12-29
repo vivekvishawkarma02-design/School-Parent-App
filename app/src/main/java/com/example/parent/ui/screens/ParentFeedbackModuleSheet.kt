@@ -184,7 +184,7 @@ fun ParentFeedbackDeskContent(
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { selectedCategory = cat },
-                    label = { Text(if (isHindi) cat.labelHi else cat.labelEn) },
+                    label = { Text(parentUiStr(isHindi, cat.labelHi, cat.labelEn)) },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("parent_feedback_category_${cat.name.lowercase()}"),
@@ -218,9 +218,9 @@ fun ParentFeedbackDeskContent(
                     selected = false,
                     onClick = {
                         selectedCategory = tmpl.category
-                        draftText = (if (isHindi) tmpl.bodyHi else tmpl.bodyEn).take(200)
+                        draftText = (parentUiStr(isHindi, tmpl.bodyHi, tmpl.bodyEn)).take(200)
                     },
-                    label = { Text(if (isHindi) tmpl.chipHi else tmpl.chipEn) },
+                    label = { Text(parentUiStr(isHindi, tmpl.chipHi, tmpl.chipEn)) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
@@ -380,7 +380,7 @@ fun ParentFeedbackDeskContent(
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
                         ) {
                             DesignStatusChip(
-                                text = if (isHindi) thread.category.labelHi else thread.category.labelEn,
+                                text = parentUiStr(isHindi, thread.category.labelHi, thread.category.labelEn),
                                 tone = StatusTone.INFO,
                             )
                             DesignStatusChip(

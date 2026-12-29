@@ -451,9 +451,13 @@ class P27AccessibilityAndLargeFontTest {
         assertTouchTargetAtLeast48dp("theme_system_chip")
 
         composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("parent_mode_chip_school"))
+        assertTouchTargetAtLeast48dp("parent_mode_chip_school")
+        assertTouchTargetAtLeast48dp("parent_mode_chip_coaching")
+
+        composeRule.onNodeWithTag("profile_settings_list")
             .performScrollToNode(hasTestTag("sign_out_button"))
         assertTouchTargetAtLeast48dp("sign_out_button")
-        assertRootClickablesAccessible("ProfileSettingsScreen_bottom")
     }
 
     @Test

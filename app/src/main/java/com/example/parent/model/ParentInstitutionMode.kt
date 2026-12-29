@@ -100,7 +100,7 @@ object ParentInstitutionModeResolver {
             .map { (track, items) ->
                 ParentBatchGroupSummary(
                     trackName = track,
-                    childNames = items.map { if (isHindi) it.child.nameHi else it.child.nameEn },
+                    childNames = items.map { parentUiStr(isHindi, it.child.nameHi, it.child.nameEn) },
                     count = items.size
                 )
             }

@@ -628,7 +628,7 @@ private fun HomeLoadedBody(
                 HomeSummaryCard(
                     title = stringResource(R.string.card_latest_notice),
                     headline = if (latestNotice != null) {
-                        (if (isHindi) latestNotice.titleHi else latestNotice.titleEn)
+                        (parentUiStr(isHindi, latestNotice.titleHi, latestNotice.titleEn))
                             .ifBlank { stringResource(R.string.card_latest_notice) }
                     } else {
                         stringResource(R.string.empty_notices_title)
@@ -649,8 +649,8 @@ private fun HomeLoadedBody(
                 ParentDisplayFormatters.formatDate(raw = it.assignedDate, isHindi = isHindi)
             }?.takeIf { it.isNotBlank() && it != "—" }
             val diaryTitlePreview = latestDiary?.let { entry ->
-                val desc = (if (isHindi) entry.descriptionHi else entry.descriptionEn).trim()
-                val subject = (if (isHindi) entry.subjectHi else entry.subjectEn).trim()
+                val desc = (parentUiStr(isHindi, entry.descriptionHi, entry.descriptionEn)).trim()
+                val subject = (parentUiStr(isHindi, entry.subjectHi, entry.subjectEn)).trim()
                 val firstSegment = ParentDisplayFormatters.parseDiaryLines(desc)
                     .firstOrNull()
                     ?.let { seg -> if (seg.prefix != null) "${seg.prefix} ${seg.text}" else seg.text }
@@ -658,7 +658,7 @@ private fun HomeLoadedBody(
                 listOf(subject, firstSegment.ifBlank { desc })
                     .filter { it.isNotBlank() }
                     .joinToString(" • ")
-                    .ifBlank { if (isHindi) entry.titleHi else entry.titleEn }
+                    .ifBlank { parentUiStr(isHindi, entry.titleHi, entry.titleEn) }
             }
             StaggeredGlassEntrance(index = 8) {
                 HomeSummaryCard(
@@ -680,10 +680,10 @@ private fun HomeLoadedBody(
                 StaggeredGlassEntrance(index = 9) {
                     HomeSummaryCard(
                         title = stringResource(R.string.card_upcoming_event),
-                        headline = if (isHindi) event.titleHi else event.titleEn,
+                        headline = parentUiStr(isHindi, event.titleHi, event.titleEn),
                         subtitle = listOfNotNull(
                             formattedEventDate.takeIf { it.isNotBlank() },
-                            (if (isHindi) event.subtitleHi else event.subtitleEn).takeIf { it.isNotBlank() },
+                            (parentUiStr(isHindi, event.subtitleHi, event.subtitleEn)).takeIf { it.isNotBlank() },
                         ).joinToString(" • ").ifBlank { stringResource(R.string.tap_to_view) },
                         icon = Icons.Rounded.Event,
                         iconTone = StatusTone.SUCCESS,

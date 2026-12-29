@@ -19,6 +19,7 @@ import com.example.parent.ui.screens.TimetableScreen
 import com.example.parent.ui.state.ParentUiState
 import com.example.parent.ui.state.ScreenDataState
 import kotlinx.coroutines.launch
+import com.example.parent.model.i18n.parentUiStr
 
 internal data class HomeworkLocalState(
     val doneEntryIds: Set<String>,
@@ -113,7 +114,7 @@ internal fun TimetableSubScreenContent(
         isOffline = !uiState.isOnline,
         childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
         schoolName = selectedChild?.let {
-            if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn
+            parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)
         }.orEmpty(),
         modifier = modifier,
     )
@@ -153,7 +154,7 @@ internal fun CalendarSubScreenContent(
         isOffline = !uiState.isOnline,
         childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
         schoolName = selectedChild?.let {
-            if (isHindi) it.child.schoolLabelHi else it.child.schoolLabelEn
+            parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)
         }.orEmpty(),
         modifier = modifier,
     )

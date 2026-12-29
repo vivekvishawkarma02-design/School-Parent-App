@@ -184,7 +184,7 @@ fun OfficialReportCardPreviewSheet(
     val rollNumber = selectedChild?.child?.rollNumber.orEmpty()
     val admissionNo = selectedChild?.child?.admissionNo.orEmpty()
     val attendancePct = selectedChild?.attendanceSummary?.percentage
-    val examTitle = (if (isHindi) exam.examNameHi else exam.examNameEn).ifBlank {
+    val examTitle = (parentUiStr(isHindi, exam.examNameHi, exam.examNameEn)).ifBlank {
         exam.examNameEn.ifBlank { exam.examNameHi }
     }
     val summaryText = remember(exam, childName, schoolName, classLabel, attendancePct, isHindi) {
@@ -204,10 +204,10 @@ fun OfficialReportCardPreviewSheet(
             }
             appendLine("---")
             exam.subjects.forEach { s ->
-                val label = if (isHindi) s.subjectHi else s.subjectEn
+                val label = parentUiStr(isHindi, s.subjectHi, s.subjectEn)
                 appendLine("• $label: ${ParentDisplayFormatters.formatScoreNumber(s.obtained)}/${s.maxMarks} ${s.grade}")
             }
-            val remarks = if (isHindi) exam.remarksHi else exam.remarksEn
+            val remarks = parentUiStr(isHindi, exam.remarksHi, exam.remarksEn)
             if (remarks.isNotBlank()) {
                 appendLine("${if (isHindi) "टिप्पणी" else "Remarks"}: $remarks")
             }
@@ -328,7 +328,7 @@ fun OfficialReportCardPreviewSheet(
                         0f
                     }
                     DesignKeyValueRow(
-                        label = if (isHindi) subject.subjectHi else subject.subjectEn,
+                        label = parentUiStr(isHindi, subject.subjectHi, subject.subjectEn),
                         value = stringResource(
                             R.string.results_subject_marks_str_format,
                             ParentDisplayFormatters.formatScoreNumber(subject.obtained),
@@ -347,7 +347,7 @@ fun OfficialReportCardPreviewSheet(
                 }
             }
 
-            val remarks = if (isHindi) exam.remarksHi else exam.remarksEn
+            val remarks = parentUiStr(isHindi, exam.remarksHi, exam.remarksEn)
             if (remarks.isNotBlank()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
@@ -381,7 +381,7 @@ fun OfficialReportCardPreviewSheet(
                             rollNumber = rollNumber,
                             admissionNo = admissionNo,
                             attendancePct = attendancePct,
-                            institutionLabel = if (isHindi) institutionMode.labelHi else institutionMode.labelEn,
+                            institutionLabel = parentUiStr(isHindi, institutionMode.labelHi, institutionMode.labelEn),
                             result = exam,
                             isHindi = isHindi,
                         )

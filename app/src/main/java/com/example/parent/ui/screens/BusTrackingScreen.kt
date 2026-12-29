@@ -912,7 +912,7 @@ private fun BoardingMilestoneChip(
     isHindi: Boolean,
     index: Int,
 ) {
-    val label = if (isHindi) milestone.labelHi else milestone.labelEn
+    val label = parentUiStr(isHindi, milestone.labelHi, milestone.labelEn)
     val text = if (milestone.timeIst.isNotBlank()) "$label ${milestone.timeIst}" else label
     DesignStatusChip(
         text = text,

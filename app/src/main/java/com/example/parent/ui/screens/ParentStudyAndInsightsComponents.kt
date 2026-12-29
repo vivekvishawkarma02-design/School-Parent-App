@@ -285,7 +285,7 @@ private fun StudyFocusModalSheet(
                         selectedPreset = preset
                         remainingSeconds = preset.minutes * 60
                     },
-                    label = { Text(if (isHindi) preset.labelHi else preset.labelEn) },
+                    label = { Text(parentUiStr(isHindi, preset.labelHi, preset.labelEn)) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
@@ -367,9 +367,9 @@ private fun StudyFocusModalSheet(
                 )
                 Text(
                     text = if (showAnswer) {
-                        if (isHindi) card.answerHi else card.answerEn
+                        parentUiStr(isHindi, card.answerHi, card.answerEn)
                     } else {
-                        if (isHindi) card.questionHi else card.questionEn
+                        parentUiStr(isHindi, card.questionHi, card.questionEn)
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
