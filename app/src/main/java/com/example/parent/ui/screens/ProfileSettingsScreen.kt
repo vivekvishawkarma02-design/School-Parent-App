@@ -286,7 +286,7 @@ fun ProfileSettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
-                    com.example.parent.model.ParentRegionalLanguageRegistry.supportedLanguages.forEach { option ->
+                    com.example.parent.model.ParentRegionalLanguageRegistry.featuredLanguages.forEach { option ->
                         val isSel = selectedRegionalCode == option.code
                         val chipTag = when (option.code) {
                             "hi" -> "lang_hindi_chip"

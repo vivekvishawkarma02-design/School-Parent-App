@@ -40,6 +40,10 @@ object ParentRegionalLanguageRegistry {
         ParentRegionalLanguageOption("ur", "اردو", "Urdu")
     )
 
+    /** Top 7 languages shown in UI pickers: English + Hindi + top 5 regional Indian languages. */
+    val featuredLanguages: List<ParentRegionalLanguageOption> = listOf("en", "hi", "bn", "mr", "te", "ta", "gu")
+        .mapNotNull { code -> supportedLanguages.find { it.code == code } }
+
     fun normalizeCode(raw: String?): String {
         val cleaned = raw?.trim()?.lowercase(Locale.US).orEmpty()
         return if (supportedLanguages.any { it.code == cleaned }) cleaned else DEFAULT_CODE

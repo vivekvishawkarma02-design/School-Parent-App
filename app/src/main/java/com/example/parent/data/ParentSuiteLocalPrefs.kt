@@ -33,10 +33,11 @@ object ParentSuiteLocalPrefs {
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun getRegionalLanguageCode(context: Context): String =
-        com.example.parent.model.ParentRegionalLanguageRegistry.normalizeCode(
-            prefs(context).getString(KEY_REGIONAL_LANG_CODE, "en")
-        )
+    fun getRegionalLanguageCode(context: Context): String {
+        val stored = prefs(context).getString(KEY_REGIONAL_LANG_CODE, null)
+        val fallback = if (!stored.isNullOrBlank()) stored else java.util.Locale.getDefault().language
+        return com.example.parent.model.ParentRegionalLanguageRegistry.normalizeCode(fallback)
+    }
 
     fun setRegionalLanguageCode(context: Context, code: String) {
         val clean = com.example.parent.model.ParentRegionalLanguageRegistry.normalizeCode(code)
