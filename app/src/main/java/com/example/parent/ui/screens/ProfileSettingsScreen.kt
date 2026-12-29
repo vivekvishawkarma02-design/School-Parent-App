@@ -307,7 +307,7 @@ fun ProfileSettingsScreen(
                             label = {
                                 Text(
                                     text = option.nativeLabel,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
                             },
@@ -345,7 +345,7 @@ fun ProfileSettingsScreen(
                         label = {
                             Text(
                                 text = stringResource(R.string.theme_system),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         },
@@ -357,7 +357,7 @@ fun ProfileSettingsScreen(
                         label = {
                             Text(
                                 text = stringResource(R.string.theme_light),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         },
@@ -369,7 +369,7 @@ fun ProfileSettingsScreen(
                         label = {
                             Text(
                                 text = stringResource(R.string.theme_dark),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         },
