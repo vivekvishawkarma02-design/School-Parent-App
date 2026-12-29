@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -147,7 +148,8 @@ fun ParentInstitutionModeSelectorCard(
                         null
                     },
                     modifier = Modifier
-                        .widthIn(max = 260.dp)
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp, max = 260.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("parent_mode_chip_${mode.wireValue}")
                 )

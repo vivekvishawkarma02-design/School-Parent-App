@@ -1,6 +1,7 @@
 package com.example.parent.ui.navigation
 
 import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -89,8 +90,11 @@ fun SchoolParentApp(
 ) {
     val navStateViewModel: ParentNavigationStateViewModel = viewModel()
     val context = LocalContext.current
-    val activity = context as? Activity
-    val fragmentActivity = context as? FragmentActivity
+    val activity = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .firstOrNull { it is Activity } as? Activity
+    }
+    val fragmentActivity = activity as? FragmentActivity
     val isHindi = uiState.language == AppLanguage.HINDI
     val reduceMotion = LocalReduceMotion.current
     val (vibrationEnabled, onVibrationToggle) = rememberVibrationPreference()

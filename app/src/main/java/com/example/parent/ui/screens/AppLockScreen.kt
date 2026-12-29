@@ -1,6 +1,7 @@
 package com.example.parent.ui.screens
 
 import android.app.Activity
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +73,10 @@ fun AppLockScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = androidx.compose.runtime.remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .firstOrNull { it is Activity } as? Activity
+    }
 
     // Pressing Back on the lock screen moves the app to background instead of bypassing lock
     BackHandler {

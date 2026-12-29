@@ -1,6 +1,7 @@
 package com.example.parent
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
@@ -139,7 +140,10 @@ private fun LocalizedContextProvider(
             setLocale(locale)
             setLayoutDirection(locale)
         }
-        val wrapped: Context = baseContext.createConfigurationContext(config)
+        val res = baseContext.createConfigurationContext(config).resources
+        val wrapped: Context = object : ContextWrapper(baseContext) {
+            override fun getResources() = res
+        }
         wrapped to config
     }
     val layoutDirection = if (localeCode == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr
