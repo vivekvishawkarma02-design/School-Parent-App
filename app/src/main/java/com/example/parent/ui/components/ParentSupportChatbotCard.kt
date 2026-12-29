@@ -343,8 +343,8 @@ fun ParentSupportChatbotCard(
                     onClick = { appendPair(q, ParentSupportChatbotEngine.answer(faq, langCode, isHindi)) },
                     label = { Text(q, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier
-                        .heightIn(min = DesignTokens.Spacing.minTouchTarget)
-                        .widthIn(min = DesignTokens.Spacing.minTouchTarget, max = 260.dp)
+                        .heightIn(min = DesignTokens.Touch.minTarget)
+                        .widthIn(min = DesignTokens.Touch.minTarget, max = 260.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("parent_faq_chip_${faq.id}"),
                 )
@@ -388,7 +388,7 @@ fun ParentSupportChatbotCard(
             Box(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .size(DesignTokens.Spacing.minTouchTarget)
+                    .size(DesignTokens.Touch.minTarget)
                     .background(palette.primary, parentShapeFor(arch, arch.cornerButtonDp)),
                 contentAlignment = Alignment.Center,
             ) {
