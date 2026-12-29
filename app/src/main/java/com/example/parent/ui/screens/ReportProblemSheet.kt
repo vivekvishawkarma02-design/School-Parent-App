@@ -43,6 +43,7 @@ import com.example.parent.data.LegalSupportConfig
 import com.example.parent.diagnostics.MaskedErrorEntry
 import com.example.parent.diagnostics.SupportReportBuilder
 import com.example.parent.diagnostics.SupportReportInput
+import com.example.parent.model.i18n.parentUiStr
 import com.example.parent.ui.design.AppTextButton
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.FormField
@@ -239,6 +240,8 @@ fun ReportProblemSheet(
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.md))
 
+        val activeCode = com.example.parent.model.ParentRegionalLanguageRegistry.activeLanguageCode.value
+        val isHindi = activeCode == "hi" || baseInput.language.equals("hi", ignoreCase = true)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),

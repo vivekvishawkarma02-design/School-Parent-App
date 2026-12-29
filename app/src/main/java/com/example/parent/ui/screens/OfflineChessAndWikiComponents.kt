@@ -329,20 +329,27 @@ fun OfflineChessModalSheet(
         onDismissRequest = onDismiss,
         testTag = "offline_chess_sheet",
         actions = {
-            SecondaryButton(
-                text = parentUiStr(isHindi, "रीसेट", "New Game"),
-                icon = Icons.Rounded.Refresh,
-                onClick = {
-                    gameState = OfflineChessEngine.initialState()
-                    selectedCoord = null
-                },
-                testTag = "chess_new_game_button"
-            )
-            PrimaryButton(
-                text = parentUiStr(isHindi, "बंद करें", "Done"),
-                onClick = onDismiss,
-                testTag = "chess_close_button"
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+            ) {
+                SecondaryButton(
+                    text = parentUiStr(isHindi, "रीसेट", "New Game"),
+                    icon = Icons.Rounded.Refresh,
+                    onClick = {
+                        gameState = OfflineChessEngine.initialState()
+                        selectedCoord = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "chess_new_game_button"
+                )
+                PrimaryButton(
+                    text = parentUiStr(isHindi, "बंद करें", "Done"),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "chess_close_button"
+                )
+            }
         }
     ) {
         FlowRow(

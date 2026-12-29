@@ -125,7 +125,7 @@ internal fun answerParentAiQuery(
 fun FeesMultiTemplateAndGatewayCard(
     feesSummary: FeesSummary,
     isHindi: Boolean,
-    gatewayEnabled: Boolean = true,
+    gatewayEnabled: Boolean = false,
     orgId: String = "",
     childName: String = "",
     schoolName: String = "",
