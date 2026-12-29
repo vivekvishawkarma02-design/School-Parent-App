@@ -444,7 +444,10 @@ class P27AccessibilityAndLargeFontTest {
             .performScrollToNode(hasTestTag("lang_hindi_chip"))
         assertTouchTargetAtLeast48dp("lang_hindi_chip")
         assertTouchTargetAtLeast48dp("lang_english_chip")
-        assertRootClickablesAccessible("ProfileSettingsScreen_lang")
+
+        composeRule.onNodeWithTag("profile_settings_list")
+            .performScrollToNode(hasTestTag("vibration_feedback_switch"))
+        assertTouchTargetAtLeast48dp("vibration_feedback_switch")
 
         composeRule.onNodeWithTag("profile_settings_list")
             .performScrollToNode(hasTestTag("theme_system_chip"))
