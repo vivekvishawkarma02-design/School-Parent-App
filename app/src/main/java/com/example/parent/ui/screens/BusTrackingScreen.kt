@@ -100,6 +100,7 @@ import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
 import kotlin.math.max
 import kotlin.math.min
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -367,7 +368,7 @@ fun BusTrackingScreen(
                                 testTag = "bus_privacy_note",
                             )
                             SecondaryButton(
-                                text = if (isHindi) "परिवहन डेस्क से संपर्क करें" else "Contact Transport Desk",
+                                text = parentUiStr(isHindi, "परिवहन डेस्क से संपर्क करें", "Contact Transport Desk"),
                                 icon = Icons.Rounded.SupportAgent,
                                 onClick = { showTransportDeskSheet = true },
                                 modifier = Modifier.fillMaxWidth(),
@@ -835,7 +836,7 @@ private fun BusStatusHeadlineCard(
         } else if (onRetry != null && !endedByContract && (uiState.liveState is BusLiveState.Stale || uiState.liveState is BusLiveState.Denied)) {
             Spacer(modifier = Modifier.height(8.dp))
             SecondaryButton(
-                text = if (isHindi) "स्थिति रिफ़्रेश करें" else "Refresh Live Status",
+                text = parentUiStr(isHindi, "स्थिति रिफ़्रेश करें", "Refresh Live Status"),
                 icon = Icons.Rounded.Refresh,
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth(),

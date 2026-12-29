@@ -218,6 +218,8 @@ fun AppTopHeader(
     bottomSpacing: Dp = 8.dp,
 ) {
     val glass = LocalGlassColors.current
+    val archSpec = LocalParentPatternArchSpec.current
+    val archPalette = LocalParentPatternPalette.current
     val supportsGlass = LocalGlassCapability.current.supportsLiquidGlass
     val applyTop = applySystemTopInsets && !LocalTopInsetsConsumed.current
     val topInsets = if (applyTop) {
@@ -225,9 +227,16 @@ fun AppTopHeader(
     } else {
         WindowInsets(0, 0, 0, 0)
     }
+    val headerBg = if (archSpec.supportsLiquidGlass && supportsGlass) {
+        archPalette.navBg.copy(alpha = 0.88f)
+    } else {
+        archPalette.navBg
+    }
 
     val headerModifier = modifier
         .fillMaxWidth()
+        .background(headerBg)
+        .parentTopBarChrome(archSpec, archPalette)
         .windowInsetsPadding(topInsets)
         .then(if (headerTestTag != null) Modifier.testTag(headerTestTag) else Modifier)
         .padding(

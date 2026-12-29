@@ -22,6 +22,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.parent.ui.theme.LocalParentPatternArchSpec
+import com.example.parent.ui.theme.LocalParentPatternPalette
+import com.example.parent.ui.theme.parentButtonShape
 
 @Composable
 fun PrimaryButton(
@@ -32,10 +35,11 @@ fun PrimaryButton(
     icon: ImageVector? = null,
     testTag: String? = null,
 ) {
+    val arch = LocalParentPatternArchSpec.current
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        shape = parentButtonShape(arch),
         contentPadding = PaddingValues(
             horizontal = DesignTokens.Spacing.md,
             vertical = DesignTokens.Spacing.sm,
@@ -68,18 +72,16 @@ fun SecondaryButton(
     contentColor: Color = MaterialTheme.colorScheme.primary,
     testTag: String? = null,
 ) {
+    val arch = LocalParentPatternArchSpec.current
+    val palette = LocalParentPatternPalette.current
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        shape = parentButtonShape(arch),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
         border = BorderStroke(
-            width = 1.dp,
-            color = if (enabled) {
-                MaterialTheme.colorScheme.outlineVariant
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            },
+            width = arch.borderWidthDp.dp,
+            color = if (enabled) palette.border else palette.border.copy(alpha = 0.5f),
         ),
         contentPadding = PaddingValues(
             horizontal = DesignTokens.Spacing.md,
@@ -115,7 +117,7 @@ fun AppTextButton(
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        shape = parentButtonShape(LocalParentPatternArchSpec.current),
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
         contentPadding = PaddingValues(
             horizontal = DesignTokens.Spacing.sm,
@@ -145,7 +147,7 @@ fun DestructiveButton(
     filled: Boolean = true,
     testTag: String? = null,
 ) {
-    val shape = RoundedCornerShape(DesignTokens.Radius.button)
+    val shape = parentButtonShape(LocalParentPatternArchSpec.current)
     val base = modifier
         .defaultMinSize(minWidth = DesignTokens.Touch.minTarget, minHeight = DesignTokens.Touch.minTarget)
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)

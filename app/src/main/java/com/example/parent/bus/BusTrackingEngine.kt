@@ -11,6 +11,8 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 /**
  * Pure domain logic for "Where is my child's bus":
@@ -460,7 +462,7 @@ object BusTrackingEngine {
 
     fun formatBoardingSummary(status: ChildBusStatus, isHindi: Boolean): String {
         return when (status.status) {
-            BusBoardingStatus.WAITING -> if (isHindi) "प्रतीक्षा में" else "Waiting"
+            BusBoardingStatus.WAITING -> parentUiStr(isHindi, "प्रतीक्षा में", "Waiting")
             BusBoardingStatus.BOARDED -> {
                 val time = status.boardedAtMs?.takeIf { it > 0L }?.let { formatIstHhMm(it) }.orEmpty()
                 if (isHindi) {
@@ -477,29 +479,21 @@ object BusTrackingEngine {
                     if (time.isNotEmpty()) "Dropped $time" else "Dropped"
                 }
             }
-            BusBoardingStatus.ABSENT -> if (isHindi) "अनुपस्थित" else "Absent"
+            BusBoardingStatus.ABSENT -> parentUiStr(isHindi, "अनुपस्थित", "Absent")
         }
     }
 
     fun formatEtaLabel(eta: BusEtaEstimate, isHindi: Boolean): String {
         return when {
-            eta.arrivingNow -> if (isHindi) "अभी पहुँच रही है" else "Arriving now"
+            eta.arrivingNow -> parentUiStr(isHindi, "अभी पहुँच रही है", "Arriving now")
             eta.minutes != null -> {
-                val approx = if (isHindi) "अनुमानित" else "approximate"
-                if (isHindi) {
-                    "लगभग ${eta.minutes} मिनट ($approx)"
-                } else {
-                    "About ${eta.minutes} min ($approx)"
-                }
+                val approx = parentUiStr(isHindi, "अनुमानित", "approximate")
+                parentUiFmt(isHindi, "लगभग {0} मिनट ({1})", "About {0} min ({1})", eta.minutes, approx)
             }
             eta.scheduledFallbackTime.isNotBlank() -> {
-                if (isHindi) {
-                    "नियत समय ${eta.scheduledFallbackTime}"
-                } else {
-                    "Scheduled ${eta.scheduledFallbackTime}"
-                }
+                parentUiFmt(isHindi, "नियत समय {0}", "Scheduled {0}", eta.scheduledFallbackTime)
             }
-            else -> if (isHindi) "अनुमानित समय उपलब्ध नहीं" else "Approximate ETA unavailable"
+            else -> parentUiStr(isHindi, "अनुमानित समय उपलब्ध नहीं", "Approximate ETA unavailable")
         }
     }
 
@@ -514,19 +508,19 @@ object BusTrackingEngine {
             }
         } else {
             val rounded = ((meters / 10.0).toInt() * 10).coerceAtLeast(10)
-            if (isHindi) "$rounded मी शेष" else "$rounded m left"
+            parentUiFmt(isHindi, "{0} मी शेष", "{0} m left", rounded)
         }
     }
 
     fun formatUpdatedAgo(ageMinutes: Int, unknown: Boolean, isHindi: Boolean): String {
         if (unknown) {
-            return if (isHindi) "अभी अपडेट हुआ" else "Updated just now"
+            return parentUiStr(isHindi, "अभी अपडेट हुआ", "Updated just now")
         }
         val clamped = ageMinutes.coerceAtLeast(0)
         return when {
-            clamped == 0 -> if (isHindi) "अभी अपडेट हुआ" else "Updated just now"
-            clamped == 1 -> if (isHindi) "1 मिनट पहले अपडेट" else "Updated 1 min ago"
-            else -> if (isHindi) "$clamped मिनट पहले अपडेट" else "Updated $clamped min ago"
+            clamped == 0 -> parentUiStr(isHindi, "अभी अपडेट हुआ", "Updated just now")
+            clamped == 1 -> parentUiStr(isHindi, "1 मिनट पहले अपडेट", "Updated 1 min ago")
+            else -> parentUiFmt(isHindi, "{0} मिनट पहले अपडेट", "Updated {0} min ago", clamped)
         }
     }
 

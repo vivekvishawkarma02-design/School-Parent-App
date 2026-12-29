@@ -76,6 +76,7 @@ import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -520,19 +521,19 @@ fun NoticesAndDiaryScreen(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)) {
                                 Text(
-                                    text = if (isHindi) "स्कूल डेस्क, फ़ीडबैक व अवकाश" else "Feedback, Leave & School Desk",
+                                    text = parentUiStr(isHindi, "स्कूल डेस्क, फ़ीडबैक व अवकाश", "Feedback, Leave & School Desk"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
-                                    text = if (isHindi) "अवकाश अनुरोध, फ़ीस/बस प्रश्न या उत्तर ट्रैक करें।" else "Send leave dates, feedback or track school office replies.",
+                                    text = parentUiStr(isHindi, "अवकाश अनुरोध, फ़ीस/बस प्रश्न या उत्तर ट्रैक करें।", "Send leave dates, feedback or track school office replies."),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             SecondaryButton(
-                                text = if (isHindi) "डेस्क खोलें" else "Open Desk",
+                                text = parentUiStr(isHindi, "डेस्क खोलें", "Open Desk"),
                                 onClick = { showFeedbackSheet = true },
                                 testTag = "notices_open_feedback_desk_button",
                             )

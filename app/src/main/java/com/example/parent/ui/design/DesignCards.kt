@@ -40,14 +40,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.parent.ui.theme.LocalParentPatternArchSpec
+import com.example.parent.ui.theme.LocalParentPatternPalette
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.ui.theme.parentCardChrome
+import com.example.parent.ui.theme.parentShapeFor
 import com.example.parent.ui.theme.rememberPatternCardContainerColor
 import com.example.parent.ui.theme.rememberPatternCardStyle
 import com.example.parent.ui.theme.rememberStatusToneColors
 
-/**
- * Calm flat card container with 16 dp radius and subtle hairline outline (never card-in-card).
- */
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -59,13 +60,11 @@ fun InfoCard(
 ) {
     val (shape, borderStroke) = rememberPatternCardStyle()
     val containerColor = rememberPatternCardContainerColor(elevated = elevated)
+    val arch = LocalParentPatternArchSpec.current
+    val palette = LocalParentPatternPalette.current
     val clickMod = if (onClick != null) {
-        Modifier
-            .minimumInteractiveComponentSize()
-            .clickable(role = Role.Button, onClick = onClick)
-    } else {
-        Modifier
-    }
+        Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button, onClick = onClick)
+    } else Modifier
     Surface(
         shape = shape,
         color = containerColor,
@@ -75,6 +74,7 @@ fun InfoCard(
         border = borderStroke,
         modifier = modifier
             .fillMaxWidth()
+            .parentCardChrome(arch, palette)
             .clip(shape)
             .then(clickMod)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
@@ -116,7 +116,7 @@ fun StatCard(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = parentShapeFor(LocalParentPatternArchSpec.current, LocalParentPatternArchSpec.current.cornerSmallDp),
                 color = toneColors.containerColor,
                 modifier = Modifier.size(28.dp),
             ) {

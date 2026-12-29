@@ -47,6 +47,8 @@ import com.example.parent.ui.theme.StatusTone
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,7 +83,7 @@ internal fun ChildDigitalIdCardSheet(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 SecondaryButton(
-                    text = if (isHindi) "डिजिटल गेट पास शेयर करें" else "Share Digital Gate Pass",
+                    text = parentUiStr(isHindi, "डिजिटल गेट पास शेयर करें", "Share Digital Gate Pass"),
                     icon = Icons.Rounded.Share,
                     onClick = {
                         val sharePass = buildString {
@@ -209,7 +211,7 @@ internal fun ChildDigitalIdCardSheet(
             HorizontalDivider()
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
             DesignStatusChip(
-                text = if (isHindi) "गेट पास ($todayIso): $gatePassCode" else "Gate Pass ($todayIso): $gatePassCode",
+                text = parentUiFmt(isHindi, "गेट पास ({0}): {1}", "Gate Pass ({0}): {1}", todayIso, gatePassCode),
                 tone = StatusTone.INFO,
                 icon = Icons.Rounded.QrCode2,
                 testTag = "digital_id_gate_pass_chip",

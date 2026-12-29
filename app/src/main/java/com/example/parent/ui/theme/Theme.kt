@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.parent.data.ParentSuiteLocalPrefs
@@ -45,35 +46,16 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 val LocalParentUiPattern = staticCompositionLocalOf { ParentUiPattern.AURORA_GLASS }
 
 @Composable
-fun rememberPatternCardStyle(): Pair<RoundedCornerShape, BorderStroke> {
-    val pattern = LocalParentUiPattern.current
-    val isDark = LocalGlassColors.current.isDark
-    val borderColor = if (pattern == ParentUiPattern.AURORA_GLASS) {
-        MaterialTheme.colorScheme.outlineVariant
-    } else {
-        Color(if (isDark) pattern.darkBorderHex else pattern.lightBorderHex)
-    }
-    return RoundedCornerShape(pattern.cardRadiusDp.dp) to BorderStroke(pattern.borderWidthDp.dp, borderColor)
+fun rememberPatternCardStyle(): Pair<Shape, BorderStroke> {
+    val arch = LocalParentPatternArchSpec.current
+    val palette = LocalParentPatternPalette.current
+    return parentCardShape(arch) to BorderStroke(arch.borderWidthDp.dp, palette.border)
 }
 
 @Composable
 fun rememberPatternCardContainerColor(elevated: Boolean): Color {
-    val pattern = LocalParentUiPattern.current
-    val isDark = LocalGlassColors.current.isDark
-    if (pattern == ParentUiPattern.AURORA_GLASS) {
-        return if (elevated) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        }
-    }
-    val hex = when {
-        isDark && elevated -> pattern.darkElevatedHex
-        isDark -> pattern.darkSurfaceHex
-        elevated -> pattern.lightElevatedHex
-        else -> pattern.lightSurfaceHex
-    }
-    return Color(hex)
+    val palette = LocalParentPatternPalette.current
+    return if (elevated) palette.elevatedSurface else palette.surface
 }
 
 val LocalSemanticColors = staticCompositionLocalOf {
@@ -195,12 +177,13 @@ fun SchoolParentTheme(
         GlassCapabilityResolver.detect(context)
     }
 
+    val archSpec = remember(resolvedUiPattern) { parentArchSpecFor(resolvedUiPattern) }
+    val archPalette = remember(archSpec, darkTheme) { resolvedParentPatternPalette(archSpec, darkTheme) }
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        else -> parentColorSchemeFor(archSpec, darkTheme)
     }
 
     val semanticColors = if (darkTheme) {
@@ -219,42 +202,24 @@ fun SchoolParentTheme(
         )
     }
 
-    val glassColors = if (darkTheme) {
-        GlassColors(
-            isDark = true,
-            cardFill = SurfaceContainerDark,
-            cardElevatedFill = SurfaceContainerHighDark,
-            borderTop = OutlineVariantDark,
-            borderBottom = OutlineVariantDark,
-            navBarFill = Color(0xFF0E172B).copy(alpha = 0.84f),
-            shimmerBase = SurfaceVariantDark,
-            shimmerHighlight = SurfaceContainerHighDark,
-        )
-    } else {
-        GlassColors(
-            isDark = false,
-            cardFill = SurfaceContainerLowLight,
-            cardElevatedFill = SurfaceLight,
-            borderTop = OutlineVariantLight,
-            borderBottom = OutlineVariantLight,
-            navBarFill = Color.White.copy(alpha = 0.84f),
-            shimmerBase = SurfaceVariantLight,
-            shimmerHighlight = SurfaceContainerLowLight,
-        )
-    }
-
-    val patternShapes = remember(resolvedUiPattern) {
-        if (resolvedUiPattern == ParentUiPattern.AURORA_GLASS) {
-            GlassShapes
+    val glassColors = GlassColors(
+        isDark = darkTheme,
+        cardFill = archPalette.surface,
+        cardElevatedFill = archPalette.elevatedSurface,
+        borderTop = archPalette.border,
+        borderBottom = archPalette.border,
+        navBarFill = if (archSpec.supportsLiquidGlass) {
+            archPalette.navBg.copy(alpha = 0.88f)
         } else {
-            val r = resolvedUiPattern.cardRadiusDp
-            Shapes(
-                small = RoundedCornerShape((r / 2).coerceAtLeast(6).dp),
-                medium = RoundedCornerShape((r - 2).coerceAtLeast(8).dp),
-                large = RoundedCornerShape(r.dp),
-                extraLarge = RoundedCornerShape((r + 6).dp),
-            )
-        }
+            archPalette.navBg
+        },
+        shimmerBase = archPalette.surfaceVariant,
+        shimmerHighlight = archPalette.elevatedSurface,
+    )
+
+    val patternShapes = remember(archSpec) { parentShapesFor(archSpec) }
+    val resolvedTypography = remember(archSpec, isHindi) {
+        parentTypographyFor(archSpec, isHindi = isHindi)
     }
 
     CompositionLocalProvider(
@@ -263,10 +228,12 @@ fun SchoolParentTheme(
         LocalReduceMotion provides resolvedReduceMotion,
         LocalGlassCapability provides resolvedGlassCapability,
         LocalParentUiPattern provides resolvedUiPattern,
+        LocalParentPatternArchSpec provides archSpec,
+        LocalParentPatternPalette provides archPalette,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = schoolParentTypography(isHindi = isHindi),
+            typography = resolvedTypography,
             shapes = patternShapes,
         ) {
             CompositionLocalProvider(

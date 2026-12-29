@@ -14,9 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parent.ads.AdManager
@@ -38,6 +41,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.example.parent.data.ParentFirestoreProvider.prepareOnAppStart(applicationContext)
+        com.example.parent.model.ParentRegionalLanguageRegistry.setActiveLanguageCode(
+            com.example.parent.data.ParentSuiteLocalPrefs.getRegionalLanguageCode(applicationContext)
+        )
         MaskedErrorLogRegistry.init(applicationContext)
         enableEdgeToEdge()
         viewModel.requestAdConsentOnLaunch(this)
@@ -81,15 +87,21 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            LocalizedContextProvider(language = uiState.language) {
+            val regionalLangCode by com.example.parent.model.ParentRegionalLanguageRegistry.activeLanguageCode.collectAsStateWithLifecycle()
+            val effectiveLangCode = if (regionalLangCode != "en") regionalLangCode else uiState.language.code
+            val isDevanagariScript = effectiveLangCode == "hi" || effectiveLangCode == "mr"
+
+            LocalizedContextProvider(localeCode = effectiveLangCode) {
                 SchoolParentTheme(
                     darkTheme = darkTheme,
-                    isHindi = uiState.language == AppLanguage.HINDI,
+                    isHindi = isDevanagariScript,
                 ) {
-                    SchoolParentApp(
-                        uiState = uiState,
-                        viewModel = viewModel,
-                    )
+                    key(effectiveLangCode) {
+                        SchoolParentApp(
+                            uiState = uiState,
+                            viewModel = viewModel,
+                        )
+                    }
                 }
             }
         }
@@ -114,25 +126,28 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun LocalizedContextProvider(
-    language: AppLanguage,
+    localeCode: String,
     content: @Composable () -> Unit,
 ) {
     val baseContext = LocalContext.current
     val baseConfiguration = LocalConfiguration.current
 
-    val (localizedContext, localizedConfig) = remember(baseContext, baseConfiguration, language) {
-        val locale = Locale.forLanguageTag(language.code)
+    val (localizedContext, localizedConfig) = remember(baseContext, baseConfiguration, localeCode) {
+        val locale = Locale.forLanguageTag(localeCode)
         Locale.setDefault(locale)
         val config = Configuration(baseConfiguration).apply {
             setLocale(locale)
+            setLayoutDirection(locale)
         }
         val wrapped: Context = baseContext.createConfigurationContext(config)
         wrapped to config
     }
+    val layoutDirection = if (localeCode == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr
 
     CompositionLocalProvider(
         LocalContext provides localizedContext,
         LocalConfiguration provides localizedConfig,
+        LocalLayoutDirection provides layoutDirection,
         content = content,
     )
 }

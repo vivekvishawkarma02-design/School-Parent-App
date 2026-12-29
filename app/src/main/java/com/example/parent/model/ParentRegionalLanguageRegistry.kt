@@ -1,5 +1,8 @@
 package com.example.parent.model
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 data class ParentRegionalLanguageOption(
@@ -13,6 +16,13 @@ data class ParentRegionalLanguageOption(
  */
 object ParentRegionalLanguageRegistry {
     const val DEFAULT_CODE = "en"
+
+    private val _activeLanguageCode = MutableStateFlow(DEFAULT_CODE)
+    val activeLanguageCode: StateFlow<String> = _activeLanguageCode.asStateFlow()
+
+    fun setActiveLanguageCode(code: String) {
+        _activeLanguageCode.value = normalizeCode(code)
+    }
 
     val supportedLanguages: List<ParentRegionalLanguageOption> = listOf(
         ParentRegionalLanguageOption("en", "English", "English"),

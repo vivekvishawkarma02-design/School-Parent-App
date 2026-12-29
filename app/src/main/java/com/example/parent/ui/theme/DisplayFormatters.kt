@@ -6,6 +6,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 /**
  * Shared, dependency-free display formatters for dates, months, terms, and full school names.
@@ -290,10 +292,10 @@ object ParentDisplayFormatters {
         }
         val parts = mutableListOf<String>()
         if (classPart.isNotEmpty()) {
-            parts += if (isHindi) "कक्षा $classPart" else "Class $classPart"
+            parts += parentUiFmt(isHindi, "कक्षा {0}", "Class {0}", classPart)
         }
         if (roll.isNotEmpty()) {
-            parts += if (isHindi) "रोल नं. $roll" else "Roll No. $roll"
+            parts += parentUiFmt(isHindi, "रोल नं. {0}", "Roll No. {0}", roll)
         }
         return parts.joinToString(" • ")
     }
@@ -305,7 +307,7 @@ object ParentDisplayFormatters {
     fun formatSchoolName(
         child: ChildProfile,
         isHindi: Boolean,
-        emptyFallback: String = if (isHindi) "स्कूल" else "School",
+        emptyFallback: String = parentUiStr(isHindi, "स्कूल", "School"),
     ): String {
         val preferred = child.displaySchool(isHindi).trim()
         val alternate = child.displaySchool(!isHindi).trim()

@@ -71,6 +71,8 @@ import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 import kotlin.math.abs
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -190,7 +192,7 @@ fun ResultsScreen(
                                 var fullReportCopied by remember { mutableStateOf(false) }
                                 var exportFeedback by remember { mutableStateOf<Pair<StatusTone, String>?>(null) }
                                 val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
-                                    ?: if (isHindi) "छात्र" else "Student"
+                                    ?: parentUiStr(isHindi, "छात्र", "Student")
                                 val realSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() }
                                     ?: "School Parent Suite"
                                 val realClassLabel = selectedChild?.child?.let { p ->
@@ -228,7 +230,7 @@ fun ResultsScreen(
                                     testTag = "results_academic_overview_card",
                                 ) {
                                     Text(
-                                        text = if (isHindi) "शैक्षणिक प्रदर्शन सारांश" else "Academic Performance Overview",
+                                        text = parentUiStr(isHindi, "शैक्षणिक प्रदर्शन सारांश", "Academic Performance Overview"),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -239,15 +241,15 @@ fun ResultsScreen(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
                                         DesignStatusChip(
-                                            text = if (isHindi) "औसत: $avgLabel" else "Average: $avgLabel",
+                                            text = parentUiFmt(isHindi, "औसत: {0}", "Average: {0}", avgLabel),
                                             tone = StatusTone.INFO,
                                         )
                                         DesignStatusChip(
-                                            text = if (isHindi) "सर्वश्रेष्ठ: $bestLabel" else "Highest: $bestLabel",
+                                            text = parentUiFmt(isHindi, "सर्वश्रेष्ठ: {0}", "Highest: {0}", bestLabel),
                                             tone = StatusTone.SUCCESS,
                                         )
                                         DesignStatusChip(
-                                            text = if (isHindi) "${resultsState.data.size} परीक्षाएँ" else "${resultsState.data.size} Exams",
+                                            text = parentUiFmt(isHindi, "{0} परीक्षाएँ", "{0} Exams", resultsState.data.size),
                                             tone = StatusTone.NEUTRAL,
                                         )
                                     }
@@ -257,25 +259,25 @@ fun ResultsScreen(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                     ) {
                                         SecondaryButton(
-                                            text = if (isHindi) "रिपोर्ट शेयर" else "Share Report",
+                                            text = parentUiStr(isHindi, "रिपोर्ट शेयर", "Share Report"),
                                             icon = Icons.Rounded.Share,
                                             onClick = {
                                                 val ok = runCatching {
                                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                                         type = "text/plain"
-                                                        putExtra(Intent.EXTRA_SUBJECT, if (isHindi) "प्रगति रिपोर्ट" else "Progress Report Summary")
+                                                        putExtra(Intent.EXTRA_SUBJECT, parentUiStr(isHindi, "प्रगति रिपोर्ट", "Progress Report Summary"))
                                                         putExtra(Intent.EXTRA_TEXT, fullProgressReportText)
                                                     }
                                                     summaryContext.startActivity(Intent.createChooser(intent, null))
                                                 }.isSuccess
                                                 if (!ok) {
-                                                    exportFeedback = StatusTone.WARNING to if (isHindi) "साझा करने में त्रुटि आई।" else "Could not open share dialog."
+                                                    exportFeedback = StatusTone.WARNING to parentUiStr(isHindi, "साझा करने में त्रुटि आई।", "Could not open share dialog.")
                                                 }
                                             },
                                             testTag = "results_share_full_report_button",
                                         )
                                         SecondaryButton(
-                                            text = if (isHindi) "रिपोर्ट PDF" else "Export PDF",
+                                            text = parentUiStr(isHindi, "रिपोर्ट PDF", "Export PDF"),
                                             icon = Icons.Rounded.Description,
                                             onClick = {
                                                 val pdfBytes = ParentReportPdfGenerator.buildAllResultsPdfBytes(
@@ -292,20 +294,20 @@ fun ResultsScreen(
                                                     context = summaryContext,
                                                     fileName = "progress_report_all.pdf",
                                                     pdfBytes = pdfBytes,
-                                                    chooserTitle = if (isHindi) "प्रगति रिपोर्ट PDF साझा करें" else "Share Progress Report PDF",
-                                                    shareSubject = if (isHindi) "प्रगति रिपोर्ट PDF" else "Academic Progress Report PDF",
-                                                    shareText = if (isHindi) "छात्र का प्रगति रिपोर्ट कार्ड PDF संलग्न है।" else "Attached student progress report PDF.",
+                                                    chooserTitle = parentUiStr(isHindi, "प्रगति रिपोर्ट PDF साझा करें", "Share Progress Report PDF"),
+                                                    shareSubject = parentUiStr(isHindi, "प्रगति रिपोर्ट PDF", "Academic Progress Report PDF"),
+                                                    shareText = parentUiStr(isHindi, "छात्र का प्रगति रिपोर्ट कार्ड PDF संलग्न है।", "Attached student progress report PDF."),
                                                 )
                                                 exportFeedback = if (shared) {
-                                                    StatusTone.SUCCESS to if (isHindi) "PDF रिपोर्ट तैयार हो गई।" else "Progress report PDF ready."
+                                                    StatusTone.SUCCESS to parentUiStr(isHindi, "PDF रिपोर्ट तैयार हो गई।", "Progress report PDF ready.")
                                                 } else {
-                                                    StatusTone.WARNING to if (isHindi) "PDF साझा करने का कोई ऐप उपलब्ध नहीं है।" else "No PDF viewer available to open report."
+                                                    StatusTone.WARNING to parentUiStr(isHindi, "PDF साझा करने का कोई ऐप उपलब्ध नहीं है।", "No PDF viewer available to open report.")
                                                 }
                                             },
                                             testTag = "results_export_pdf_button",
                                         )
                                         SecondaryButton(
-                                            text = if (isHindi) "सारांश कॉपी" else "Copy All",
+                                            text = parentUiStr(isHindi, "सारांश कॉपी", "Copy All"),
                                             icon = Icons.Rounded.ContentCopy,
                                             onClick = {
                                                 runCatching {
@@ -321,7 +323,7 @@ fun ResultsScreen(
                                         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
                                         StatusMessageBox(
                                             tone = StatusTone.SUCCESS,
-                                            message = if (isHindi) "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।" else "Full progress report copied.",
+                                            message = parentUiStr(isHindi, "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।", "Full progress report copied."),
                                         )
                                     } else {
                                         exportFeedback?.let { (tone, msg) ->
@@ -572,7 +574,7 @@ private fun ExamResultCard(
                         )
                     }
                     SecondaryButton(
-                        text = if (isHindi) "रिपोर्ट कार्ड" else "Report Card",
+                        text = parentUiStr(isHindi, "रिपोर्ट कार्ड", "Report Card"),
                         icon = Icons.Rounded.School,
                         onClick = onOpenOfficialCard,
                         testTag = if (isFirstCard) "results_official_card_button" else "results_official_card_button_${exam.resultId}",
@@ -632,7 +634,7 @@ private fun ExamResultDetailSheet(
             if (copiedNotice) {
                 StatusMessageBox(
                     tone = StatusTone.SUCCESS,
-                    message = if (isHindi) "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।" else "Report summary copied to clipboard.",
+                    message = parentUiStr(isHindi, "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।", "Report summary copied to clipboard."),
                 )
             }
             if (isDemoSession) {
@@ -662,13 +664,13 @@ private fun ExamResultDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 SecondaryButton(
-                    text = if (isHindi) "आधिकारिक कार्ड" else "Official Card",
+                    text = parentUiStr(isHindi, "आधिकारिक कार्ड", "Official Card"),
                     icon = Icons.Rounded.School,
                     onClick = onOpenOfficialCard,
                     testTag = "result_detail_official_card_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "रिपोर्ट कॉपी" else "Copy Summary",
+                    text = parentUiStr(isHindi, "रिपोर्ट कॉपी", "Copy Summary"),
                     icon = Icons.Rounded.ContentCopy,
                     onClick = {
                         runCatching {
@@ -680,7 +682,7 @@ private fun ExamResultDetailSheet(
                     testTag = "result_copy_summary_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "शेयर" else "Share",
+                    text = parentUiStr(isHindi, "शेयर", "Share"),
                     icon = Icons.Rounded.Share,
                     onClick = {
                         runCatching {
@@ -695,7 +697,7 @@ private fun ExamResultDetailSheet(
                     testTag = "result_share_summary_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "रिपोर्ट PDF" else "Download PDF",
+                    text = parentUiStr(isHindi, "रिपोर्ट PDF", "Download PDF"),
                     icon = Icons.Rounded.Description,
                     onClick = {
                         val pdfBytes = ParentReportPdfGenerator.buildBilingualVisualExamPdfBytes(
@@ -714,9 +716,9 @@ private fun ExamResultDetailSheet(
                             context = context,
                             fileName = "exam_report_${exam.resultId.ifBlank { "card" }}.pdf",
                             pdfBytes = pdfBytes,
-                            chooserTitle = if (isHindi) "रिपोर्ट कार्ड PDF साझा करें" else "Share Report Card PDF",
+                            chooserTitle = parentUiStr(isHindi, "रिपोर्ट कार्ड PDF साझा करें", "Share Report Card PDF"),
                             shareSubject = exam.examNameEn.ifBlank { "Progress Report PDF" },
-                            shareText = if (isHindi) "परीक्षा रिपोर्ट कार्ड PDF संलग्न है।" else "Attached official exam report card PDF.",
+                            shareText = parentUiStr(isHindi, "परीक्षा रिपोर्ट कार्ड PDF संलग्न है।", "Attached official exam report card PDF."),
                         )
                     },
                     testTag = "result_detail_pdf_button",

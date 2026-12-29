@@ -1,8 +1,6 @@
 package com.example.parent.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -78,6 +76,7 @@ import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -395,7 +394,7 @@ fun ProfileSettingsScreen(
                     androidx.compose.runtime.mutableStateOf(ParentSuiteLocalPrefs.isUiPatternOverridden(context))
                 }
                 Text(
-                    text = if (isHindi) "सूट UI स्टाइल पैटर्न" else "Suite UI Pattern",
+                    text = parentUiStr(isHindi, "सूट UI स्टाइल पैटर्न", "Suite UI Pattern"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -431,38 +430,17 @@ fun ProfileSettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                val previewShape = RoundedCornerShape(currentPattern.cardRadiusDp.dp)
-                val previewBorder = BorderStroke(
-                    currentPattern.borderWidthDp.dp,
-                    androidx.compose.ui.graphics.Color(currentPattern.lightBorderHex)
+                Text(
+                    text = if (isHindi) currentPattern.subtitleHi else currentPattern.subtitleEn,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Surface(
-                    shape = previewShape,
-                    border = previewBorder,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = if (isHindi) {
-                                "सक्रिय स्टाइल: ${currentPattern.labelHi}"
-                            } else {
-                                "Active Style: ${currentPattern.labelEn}"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = if (isHindi) currentPattern.subtitleHi else currentPattern.subtitleEn,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                com.example.parent.ui.theme.ParentPatternMiniMockup(
+                    pattern = currentPattern,
+                    darkMode = com.example.parent.ui.theme.LocalGlassColors.current.isDark,
+                    isHindi = isHindi,
+                )
 
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 HorizontalDivider()
@@ -537,8 +515,8 @@ fun ProfileSettingsScreen(
         item(key = "profile_feedback_desk_card") {
             InfoCard(testTag = "profile_feedback_desk_card") {
                 ListItemRow(
-                    title = if (isHindi) "स्कूल फ़ीडबैक व अवकाश डेस्क" else "Feedback, Leave & School Desk",
-                    subtitle = if (isHindi) "अवकाश अनुरोध, प्रश्न व स्कूल उत्तर ट्रैक करें" else "Send leave requests, queries and track school replies",
+                    title = parentUiStr(isHindi, "स्कूल फ़ीडबैक व अवकाश डेस्क", "Feedback, Leave & School Desk"),
+                    subtitle = parentUiStr(isHindi, "अवकाश अनुरोध, प्रश्न व स्कूल उत्तर ट्रैक करें", "Send leave requests, queries and track school replies"),
                     leadingIcon = Icons.Rounded.NotificationsNone,
                     onClick = { showFeedbackDesk = true },
                     testTag = "profile_open_feedback_desk_button",

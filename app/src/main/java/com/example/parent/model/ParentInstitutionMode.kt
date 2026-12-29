@@ -1,5 +1,7 @@
 package com.example.parent.model
 
+import com.example.parent.model.i18n.parentUiStr
+
 /**
  * Operating mode selected by the parent or auto-detected from synced child batches:
  * - [SCHOOL]: K-12 classes, sections, homework, and exam report cards.
@@ -16,27 +18,27 @@ enum class ParentInstitutionMode(
     COACHING("coaching", "Coaching / Batch", "कोचिंग / बैच");
 
     fun unitLabel(isHindi: Boolean): String = when (this) {
-        SCHOOL -> if (isHindi) "कक्षा" else "Class"
-        ACADEMY -> if (isHindi) "सेमेस्टर / प्रोग्राम" else "Program"
-        COACHING -> if (isHindi) "बैच" else "Batch"
+        SCHOOL -> parentUiStr(isHindi, "कक्षा", "Class")
+        ACADEMY -> parentUiStr(isHindi, "सेमेस्टर / प्रोग्राम", "Program")
+        COACHING -> parentUiStr(isHindi, "बैच", "Batch")
     }
 
     fun resultsHeading(isHindi: Boolean): String = when (this) {
-        SCHOOL -> if (isHindi) "परीक्षा परिणाम" else "Exam Results"
-        ACADEMY -> if (isHindi) "सेमेस्टर परिणाम व ट्रांसक्रिप्ट" else "Semester Results & Transcripts"
-        COACHING -> if (isHindi) "टेस्ट सीरीज़ व बैच परिणाम" else "Test Series & Batch Results"
+        SCHOOL -> parentUiStr(isHindi, "परीक्षा परिणाम", "Exam Results")
+        ACADEMY -> parentUiStr(isHindi, "सेमेस्टर परिणाम व ट्रांसक्रिप्ट", "Semester Results & Transcripts")
+        COACHING -> parentUiStr(isHindi, "टेस्ट सीरीज़ व बैच परिणाम", "Test Series & Batch Results")
     }
 
     fun homeworkHeading(isHindi: Boolean): String = when (this) {
-        SCHOOL -> if (isHindi) "होमवर्क व डायरी" else "Homework & Diary"
-        ACADEMY -> if (isHindi) "असाइनमेंट व नोट्स" else "Assignments & Notes"
-        COACHING -> if (isHindi) "डीपीपी व अभ्यास शीट" else "DPP & Practice Sheets"
+        SCHOOL -> parentUiStr(isHindi, "होमवर्क व डायरी", "Homework & Diary")
+        ACADEMY -> parentUiStr(isHindi, "असाइनमेंट व नोट्स", "Assignments & Notes")
+        COACHING -> parentUiStr(isHindi, "डीपीपी व अभ्यास शीट", "DPP & Practice Sheets")
     }
 
     fun reportCardTitle(isHindi: Boolean): String = when (this) {
-        SCHOOL -> if (isHindi) "आधिकारिक प्रगति रिपोर्ट कार्ड" else "Official Progress Report Card"
-        ACADEMY -> if (isHindi) "आधिकारिक एकेडमिक ट्रांसक्रिप्ट" else "Official Academic Transcript"
-        COACHING -> if (isHindi) "आधिकारिक बैच प्रगति रिपोर्ट" else "Official Batch Progress Report"
+        SCHOOL -> parentUiStr(isHindi, "आधिकारिक प्रगति रिपोर्ट कार्ड", "Official Progress Report Card")
+        ACADEMY -> parentUiStr(isHindi, "आधिकारिक एकेडमिक ट्रांसक्रिप्ट", "Official Academic Transcript")
+        COACHING -> parentUiStr(isHindi, "आधिकारिक बैच प्रगति रिपोर्ट", "Official Batch Progress Report")
     }
 
     companion object {

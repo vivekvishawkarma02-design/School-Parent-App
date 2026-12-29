@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
+import com.example.parent.model.i18n.parentUiStr
 
 data class AttendanceEligibility(
     val attendedDays: Int,
@@ -240,7 +241,7 @@ object ParentReportPdfGenerator {
 
         var y = 116f
         canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
-        canvas.drawText(if (isHindi) "छात्र विवरण व उपस्थिति" else "Student Profile & Attendance", 44f, y, headPaint)
+        canvas.drawText(parentUiStr(isHindi, "छात्र विवरण व उपस्थिति", "Student Profile & Attendance"), 44f, y, headPaint)
         y += 26f
         canvas.drawText("${if (isHindi) "नाम" else "Student"}: $childName", 44f, y, boldTextPaint)
         val meta = listOfNotNull(
@@ -260,11 +261,11 @@ object ParentReportPdfGenerator {
         y += 26f
 
         canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
-        canvas.drawText(if (isHindi) "विषय-वार अंक तालिका" else "Subject-Wise Marks Breakdown", 44f, y, headPaint)
+        canvas.drawText(parentUiStr(isHindi, "विषय-वार अंक तालिका", "Subject-Wise Marks Breakdown"), 44f, y, headPaint)
         y += 24f
-        canvas.drawText(if (isHindi) "विषय" else "SUBJECT", 44f, y, boldTextPaint)
-        canvas.drawText(if (isHindi) "अंक" else "MARKS", 340f, y, boldTextPaint)
-        canvas.drawText(if (isHindi) "ग्रेड" else "GRADE", 475f, y, boldTextPaint)
+        canvas.drawText(parentUiStr(isHindi, "विषय", "SUBJECT"), 44f, y, boldTextPaint)
+        canvas.drawText(parentUiStr(isHindi, "अंक", "MARKS"), 340f, y, boldTextPaint)
+        canvas.drawText(parentUiStr(isHindi, "ग्रेड", "GRADE"), 475f, y, boldTextPaint)
         y += 8f
         canvas.drawLine(36f, y, 559f, y, linePaint)
         y += 18f
@@ -282,7 +283,7 @@ object ParentReportPdfGenerator {
         if (remarks.isNotBlank() && y < 740f) {
             y += 10f
             canvas.drawRect(36f, y - 16f, 559f, y + 8f, sectionBg)
-            canvas.drawText(if (isHindi) "शिक्षक की टिप्पणी" else "Teacher Remarks", 44f, y, headPaint)
+            canvas.drawText(parentUiStr(isHindi, "शिक्षक की टिप्पणी", "Teacher Remarks"), 44f, y, headPaint)
             y += 24f
             canvas.drawText(remarks.take(86), 44f, y, textPaint)
         }

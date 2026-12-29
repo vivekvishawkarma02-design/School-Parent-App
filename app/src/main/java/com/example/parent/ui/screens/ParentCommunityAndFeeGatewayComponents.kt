@@ -74,6 +74,8 @@ import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import org.json.JSONArray
 import org.json.JSONObject
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 enum class ParentFeeCardStyle(
     val wire: String,
@@ -102,43 +104,19 @@ internal fun answerParentAiQuery(
 ): String {
     val q = query.trim().lowercase()
     val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
-        ?: if (isHindi) "छात्र" else "Student"
-    val cls = summary?.child?.className?.ifBlank { if (isHindi) "कक्षा" else "Class" }
-        ?: if (isHindi) "कक्षा" else "Class"
+        ?: parentUiStr(isHindi, "छात्र", "Student")
+    val cls = summary?.child?.className?.ifBlank { parentUiStr(isHindi, "कक्षा", "Class") }
+        ?: parentUiStr(isHindi, "कक्षा", "Class")
     val attPct = summary?.attendanceSummary?.percentage ?: 0
     val dueText = summary?.feesSummary?.effectiveDuePaise?.let { ParentDisplayFormatters.formatRupeesFromPaise(it) } ?: "₹0"
 
     return when {
-        q.isBlank() -> if (isHindi) {
-            "$childName ($cls) की उपस्थिति, फ़ीस, होमवर्क या परीक्षा के बारे में पूछें।"
-        } else {
-            "Ask about $childName ($cls): attendance, pending fees, study tips, or offline mode."
-        }
-        q.contains("fee") || q.contains("due") || q.contains("pay") || q.contains("फ़ीस") -> if (isHindi) {
-            "$childName की शेष फ़ीस: $dueText। UPI रसीद और भुगतान प्रमाण भेजने के लिए फ़ीस → डिजिटल पे खोलें।"
-        } else {
-            "$childName pending fee due: $dueText. Use Fees -> Digital Pay & Receipt Preview to open UPI or send UTR proof."
-        }
-        q.contains("attend") || q.contains("present") || q.contains("उपस्थिति") -> if (isHindi) {
-            "$cls में $childName की वर्तमान उपस्थिति $attPct% है।"
-        } else {
-            "$childName current attendance rate is $attPct% across $cls."
-        }
-        q.contains("video") || q.contains("call") || q.contains("ptm") || q.contains("बैठक") -> if (isHindi) {
-            "अभिभावक PTM वीडियो रूम स्कूल व्यवस्थापक द्वारा नियंत्रित होते हैं और सुरक्षित HTTPS लिंक से खुलते हैं।"
-        } else {
-            "Parent PTM video rooms are controlled by your school admin and launch safely via encrypted HTTPS room links."
-        }
-        q.contains("homework") || q.contains("diary") || q.contains("test") || q.contains("study") || q.contains("होमवर्क") -> if (isHindi) {
-            "$cls के दैनिक रिवीज़न कार्ड और टेस्ट-सीरीज़ सारांश के लिए लर्निंग → होमवर्क व चाइल्ड विकि देखें।"
-        } else {
-            "Check Learning -> Homework & Child Wiki for daily revision cards and batch test-series summaries for $cls."
-        }
-        else -> if (isHindi) {
-            "$childName ($cls): उपस्थिति $attPct%, शेष फ़ीस $dueText। फ़ीस, उपस्थिति, PTM वीडियो या पढ़ाई टिप्स के बारे में पूछें!"
-        } else {
-            "$childName ($cls): Attendance $attPct%, Due Fees $dueText. Ask specifically about fees, attendance, PTM video, or study tips!"
-        }
+        q.isBlank() -> parentUiFmt(isHindi, "{0} ({1}) की उपस्थिति, फ़ीस, होमवर्क या परीक्षा के बारे में पूछें।", "Ask about {0} ({1}): attendance, pending fees, study tips, or offline mode.", childName, cls)
+        q.contains("fee") || q.contains("due") || q.contains("pay") || q.contains("फ़ीस") -> parentUiFmt(isHindi, "{0} की शेष फ़ीस: {1}। UPI रसीद और भुगतान प्रमाण भेजने के लिए फ़ीस → डिजिटल पे खोलें।", "{0} pending fee due: {1}. Use Fees -> Digital Pay & Receipt Preview to open UPI or send UTR proof.", childName, dueText)
+        q.contains("attend") || q.contains("present") || q.contains("उपस्थिति") -> parentUiFmt(isHindi, "{2} में {0} की वर्तमान उपस्थिति {1}% है।", "{0} current attendance rate is {1}% across {2}.", childName, attPct, cls)
+        q.contains("video") || q.contains("call") || q.contains("ptm") || q.contains("बैठक") -> parentUiStr(isHindi, "अभिभावक PTM वीडियो रूम स्कूल व्यवस्थापक द्वारा नियंत्रित होते हैं और सुरक्षित HTTPS लिंक से खुलते हैं।", "Parent PTM video rooms are controlled by your school admin and launch safely via encrypted HTTPS room links.")
+        q.contains("homework") || q.contains("diary") || q.contains("test") || q.contains("study") || q.contains("होमवर्क") -> parentUiFmt(isHindi, "{0} के दैनिक रिवीज़न कार्ड और टेस्ट-सीरीज़ सारांश के लिए लर्निंग → होमवर्क व चाइल्ड विकि देखें।", "Check Learning -> Homework & Child Wiki for daily revision cards and batch test-series summaries for {0}.", cls)
+        else -> parentUiFmt(isHindi, "{0} ({1}): उपस्थिति {2}%, शेष फ़ीस {3}। फ़ीस, उपस्थिति, PTM वीडियो या पढ़ाई टिप्स के बारे में पूछें!", "{0} ({1}): Attendance {2}%, Due Fees {3}. Ask specifically about fees, attendance, PTM video, or study tips!", childName, cls, attPct, dueText)
     }
 }
 
@@ -181,7 +159,7 @@ fun FeesMultiTemplateAndGatewayCard(
             ) {
                 Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    text = if (isHindi) "फ़ीस कार्ड स्टाइल व ऑनलाइन पे" else "Fee Card Templates & Online Pay",
+                    text = parentUiStr(isHindi, "फ़ीस कार्ड स्टाइल व ऑनलाइन पे", "Fee Card Templates & Online Pay"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -262,9 +240,9 @@ fun FeesMultiTemplateAndGatewayCard(
                     )
                     DesignStatusChip(
                         text = if (duePaise > 0L) {
-                            if (isHindi) "UPI चेकआउट उपलब्ध" else "UPI Ready"
+                            parentUiStr(isHindi, "UPI चेकआउट उपलब्ध", "UPI Ready")
                         } else {
-                            if (isHindi) "पूर्ण भुगतान" else "100% Paid"
+                            parentUiStr(isHindi, "पूर्ण भुगतान", "100% Paid")
                         },
                         tone = if (duePaise > 0L) StatusTone.INFO else StatusTone.SUCCESS
                     )
@@ -296,10 +274,10 @@ fun FeesMultiTemplateAndGatewayCard(
                 )
                 Text(
                     text = when (style) {
-                        ParentFeeCardStyle.CLASSIC -> if (isHindi) "पारंपरिक डबल-बॉर्डर लेज़र रसीद (${paidPct}% पूर्ण)" else "Traditional ledger slip with formal header (${paidPct}% cleared)"
-                        ParentFeeCardStyle.MODERN -> if (isHindi) "कार्ड बैज और प्रगति मीटर स्टाइल (${paidPct}% पूर्ण)" else "Rounded highlight card with live progress (${paidPct}% cleared)"
-                        ParentFeeCardStyle.MINIMAL -> if (isHindi) "साफ़ और हल्की एक-लाइन तालिका (${paidPct}% पूर्ण)" else "Crisp minimalist hairline summary (${paidPct}% cleared)"
-                        ParentFeeCardStyle.DIGITAL_QR -> if (isHindi) "त्वरित UPI भुगतान व डिजिटल संदर्भ पट्टी (${paidPct}% पूर्ण)" else "Digital UPI reference slip & instant checkout (${paidPct}% cleared)"
+                        ParentFeeCardStyle.CLASSIC -> parentUiFmt(isHindi, "पारंपरिक डबल-बॉर्डर लेज़र रसीद ({0}% पूर्ण)", "Traditional ledger slip with formal header ({0}% cleared)", paidPct)
+                        ParentFeeCardStyle.MODERN -> parentUiFmt(isHindi, "कार्ड बैज और प्रगति मीटर स्टाइल ({0}% पूर्ण)", "Rounded highlight card with live progress ({0}% cleared)", paidPct)
+                        ParentFeeCardStyle.MINIMAL -> parentUiFmt(isHindi, "साफ़ और हल्की एक-लाइन तालिका ({0}% पूर्ण)", "Crisp minimalist hairline summary ({0}% cleared)", paidPct)
+                        ParentFeeCardStyle.DIGITAL_QR -> parentUiFmt(isHindi, "त्वरित UPI भुगतान व डिजिटल संदर्भ पट्टी ({0}% पूर्ण)", "Digital UPI reference slip & instant checkout ({0}% cleared)", paidPct)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,12 +289,8 @@ fun FeesMultiTemplateAndGatewayCard(
 
         SecondaryButton(
             text = if (!gatewayEnabled) {
-                if (isHindi) "ऑनलाइन गेटवे स्कूल द्वारा नियंत्रित" else "Online Pay Restricted by Owner"
-            } else if (isHindi) {
-                "ऑनलाइन फ़ीस QR व रसीद देखें"
-            } else {
-                "UPI Checkout & Receipt Preview"
-            },
+                parentUiStr(isHindi, "ऑनलाइन गेटवे स्कूल द्वारा नियंत्रित", "Online Pay Restricted by Owner")
+            } else parentUiStr(isHindi, "ऑनलाइन फ़ीस QR व रसीद देखें", "UPI Checkout & Receipt Preview"),
             icon = Icons.Rounded.Payments,
             onClick = { if (gatewayEnabled) showPaySheet = true },
             enabled = gatewayEnabled,
@@ -336,7 +310,7 @@ fun FeesMultiTemplateAndGatewayCard(
         val previewRef = remember(dueRupees) {
             "TXN-${dueRupees}-${(System.currentTimeMillis() % 10000).toString().padStart(4, '0')}"
         }
-        val studentLabel = childName.ifBlank { if (isHindi) "छात्र" else "Student" }
+        val studentLabel = childName.ifBlank { parentUiStr(isHindi, "छात्र", "Student") }
         val upiUriString = remember(upiVpaInput, dueRupees, previewRef, schoolName) {
             com.example.parent.model.ParentAnalyticsAndFocusEngine.buildUpiPaymentUriString(
                 upiVpa = upiVpaInput,
@@ -346,8 +320,8 @@ fun FeesMultiTemplateAndGatewayCard(
             )
         }
         FormModalSheet(
-            title = if (isHindi) "स्कूल ऑनलाइन भुगतान डेस्क" else "Online Payment & Receipt Preview",
-            subtitle = if (isHindi) "स्कूल द्वारा अनुमोदित UPI रसीद" else "Owner-controlled UPI checkout flow",
+            title = parentUiStr(isHindi, "स्कूल ऑनलाइन भुगतान डेस्क", "Online Payment & Receipt Preview"),
+            subtitle = parentUiStr(isHindi, "स्कूल द्वारा अनुमोदित UPI रसीद", "Owner-controlled UPI checkout flow"),
             onDismissRequest = { showPaySheet = false },
             actions = {
                 Column(
@@ -356,7 +330,7 @@ fun FeesMultiTemplateAndGatewayCard(
                 ) {
                     if (upiUriString != null) {
                         PrimaryButton(
-                            text = if (isHindi) "UPI ऐप खोलें (₹$dueRupees)" else "Open UPI App (₹$dueRupees)",
+                            text = parentUiFmt(isHindi, "UPI ऐप खोलें (₹{0})", "Open UPI App (₹{0})", dueRupees),
                             icon = Icons.Rounded.Payments,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(upiUriString))
@@ -368,12 +342,8 @@ fun FeesMultiTemplateAndGatewayCard(
                     if (orgId.isNotBlank() && dueRupees > 0) {
                         SecondaryButton(
                             text = if (isSubmittingProof) {
-                                if (isHindi) "भेजा जा रहा है..." else "Submitting..."
-                            } else if (isHindi) {
-                                "स्कूल डेस्क को भुगतान प्रमाण भेजें"
-                            } else {
-                                "Submit Payment Proof to School Desk"
-                            },
+                                parentUiStr(isHindi, "भेजा जा रहा है...", "Submitting...")
+                            } else parentUiStr(isHindi, "स्कूल डेस्क को भुगतान प्रमाण भेजें", "Submit Payment Proof to School Desk"),
                             icon = Icons.AutoMirrored.Rounded.Send,
                             enabled = !isSubmittingProof && utrInput.trim().length >= 4,
                             onClick = {
@@ -399,11 +369,7 @@ fun FeesMultiTemplateAndGatewayCard(
                                         isCrossSchool = false,
                                         wireChannelOverride = "parents"
                                     ).onSuccess {
-                                        proofStatus = StatusTone.SUCCESS to if (isHindi) {
-                                            "यह केवल स्कूल को सूचना है ($previewRef); भुगतान की पुष्टि स्कूल करेगा।"
-                                        } else {
-                                            "Notice sent to school ($previewRef). This is only a notice; payment confirmation is done by the school."
-                                        }
+                                        proofStatus = StatusTone.SUCCESS to parentUiFmt(isHindi, "यह केवल स्कूल को सूचना है ({0}); भुगतान की पुष्टि स्कूल करेगा।", "Notice sent to school ({0}). This is only a notice; payment confirmation is done by the school.", previewRef)
                                         utrInput = ""
                                     }.onFailure { err ->
                                         proofStatus = StatusTone.WARNING to if (isHindi) {
@@ -421,7 +387,7 @@ fun FeesMultiTemplateAndGatewayCard(
                         )
                     }
                     SecondaryButton(
-                        text = if (isHindi) "ठीक है" else "Close",
+                        text = parentUiStr(isHindi, "ठीक है", "Close"),
                         onClick = { showPaySheet = false },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -430,17 +396,13 @@ fun FeesMultiTemplateAndGatewayCard(
         ) {
             StatusMessageBox(
                 tone = StatusTone.INFO,
-                message = if (isHindi) {
-                    "देय राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}। यह केवल स्कूल को सूचना भेजने की सुविधा है; भुगतान की पुष्टि स्कूल करेगा ($previewRef)।"
-                } else {
-                    "Payable amount: ${ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise)}. Enter the school's official UPI ID to open your UPI app. This is only a notice to the school; payment confirmation is done by the school ($previewRef)."
-                }
+                message = parentUiFmt(isHindi, "देय राशि: {0}। यह केवल स्कूल को सूचना भेजने की सुविधा है; भुगतान की पुष्टि स्कूल करेगा ({1})।", "Payable amount: {0}. Enter the school's official UPI ID to open your UPI app. This is only a notice to the school; payment confirmation is done by the school ({1}).", ParentDisplayFormatters.formatRupeesFromPaise(feesSummary.effectiveDuePaise), previewRef)
             )
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
             FormField(
                 value = upiVpaInput,
                 onValueChange = { upiVpaInput = it.trim().take(64) },
-                label = if (isHindi) "स्कूल UPI आईडी (उदा. school@upi)" else "School UPI ID (e.g. school@upi)",
+                label = parentUiStr(isHindi, "स्कूल UPI आईडी (उदा. school@upi)", "School UPI ID (e.g. school@upi)"),
                 singleLine = true
             )
             if (orgId.isNotBlank() && dueRupees > 0) {
@@ -448,7 +410,7 @@ fun FeesMultiTemplateAndGatewayCard(
                 FormField(
                     value = utrInput,
                     onValueChange = { utrInput = it.trim().take(40) },
-                    label = if (isHindi) "UTR / लेनदेन संख्या (भुगतान के बाद)" else "UTR / Reference No. (after paying)",
+                    label = parentUiStr(isHindi, "UTR / लेनदेन संख्या (भुगतान के बाद)", "UTR / Reference No. (after paying)"),
                     singleLine = true
                 )
             }
@@ -458,16 +420,16 @@ fun FeesMultiTemplateAndGatewayCard(
             }
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
             DesignKeyValueRow(
-                label = if (isHindi) "संदर्भ कोड" else "Preview Ref",
+                label = parentUiStr(isHindi, "संदर्भ कोड", "Preview Ref"),
                 value = previewRef,
                 valueFontWeight = FontWeight.Bold
             )
             DesignKeyValueRow(
-                label = if (isHindi) "गेटवे स्थिति" else "Gateway Status",
+                label = parentUiStr(isHindi, "गेटवे स्थिति", "Gateway Status"),
                 value = when {
-                    dueRupees <= 0 -> if (isHindi) "कोई बकाया नहीं" else "No Dues Pending"
-                    upiUriString != null -> if (isHindi) "तैयार — पुष्टि स्कूल करेगा" else "Ready — Confirmed by School Only"
-                    else -> if (isHindi) "स्कूल UPI आईडी दर्ज करें" else "Enter School UPI ID"
+                    dueRupees <= 0 -> parentUiStr(isHindi, "कोई बकाया नहीं", "No Dues Pending")
+                    upiUriString != null -> parentUiStr(isHindi, "तैयार — पुष्टि स्कूल करेगा", "Ready — Confirmed by School Only")
+                    else -> parentUiStr(isHindi, "स्कूल UPI आईडी दर्ज करें", "Enter School UPI ID")
                 }
             )
         }
@@ -502,13 +464,9 @@ fun ParentCommunityAndAiModalSheet(
                 ParentStudyResourceItem(
                     id = "seed_parent_card",
                     kind = "STUDY_CARD",
-                    title = if (isHindi) "दैनिक 5-मिनट सक्रिय रिवीज़न" else "Daily 5-Minute Active Recall",
+                    title = parentUiStr(isHindi, "दैनिक 5-मिनट सक्रिय रिवीज़न", "Daily 5-Minute Active Recall"),
                     subjectOrRoute = classTag,
-                    body = if (isHindi) {
-                        "कॉपी खोलने से पहले बच्चे से आज के पसंदीदा पाठ के 3 मुख्य बिंदु पूछें।"
-                    } else {
-                        "Have your child summarize today's favorite lesson in 3 clear points before opening notebooks."
-                    }
+                    body = parentUiStr(isHindi, "कॉपी खोलने से पहले बच्चे से आज के पसंदीदा पाठ के 3 मुख्य बिंदु पूछें।", "Have your child summarize today's favorite lesson in 3 clear points before opening notebooks.")
                 )
             )
         )
@@ -560,23 +518,19 @@ fun ParentCommunityAndAiModalSheet(
                 ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(mapped), orgId)
             }.onFailure { syncErr = true }
             if (syncErr) {
-                postFeedback = StatusTone.WARNING to if (isHindi) {
-                    "क्लाउड अपडेट अभी उपलब्ध नहीं — स्थानीय डेटा दिख रहा है।"
-                } else {
-                    "Cloud sync unavailable — showing cached data."
-                }
+                postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "क्लाउड अपडेट अभी उपलब्ध नहीं — स्थानीय डेटा दिख रहा है।", "Cloud sync unavailable — showing cached data.")
             }
         }
     }
 
     FormModalSheet(
-        title = if (isHindi) "अभिभावक कम्युनिटी, AI व वीडियो PTM" else "Community Groups, AI Helper & PTM Video",
+        title = parentUiStr(isHindi, "अभिभावक कम्युनिटी, AI व वीडियो PTM", "Community Groups, AI Helper & PTM Video"),
         subtitle = summary?.let { "${it.child.displayName(isHindi)} · ${it.child.className}" },
         onDismissRequest = onDismiss,
         testTag = "parent_community_ai_sheet",
         actions = {
             PrimaryButton(
-                text = if (isHindi) "बंद करें" else "Done",
+                text = parentUiStr(isHindi, "बंद करें", "Done"),
                 onClick = onDismiss
             )
         }
@@ -590,12 +544,12 @@ fun ParentCommunityAndAiModalSheet(
             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         }
         val visibleTabs = buildList {
-            add(0 to if (isHindi) "समूह चैट" else "Class Chat")
+            add(0 to parentUiStr(isHindi, "समूह चैट", "Class Chat"))
             if (policy.allowParentAiHelper) {
-                add(1 to if (isHindi) "AI सहायक" else "Parent AI")
+                add(1 to parentUiStr(isHindi, "AI सहायक", "Parent AI"))
             }
-            add(2 to if (isHindi) "वीडियो व कॉल" else "Video & Calls")
-            add(3 to if (isHindi) "स्टडी हब" else "Study Hub")
+            add(2 to parentUiStr(isHindi, "वीडियो व कॉल", "Video & Calls"))
+            add(3 to parentUiStr(isHindi, "स्टडी हब", "Study Hub"))
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
@@ -629,7 +583,7 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.allowParentCommunityAccess) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = if (isHindi) "स्कूल प्रमुख द्वारा कम्युनिटी चैनल अस्थायी रूप से सीमित हैं।" else "Community channels are currently restricted by the School Owner."
+                        message = parentUiStr(isHindi, "स्कूल प्रमुख द्वारा कम्युनिटी चैनल अस्थायी रूप से सीमित हैं।", "Community channels are currently restricted by the School Owner.")
                     )
                 } else {
                     FlowRow(
@@ -637,11 +591,11 @@ fun ParentCommunityAndAiModalSheet(
                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
                         listOf(
-                            "Class Group" to (if (isHindi) "कक्षा समूह" else "Class Group"),
-                            "Feedback & Leave" to (if (isHindi) "फ़ीडबैक व अवकाश" else "Feedback & Leave"),
-                            "School Notice" to (if (isHindi) "स्कूल सूचना" else "School Notice"),
-                            "Transport Alert" to (if (isHindi) "बस अलर्ट" else "Transport Alert"),
-                            "Cross-School Forum" to (if (isHindi) "साझा फ़ोरम" else "Cross-School Forum")
+                            "Class Group" to (parentUiStr(isHindi, "कक्षा समूह", "Class Group")),
+                            "Feedback & Leave" to (parentUiStr(isHindi, "फ़ीडबैक व अवकाश", "Feedback & Leave")),
+                            "School Notice" to (parentUiStr(isHindi, "स्कूल सूचना", "School Notice")),
+                            "Transport Alert" to (parentUiStr(isHindi, "बस अलर्ट", "Transport Alert")),
+                            "Cross-School Forum" to (parentUiStr(isHindi, "साझा फ़ोरम", "Cross-School Forum"))
                         ).forEach { (chWire, chLabel) ->
                             if (chWire == "Cross-School Forum" && !policy.allowCrossSchoolNetwork) return@forEach
                             FilterChip(
@@ -673,7 +627,7 @@ fun ParentCommunityAndAiModalSheet(
                             FilterChip(
                                 selected = selectedHashtag == null,
                                 onClick = { selectedHashtag = null },
-                                label = { Text(if (isHindi) "सभी विषय" else "All Topics") },
+                                label = { Text(parentUiStr(isHindi, "सभी विषय", "All Topics")) },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             )
                             PARENT_SOCIAL_HASHTAGS.forEach { tag ->
@@ -727,7 +681,7 @@ fun ParentCommunityAndAiModalSheet(
                                             ) {
                                                 Icon(
                                                     Icons.Rounded.Reply,
-                                                    contentDescription = if (isHindi) "${post.authorAlias} को उत्तर दें" else "Reply to ${post.authorAlias}"
+                                                    contentDescription = parentUiFmt(isHindi, "{0} को उत्तर दें", "Reply to {0}", post.authorAlias)
                                                 )
                                             }
                                         }
@@ -746,7 +700,7 @@ fun ParentCommunityAndAiModalSheet(
                                                                 isCrossSchool = post.channel == "Cross-School Forum"
                                                             )
                                                         }.onFailure {
-                                                            postFeedback = StatusTone.WARNING to if (isHindi) "लाइक सिंक नहीं हो सका।" else "Could not sync like."
+                                                            postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "लाइक सिंक नहीं हो सका।", "Could not sync like.")
                                                         }
                                                     }
                                                 },
@@ -754,7 +708,7 @@ fun ParentCommunityAndAiModalSheet(
                                             ) {
                                                 Icon(
                                                     Icons.Rounded.ThumbUp,
-                                                    contentDescription = if (isHindi) "पसंद करें (${post.likes})" else "Like post (${post.likes})"
+                                                    contentDescription = parentUiFmt(isHindi, "पसंद करें ({0})", "Like post ({0})", post.likes)
                                                 )
                                             }
                                             if (post.likes > 0) {
@@ -772,11 +726,7 @@ fun ParentCommunityAndAiModalSheet(
                         if (selectedChannel == "Cross-School Forum") {
                             StatusMessageBox(
                                 tone = StatusTone.INFO,
-                                message = if (isHindi) {
-                                    "साझा नेटवर्क फ़ोरम अभिभावकों के लिए केवल पढ़ने योग्य है। प्रश्न भेजने के लिए 'कक्षा समूह' या 'फ़ीडबैक व अवकाश' चुनें।"
-                                } else {
-                                    "Cross-School Forum is read-only for parent accounts. Use Class Group or Feedback & Leave to post."
-                                }
+                                message = parentUiStr(isHindi, "साझा नेटवर्क फ़ोरम अभिभावकों के लिए केवल पढ़ने योग्य है। प्रश्न भेजने के लिए 'कक्षा समूह' या 'फ़ीडबैक व अवकाश' चुनें।", "Cross-School Forum is read-only for parent accounts. Use Class Group or Feedback & Leave to post.")
                             )
                         } else if (selectedChannel != "School Notice" && selectedChannel != "Transport Alert") {
                             FlowRow(
@@ -799,13 +749,13 @@ fun ParentCommunityAndAiModalSheet(
                             FormField(
                                 value = draftText,
                                 onValueChange = { draftText = it.take(200) },
-                                label = if (isHindi) "नया संदेश या प्रश्न लिखें" else "Ask a class question or post",
+                                label = parentUiStr(isHindi, "नया संदेश या प्रश्न लिखें", "Ask a class question or post"),
                                 helperText = "${draftText.length}/200",
                                 singleLine = false
                             )
                             Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                             PrimaryButton(
-                                text = if (isHindi) "पोस्ट करें" else "Post to Group",
+                                text = parentUiStr(isHindi, "पोस्ट करें", "Post to Group"),
                                 icon = Icons.AutoMirrored.Rounded.Send,
                                 onClick = {
                                     if (draftText.isNotBlank()) {
@@ -838,7 +788,7 @@ fun ParentCommunityAndAiModalSheet(
                                                     posts = next
                                                     ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next), orgId)
                                                     draftText = ""
-                                                    postFeedback = StatusTone.SUCCESS to if (isHindi) "संदेश समूह में साझा किया गया।" else "Posted to class group."
+                                                    postFeedback = StatusTone.SUCCESS to parentUiStr(isHindi, "संदेश समूह में साझा किया गया।", "Posted to class group.")
                                                 }.onFailure { err ->
                                                     postFeedback = StatusTone.WARNING to if (isHindi) {
                                                         "संदेश भेजा नहीं जा सका: ${err.message ?: "ऑफ़लाइन"}"
@@ -860,7 +810,7 @@ fun ParentCommunityAndAiModalSheet(
                         } else if (channelFiltered.isEmpty()) {
                             StatusMessageBox(
                                 tone = StatusTone.INFO,
-                                message = if (isHindi) "इस चैनल पर अभी कोई लाइव अपडेट नहीं है।" else "No live updates posted in this channel yet."
+                                message = parentUiStr(isHindi, "इस चैनल पर अभी कोई लाइव अपडेट नहीं है।", "No live updates posted in this channel yet.")
                             )
                         }
                     }
@@ -871,12 +821,12 @@ fun ParentCommunityAndAiModalSheet(
                 FormField(
                     value = aiInput,
                     onValueChange = { aiInput = it.take(160) },
-                    label = if (isHindi) "AI सहायक से पूछें" else "Ask Parent AI (fees, attendance, study tip)",
+                    label = parentUiStr(isHindi, "AI सहायक से पूछें", "Ask Parent AI (fees, attendance, study tip)"),
                     singleLine = false
                 )
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 PrimaryButton(
-                    text = if (isHindi) "उत्तर देखें" else "Ask Assistant",
+                    text = parentUiStr(isHindi, "उत्तर देखें", "Ask Assistant"),
                     icon = Icons.Rounded.AutoAwesome,
                     onClick = { aiOutput = answerParentAiQuery(aiInput, summary, isHindi) },
                     modifier = Modifier.fillMaxWidth()
@@ -889,7 +839,7 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.allowParentVideoPtm) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = if (isHindi) "वीडियो PTM रूम अभी स्कूल प्रमुख द्वारा अस्थायी रूप से बंद हैं।" else "Video PTM rooms are currently paused by the School Owner."
+                        message = parentUiStr(isHindi, "वीडियो PTM रूम अभी स्कूल प्रमुख द्वारा अस्थायी रूप से बंद हैं।", "Video PTM rooms are currently paused by the School Owner.")
                     )
                 } else {
                     if (videoRooms.isNotEmpty()) {
@@ -921,11 +871,7 @@ fun ParentCommunityAndAiModalSheet(
                                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                                     ) {
                                         Text(
-                                            text = if (isHindi) {
-                                                "होस्ट: ${room.createdByName} · कोड: ${room.roomCode}"
-                                            } else {
-                                                "Host: ${room.createdByName} · Code: ${room.roomCode}"
-                                            },
+                                            text = parentUiFmt(isHindi, "होस्ट: {0} · कोड: {1}", "Host: {0} · Code: {1}", room.createdByName, room.roomCode),
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 2,
                                             softWrap = true,
@@ -935,7 +881,7 @@ fun ParentCommunityAndAiModalSheet(
                                                 .padding(end = DesignTokens.Spacing.xs)
                                         )
                                         SecondaryButton(
-                                            text = if (isHindi) "जुड़ें" else "Join",
+                                            text = parentUiStr(isHindi, "जुड़ें", "Join"),
                                             onClick = {
                                                 val ok = runCatching {
                                                     context.startActivity(
@@ -943,7 +889,7 @@ fun ParentCommunityAndAiModalSheet(
                                                     )
                                                 }.isSuccess
                                                 if (!ok) {
-                                                    postFeedback = StatusTone.WARNING to if (isHindi) "लिंक खोलने के लिए कोई ऐप नहीं मिला।" else "No app available to open meeting link."
+                                                    postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "लिंक खोलने के लिए कोई ऐप नहीं मिला।", "No app available to open meeting link.")
                                                 }
                                             }
                                         )
@@ -954,11 +900,7 @@ fun ParentCommunityAndAiModalSheet(
                     } else {
                         StatusMessageBox(
                             tone = StatusTone.INFO,
-                            message = if (isHindi) {
-                                "अभी स्कूल प्रमुख द्वारा कोई सक्रिय वीडियो PTM रूम नहीं खोला गया है। रूम शुरू होने पर यहाँ दिखेगा।"
-                            } else {
-                                "No active school-hosted PTM video room right now. Rooms appear here once started by your school."
-                            }
+                            message = parentUiStr(isHindi, "अभी स्कूल प्रमुख द्वारा कोई सक्रिय वीडियो PTM रूम नहीं खोला गया है। रूम शुरू होने पर यहाँ दिखेगा।", "No active school-hosted PTM video room right now. Rooms appear here once started by your school.")
                         )
                     }
                 }
@@ -968,15 +910,11 @@ fun ParentCommunityAndAiModalSheet(
                 if (!policy.studyToolsEnabled) {
                     StatusMessageBox(
                         tone = StatusTone.WARNING,
-                        message = if (isHindi) "अध्ययन फ़्लैशकार्ड व पोल अभी स्कूल व्यवस्थापक द्वारा रोके गए हैं।" else "Study flashcards and polls are paused by your school administrator."
+                        message = parentUiStr(isHindi, "अध्ययन फ़्लैशकार्ड व पोल अभी स्कूल व्यवस्थापक द्वारा रोके गए हैं।", "Study flashcards and polls are paused by your school administrator.")
                     )
                 } else {
                     Text(
-                        text = if (isHindi) {
-                            "स्कूल द्वारा साझा किए गए फ्लैशकार्ड, क्विज़ और पोल (${completedStudyIds.size} पूर्ण):"
-                        } else {
-                            "Teacher-shared Study Flashcards, Quizzes & Polls (${completedStudyIds.size} done):"
-                        },
+                        text = parentUiFmt(isHindi, "स्कूल द्वारा साझा किए गए फ्लैशकार्ड, क्विज़ और पोल ({0} पूर्ण):", "Teacher-shared Study Flashcards, Quizzes & Polls ({0} done):", completedStudyIds.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1042,9 +980,9 @@ fun ParentCommunityAndAiModalSheet(
                                         val isRight = picked == res.correctOptionIdx
                                         DesignStatusChip(
                                             text = if (isRight) {
-                                                if (isHindi) "सही उत्तर!" else "Great answer!"
+                                                parentUiStr(isHindi, "सही उत्तर!", "Great answer!")
                                             } else {
-                                                if (isHindi) "विकल्प ${res.correctOptionIdx + 1} चिह्नित है" else "Option ${res.correctOptionIdx + 1} is highlighted"
+                                                parentUiFmt(isHindi, "विकल्प {0} चिह्नित है", "Option {0} is highlighted", res.correctOptionIdx + 1)
                                             },
                                             tone = if (isRight) StatusTone.SUCCESS else StatusTone.INFO
                                         )
@@ -1052,9 +990,9 @@ fun ParentCommunityAndAiModalSheet(
                                 } else {
                                     SecondaryButton(
                                         text = if (isDone) {
-                                            if (isHindi) "पढ़ लिया ✓" else "Reviewed ✓"
+                                            parentUiStr(isHindi, "पढ़ लिया ✓", "Reviewed ✓")
                                         } else {
-                                            if (isHindi) "पढ़ लिया चिह्नित करें" else "Mark Reviewed"
+                                            parentUiStr(isHindi, "पढ़ लिया चिह्नित करें", "Mark Reviewed")
                                         },
                                         onClick = {
                                             ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)

@@ -47,6 +47,7 @@ import com.example.parent.model.ParentParticleStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.parent.model.i18n.parentUiStr
 
 @Composable
 fun ParentFeedbackBurstOverlay(
@@ -148,7 +149,7 @@ fun ParentSlideChatDrawerOverlay(
                             Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         IconButton(onClick = onDismiss, modifier = Modifier.minimumInteractiveComponentSize()) {
-                            Icon(Icons.Rounded.Close, contentDescription = if (isHindi) "बंद करें" else "Close")
+                            Icon(Icons.Rounded.Close, contentDescription = parentUiStr(isHindi, "बंद करें", "Close"))
                         }
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) { content() }

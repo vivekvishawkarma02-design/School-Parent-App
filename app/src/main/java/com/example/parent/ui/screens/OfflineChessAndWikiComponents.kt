@@ -56,6 +56,8 @@ import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 data class WikiArticleItem(
     val topic: String,
@@ -68,56 +70,28 @@ internal fun buildChildWikiArticles(summary: ChildSummary?, isHindi: Boolean): L
     val className = summary?.child?.className?.ifBlank { "Class" } ?: "School"
     return listOf(
         WikiArticleItem(
-            topic = if (isHindi) "प्रोफ़ाइल व बैच" else "Student Handbook",
-            title = if (isHindi) "$className सीखने की मार्गदर्शिका" else "$className Learning Roadmap",
-            summary = if (isHindi) {
-                "दैनिक होमवर्क, उपस्थिति नियमितता और परीक्षा अभ्यास पर ध्यान केंद्रित करें।"
-            } else {
-                "Focus areas for daily study: short revision blocks, handwritten formula notes, and weekly test review."
-            },
-            studyTip = if (isHindi) "रोज़ 20 मिनट दोहराएँ।" else "Active recall beats passive re-reading."
+            topic = parentUiStr(isHindi, "प्रोफ़ाइल व बैच", "Student Handbook"),
+            title = parentUiFmt(isHindi, "{0} सीखने की मार्गदर्शिका", "{0} Learning Roadmap", className),
+            summary = parentUiStr(isHindi, "दैनिक होमवर्क, उपस्थिति नियमितता और परीक्षा अभ्यास पर ध्यान केंद्रित करें।", "Focus areas for daily study: short revision blocks, handwritten formula notes, and weekly test review."),
+            studyTip = parentUiStr(isHindi, "रोज़ 20 मिनट दोहराएँ।", "Active recall beats passive re-reading.")
         ),
         WikiArticleItem(
-            topic = if (isHindi) "विज्ञान विकि" else "Science Wiki",
-            title = if (isHindi) "प्रकाश संश्लेषण पृथ्वी को कैसे ऊर्जा देता है" else "How Photosynthesis Powers Earth",
-            summary = if (isHindi) {
-                "हरित पत्तियों में क्लोरोप्लास्ट सूर्य के प्रकाश की मदद से कार्बन डाइऑक्साइड और पानी को ग्लूकोज़ व ऑक्सीजन में बदलते हैं।"
-            } else {
-                "Chloroplasts capture sunlight to turn carbon dioxide and water into glucose and oxygen inside green leaves."
-            },
-            studyTip = if (isHindi) {
-                "समीकरण याद रखें: 6 CO2 + 6 H2O + प्रकाश → C6H12O6 + 6 O2."
-            } else {
-                "Remember equation inputs: 6 CO2 + 6 H2O + Light -> C6H12O6 + 6 O2."
-            }
+            topic = parentUiStr(isHindi, "विज्ञान विकि", "Science Wiki"),
+            title = parentUiStr(isHindi, "प्रकाश संश्लेषण पृथ्वी को कैसे ऊर्जा देता है", "How Photosynthesis Powers Earth"),
+            summary = parentUiStr(isHindi, "हरित पत्तियों में क्लोरोप्लास्ट सूर्य के प्रकाश की मदद से कार्बन डाइऑक्साइड और पानी को ग्लूकोज़ व ऑक्सीजन में बदलते हैं।", "Chloroplasts capture sunlight to turn carbon dioxide and water into glucose and oxygen inside green leaves."),
+            studyTip = parentUiStr(isHindi, "समीकरण याद रखें: 6 CO2 + 6 H2O + प्रकाश → C6H12O6 + 6 O2.", "Remember equation inputs: 6 CO2 + 6 H2O + Light -> C6H12O6 + 6 O2.")
         ),
         WikiArticleItem(
-            topic = if (isHindi) "गणित शॉर्टकट" else "Maths Shortcut",
-            title = if (isHindi) "तेज़ मानसिक प्रतिशत ट्रिक" else "Fast Mental Percentage Trick",
-            summary = if (isHindi) {
-                "क्योंकि y का x%, x के y% के बराबर होता है — इसलिए 50 का 16% निकालना उतना ही आसान है जितना 16 का 50% = 8।"
-            } else {
-                "Because x% of y equals y% of x, computing 16% of 50 is the same as 50% of 16 = 8."
-            },
-            studyTip = if (isHindi) {
-                "जब दूसरी संख्या 50, 25 या 10 पर समाप्त हो तो संख्याएँ आपस में बदल कर तुरंत हल करें।"
-            } else {
-                "Flip the numbers whenever the second number ends with 50, 25, or 10."
-            }
+            topic = parentUiStr(isHindi, "गणित शॉर्टकट", "Maths Shortcut"),
+            title = parentUiStr(isHindi, "तेज़ मानसिक प्रतिशत ट्रिक", "Fast Mental Percentage Trick"),
+            summary = parentUiStr(isHindi, "क्योंकि y का x%, x के y% के बराबर होता है — इसलिए 50 का 16% निकालना उतना ही आसान है जितना 16 का 50% = 8।", "Because x% of y equals y% of x, computing 16% of 50 is the same as 50% of 16 = 8."),
+            studyTip = parentUiStr(isHindi, "जब दूसरी संख्या 50, 25 या 10 पर समाप्त हो तो संख्याएँ आपस में बदल कर तुरंत हल करें।", "Flip the numbers whenever the second number ends with 50, 25, or 10.")
         ),
         WikiArticleItem(
-            topic = if (isHindi) "भारत व अंतरिक्ष" else "India & Space",
-            title = if (isHindi) "इसरो चंद्रयान-3 की ऐतिहासिक उपलब्धि" else "ISRO Chandrayaan-3 Milestone",
-            summary = if (isHindi) {
-                "अगस्त 2023 में भारत चंद्रमा के दक्षिणी ध्रुवीय क्षेत्र के पास सॉफ्ट लैंडिंग करने वाला पहला देश बना।"
-            } else {
-                "India became the first nation to achieve a soft landing near the Moon south polar region in August 2023."
-            },
-            studyTip = if (isHindi) {
-                "प्रज्ञान रोवर ने शिव शक्ति पॉइंट के पास चंद्र मिट्टी की संरचना का अध्ययन किया।"
-            } else {
-                "Pragyan rover explored lunar soil composition near Shiv Shakti Point."
-            }
+            topic = parentUiStr(isHindi, "भारत व अंतरिक्ष", "India & Space"),
+            title = parentUiStr(isHindi, "इसरो चंद्रयान-3 की ऐतिहासिक उपलब्धि", "ISRO Chandrayaan-3 Milestone"),
+            summary = parentUiStr(isHindi, "अगस्त 2023 में भारत चंद्रमा के दक्षिणी ध्रुवीय क्षेत्र के पास सॉफ्ट लैंडिंग करने वाला पहला देश बना।", "India became the first nation to achieve a soft landing near the Moon south polar region in August 2023."),
+            studyTip = parentUiStr(isHindi, "प्रज्ञान रोवर ने शिव शक्ति पॉइंट के पास चंद्र मिट्टी की संरचना का अध्ययन किया।", "Pragyan rover explored lunar soil composition near Shiv Shakti Point.")
         )
     )
 }
@@ -146,7 +120,7 @@ fun ParentRegionalLanguagePickerCard(
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = if (isHindi) "13 भारतीय क्षेत्रीय भाषाएँ" else "Regional Greetings & 13 Indian Languages",
+                text = parentUiStr(isHindi, "13 भारतीय क्षेत्रीय भाषाएँ", "Regional Greetings & 13 Indian Languages"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -208,7 +182,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
     var selectedTopicIdx by remember { mutableIntStateOf(0) }
     val activeArticle = articles[selectedTopicIdx.coerceIn(0, articles.lastIndex)]
     val childName = summary?.let { if (isHindi) it.child.nameHi else it.child.nameEn }
-        ?: if (isHindi) "छात्र" else "Student"
+        ?: parentUiStr(isHindi, "छात्र", "Student")
 
     InfoCard(
         elevated = false,
@@ -230,7 +204,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (isHindi) "$childName नॉलेज विकी व शतरंज" else "$childName Knowledge Wiki & Offline Chess",
+                    text = parentUiFmt(isHindi, "{0} नॉलेज विकी व शतरंज", "{0} Knowledge Wiki & Offline Chess", childName),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -240,7 +214,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
             }
             if (isOffline) {
                 DesignStatusChip(
-                    text = if (isHindi) "ऑफ़लाइन मोड" else "Offline Safe",
+                    text = parentUiStr(isHindi, "ऑफ़लाइन मोड", "Offline Safe"),
                     tone = StatusTone.INFO
                 )
             }
@@ -307,7 +281,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
         ) {
             if (showChessButton) {
                 PrimaryButton(
-                    text = if (isHindi) "ऑफ़लाइन शतरंज खेलें" else "Play Offline Chess",
+                    text = parentUiStr(isHindi, "ऑफ़लाइन शतरंज खेलें", "Play Offline Chess"),
                     icon = Icons.Rounded.SportsEsports,
                     onClick = onOpenChessGame,
                     testTag = "home_open_chess_button"
@@ -315,9 +289,9 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
             }
             SecondaryButton(
                 text = if (showAiLabel) {
-                    if (isHindi) "अभिभावक कम्युनिटी व AI" else "Parent Community & AI"
+                    parentUiStr(isHindi, "अभिभावक कम्युनिटी व AI", "Parent Community & AI")
                 } else {
-                    if (isHindi) "अभिभावक कम्युनिटी व डेस्क" else "Parent Community & Desk"
+                    parentUiStr(isHindi, "अभिभावक कम्युनिटी व डेस्क", "Parent Community & Desk")
                 },
                 icon = Icons.Rounded.AutoAwesome,
                 onClick = onOpenCommunityHub,
@@ -346,25 +320,17 @@ fun OfflineChessModalSheet(
     }
 
     FormModalSheet(
-        title = if (isHindi) "ऑफ़लाइन शतरंज" else "Offline Chess Studio",
+        title = parentUiStr(isHindi, "ऑफ़लाइन शतरंज", "Offline Chess Studio"),
         subtitle = if (isOffline) {
-            if (isHindi) {
-                "ऑफ़लाइन मोड — बिना इंटरनेट खेलें · जीत: $wins"
-            } else {
-                "Cloud reads paused offline · Zero internet required · Wins: $wins"
-            }
+            parentUiFmt(isHindi, "ऑफ़लाइन मोड — बिना इंटरनेट खेलें · जीत: {0}", "Cloud reads paused offline · Zero internet required · Wins: {0}", wins)
         } else {
-            if (isHindi) {
-                "2 खिलाड़ी या बॉट के साथ खेलें · जीत: $wins"
-            } else {
-                "Play Pass & Play or vs Bot · Wins: $wins"
-            }
+            parentUiFmt(isHindi, "2 खिलाड़ी या बॉट के साथ खेलें · जीत: {0}", "Play Pass & Play or vs Bot · Wins: {0}", wins)
         },
         onDismissRequest = onDismiss,
         testTag = "offline_chess_sheet",
         actions = {
             SecondaryButton(
-                text = if (isHindi) "रीसेट" else "New Game",
+                text = parentUiStr(isHindi, "रीसेट", "New Game"),
                 icon = Icons.Rounded.Refresh,
                 onClick = {
                     gameState = OfflineChessEngine.initialState()
@@ -373,7 +339,7 @@ fun OfflineChessModalSheet(
                 testTag = "chess_new_game_button"
             )
             PrimaryButton(
-                text = if (isHindi) "बंद करें" else "Done",
+                text = parentUiStr(isHindi, "बंद करें", "Done"),
                 onClick = onDismiss,
                 testTag = "chess_close_button"
             )

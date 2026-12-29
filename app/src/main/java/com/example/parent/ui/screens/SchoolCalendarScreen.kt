@@ -95,6 +95,8 @@ import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
 import java.util.Locale
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -258,8 +260,8 @@ fun SchoolCalendarScreen(
                             FilledTonalIconButton(
                                 onClick = {
                                     val pdfBytes = ParentSchedulePdfExports.buildCalendarPdfBytes(
-                                        childName = childName.ifBlank { if (isHindi) "छात्र" else "Student" },
-                                        schoolName = schoolName.ifBlank { if (isHindi) "शैक्षणिक कैलेंडर" else "Academic Calendar" },
+                                        childName = childName.ifBlank { parentUiStr(isHindi, "छात्र", "Student") },
+                                        schoolName = schoolName.ifBlank { parentUiStr(isHindi, "शैक्षणिक कैलेंडर", "Academic Calendar") },
                                         items = visibleItems,
                                     )
                                     ParentReportPdfGenerator.writePdfAndShare(
@@ -313,9 +315,9 @@ fun SchoolCalendarScreen(
                             ) {
                                 nextHoliday?.let { hol ->
                                     val dayText = if (hol.isOngoingToday || hol.daysUntilStart <= 0L) {
-                                        if (isHindi) "आज अवकाश" else "Holiday Today"
+                                        parentUiStr(isHindi, "आज अवकाश", "Holiday Today")
                                     } else {
-                                        if (isHindi) "अगला अवकाश: ${hol.daysUntilStart} दिन" else "Next Holiday: ${hol.daysUntilStart}d"
+                                        parentUiFmt(isHindi, "अगला अवकाश: {0} दिन", "Next Holiday: {0}d", hol.daysUntilStart)
                                     }
                                     DesignStatusChip(
                                         text = "$dayText (${hol.item.title})",
@@ -325,9 +327,9 @@ fun SchoolCalendarScreen(
                                 }
                                 nextExam?.let { ex ->
                                     val dayText = if (ex.isOngoingToday || ex.daysUntilStart <= 0L) {
-                                        if (isHindi) "आज परीक्षा" else "Exam Today"
+                                        parentUiStr(isHindi, "आज परीक्षा", "Exam Today")
                                     } else {
-                                        if (isHindi) "अगली परीक्षा: ${ex.daysUntilStart} दिन" else "Next Exam: ${ex.daysUntilStart}d"
+                                        parentUiFmt(isHindi, "अगली परीक्षा: {0} दिन", "Next Exam: {0}d", ex.daysUntilStart)
                                     }
                                     DesignStatusChip(
                                         text = "$dayText (${ex.item.title})",
@@ -802,7 +804,7 @@ private fun CalendarDetailSheet(
                         testTag = "calendar_add_to_phone_button",
                     )
                     SecondaryButton(
-                        text = if (isHindi) "इवेंट शेयर करें" else "Share Event",
+                        text = parentUiStr(isHindi, "इवेंट शेयर करें", "Share Event"),
                         icon = Icons.Rounded.Share,
                         onClick = {
                             val dateRange = LearningScheduleHelpers.formatCalendarDateRange(first, isHindi = isHindi)

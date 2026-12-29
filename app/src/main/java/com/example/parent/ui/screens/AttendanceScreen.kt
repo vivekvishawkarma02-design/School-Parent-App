@@ -87,6 +87,8 @@ import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @Immutable
 private data class AttendanceDayDetailSelection(
@@ -490,21 +492,9 @@ private fun AttendanceEligibilityAndExportCard(
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
             val eligibilityText = when (eligibility.statusKind) {
-                1 -> if (isHindi) {
-                    "75% पात्रता स्थिति: सुरक्षित — अभी ${eligibility.safeAbsencesRemaining} दिन का सुरक्षित बफ़र उपलब्ध है।"
-                } else {
-                    "75% Eligibility: On Track — ${eligibility.safeAbsencesRemaining} safe buffer day(s) remaining."
-                }
-                -1 -> if (isHindi) {
-                    "75% पात्रता चेतावनी: लक्ष्य पाने के लिए लगातार ${eligibility.neededConsecutivePresent} दिन उपस्थिति ज़रूरी है।"
-                } else {
-                    "75% Target Alert: Attend ${eligibility.neededConsecutivePresent} consecutive school day(s) to qualify."
-                }
-                else -> if (isHindi) {
-                    "75% पात्रता कैलकुलेटर: दैनिक रजिस्टर सिंक होते ही लक्ष्य स्थिति अपडेट होगी।"
-                } else {
-                    "75% Eligibility Tracker: Automatically calculates safe buffer once daily register syncs."
-                }
+                1 -> parentUiFmt(isHindi, "75% पात्रता स्थिति: सुरक्षित — अभी {0} दिन का सुरक्षित बफ़र उपलब्ध है।", "75% Eligibility: On Track — {0} safe buffer day(s) remaining.", eligibility.safeAbsencesRemaining)
+                -1 -> parentUiFmt(isHindi, "75% पात्रता चेतावनी: लक्ष्य पाने के लिए लगातार {0} दिन उपस्थिति ज़रूरी है।", "75% Target Alert: Attend {0} consecutive school day(s) to qualify.", eligibility.neededConsecutivePresent)
+                else -> parentUiStr(isHindi, "75% पात्रता कैलकुलेटर: दैनिक रजिस्टर सिंक होते ही लक्ष्य स्थिति अपडेट होगी।", "75% Eligibility Tracker: Automatically calculates safe buffer once daily register syncs.")
             }
             Text(
                 text = eligibilityText,
@@ -517,12 +507,12 @@ private fun AttendanceEligibilityAndExportCard(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 SecondaryButton(
-                    text = if (isHindi) "अवकाश अनुरोध" else "Apply Leave",
+                    text = parentUiStr(isHindi, "अवकाश अनुरोध", "Apply Leave"),
                     onClick = { showLeaveSheet = true },
                     testTag = "attendance_apply_leave_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "सारांश शेयर करें" else "Share Summary",
+                    text = parentUiStr(isHindi, "सारांश शेयर करें", "Share Summary"),
                     onClick = {
                         val summaryText = buildString {
                             appendLine("$realSchoolName · $realChildName")
@@ -536,13 +526,13 @@ private fun AttendanceEligibilityAndExportCard(
                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Attendance Summary")
                                 putExtra(android.content.Intent.EXTRA_TEXT, summaryText)
                             }
-                            context.startActivity(android.content.Intent.createChooser(sendIntent, if (isHindi) "उपस्थिति साझा करें" else "Share Attendance"))
+                            context.startActivity(android.content.Intent.createChooser(sendIntent, parentUiStr(isHindi, "उपस्थिति साझा करें", "Share Attendance")))
                         }
                     },
                     testTag = "attendance_share_summary_btn",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "रिपोर्ट PDF" else "Export PDF",
+                    text = parentUiStr(isHindi, "रिपोर्ट PDF", "Export PDF"),
                     onClick = {
                         val pdfBytes = ParentReportPdfGenerator.buildAttendanceReportPdfBytes(
                             childName = realChildName,
@@ -554,9 +544,9 @@ private fun AttendanceEligibilityAndExportCard(
                             context = context,
                             fileName = "attendance_${data.monthKey.ifBlank { "summary" }}.pdf",
                             pdfBytes = pdfBytes,
-                            chooserTitle = if (isHindi) "उपस्थिति PDF साझा करें" else "Share Attendance PDF",
+                            chooserTitle = parentUiStr(isHindi, "उपस्थिति PDF साझा करें", "Share Attendance PDF"),
                             shareSubject = "Attendance Report PDF",
-                            shareText = if (isHindi) "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।" else "Attached student attendance summary PDF.",
+                            shareText = parentUiStr(isHindi, "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।", "Attached student attendance summary PDF."),
                         )
                     },
                     testTag = "attendance_export_pdf_btn",

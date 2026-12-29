@@ -75,7 +75,13 @@ import com.example.parent.ui.design.performLightHapticIfEnabled
 import com.example.parent.ui.theme.LocalAdBannerHeightDp
 import com.example.parent.ui.theme.LocalGlassCapability
 import com.example.parent.ui.theme.LocalGlassColors
+import com.example.parent.ui.theme.LocalParentPatternArchSpec
+import com.example.parent.ui.theme.LocalParentPatternPalette
 import com.example.parent.ui.theme.LocalReduceMotion
+import com.example.parent.ui.theme.ParentNavChrome
+import com.example.parent.ui.theme.parentCardChrome
+import com.example.parent.ui.theme.parentNavBarShape
+import com.example.parent.ui.theme.parentNavIndicatorShape
 import com.example.parent.ui.theme.rememberNavigationAndCutoutBottomInsets
 
 /**
@@ -185,28 +191,42 @@ fun FloatingGlassBottomBar(
                 .fillMaxWidth()
                 .windowInsetsPadding(bottomInset),
         ) {
-            val geometry = FloatingBottomBarMetrics.compute(
+            val archSpec = LocalParentPatternArchSpec.current
+            val archPalette = LocalParentPatternPalette.current
+            val baseGeometry = FloatingBottomBarMetrics.compute(
                 availableWidth = maxWidth,
                 supportsGlass = supportsGlass,
             )
-            val pillShape = RoundedCornerShape(geometry.cornerRadius)
-            val indicatorShape = RoundedCornerShape(DesignTokens.Radius.indicator)
+            val geometry = if (archSpec.floatingBottomBarPreferred) {
+                baseGeometry
+            } else {
+                baseGeometry.copy(
+                    horizontalMargin = 0.dp,
+                    bottomMargin = 0.dp,
+                    shadowElevation = DesignTokens.Elevation.none,
+                )
+            }
+            val pillShape = parentNavBarShape(archSpec)
+            val indicatorShape = parentNavIndicatorShape(archSpec)
 
-            val pillFillColor = if (supportsGlass) {
+            val pillFillColor = if (supportsGlass && archSpec.supportsLiquidGlass) {
                 glass.navBarFill
             } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+                archPalette.navBg
             }
-            val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            val pillBorderColor = archPalette.border.copy(
+                alpha = if (archSpec.supportsLiquidGlass) 0.55f else 0.9f
+            )
             Surface(
                 shape = pillShape,
                 color = pillFillColor,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, pillBorderColor),
-                shadowElevation = geometry.shadowElevation,
+                contentColor = archPalette.textPrimary,
+                border = BorderStroke(archSpec.borderWidthDp.dp, pillBorderColor),
+                shadowElevation = if (archSpec.floatingBottomBarPreferred && archSpec.offsetShadowDp == 0f) geometry.shadowElevation else DesignTokens.Elevation.none,
                 tonalElevation = DesignTokens.Elevation.none,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (archSpec.floatingBottomBarPreferred) Modifier.parentCardChrome(archSpec, archPalette) else Modifier)
                     .padding(
                         start = geometry.horizontalMargin,
                         end = geometry.horizontalMargin,
@@ -235,23 +255,50 @@ fun FloatingGlassBottomBar(
                         label = "floating_bar_indicator_index",
                     )
 
-                    val indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                    val indicatorBorder = lerp(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.primary,
-                        0.32f,
-                    )
-
-                    Box(
-                        modifier = Modifier
+                    val isStripBottom = archSpec.navChrome == ParentNavChrome.LEDGER_DOCK ||
+                        archSpec.navChrome == ParentNavChrome.FOLIO_TABS_BAR
+                    val isStripTop = archSpec.navChrome == ParentNavChrome.SWISS_RULE_BAR ||
+                        archSpec.navChrome == ParentNavChrome.HORIZON_NOTCH_BAR
+                    val indicatorColor = if (isStripBottom || isStripTop) archPalette.primary else archPalette.navIndicator
+                    val indicatorBorder = when (archSpec.navChrome) {
+                        ParentNavChrome.COMIC_POP_DOCK -> archPalette.border
+                        ParentNavChrome.CYBER_HUD_BAR -> archPalette.accentStripe
+                        else -> lerp(archPalette.navIndicator, archPalette.primary, 0.32f)
+                    }
+                    val indicatorMod = when {
+                        isStripBottom -> Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = slotWidth * animatedIndex)
+                            .width(slotWidth)
+                            .height(3.dp)
+                            .padding(horizontal = 8.dp)
+                        isStripTop -> Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = slotWidth * animatedIndex)
+                            .width(slotWidth)
+                            .height(3.dp)
+                            .padding(horizontal = 8.dp)
+                        else -> Modifier
                             .align(Alignment.CenterStart)
                             .offset(x = slotWidth * animatedIndex)
                             .width(slotWidth)
                             .fillMaxHeight()
                             .padding(horizontal = 2.dp)
+                    }
+
+                    Box(
+                        modifier = indicatorMod
                             .clip(indicatorShape)
                             .background(indicatorColor)
-                            .border(1.dp, indicatorBorder, indicatorShape)
+                            .then(
+                                if (!isStripBottom && !isStripTop) {
+                                    Modifier.border(
+                                        if (archSpec.navChrome == ParentNavChrome.COMIC_POP_DOCK) 2.dp else 1.dp,
+                                        indicatorBorder,
+                                        indicatorShape
+                                    )
+                                } else Modifier
+                            )
                             .testTag("parent_bottom_bar_indicator"),
                     )
 

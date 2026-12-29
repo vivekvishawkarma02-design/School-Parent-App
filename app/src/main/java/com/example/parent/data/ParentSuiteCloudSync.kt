@@ -13,6 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.example.parent.model.i18n.parentUiStr
 
 data class ParentSyncedSuitePolicy(
     val allowParentCommunityAccess: Boolean = true,
@@ -198,9 +199,9 @@ object ParentSuiteCloudSync {
         topic.contains("[Audio", ignoreCase = true)
 
     fun roomModeBadge(topic: String, isHindi: Boolean): String = when {
-        isAudioRoomTopic(topic) -> if (isHindi) "ऑडियो कॉल" else "Audio Call"
-        topic.contains("[Live", ignoreCase = true) -> if (isHindi) "लाइव क्लास" else "Live Class"
-        else -> if (isHindi) "वीडियो कॉल" else "Video Call"
+        isAudioRoomTopic(topic) -> parentUiStr(isHindi, "ऑडियो कॉल", "Audio Call")
+        topic.contains("[Live", ignoreCase = true) -> parentUiStr(isHindi, "लाइव क्लास", "Live Class")
+        else -> parentUiStr(isHindi, "वीडियो कॉल", "Video Call")
     }
 
     fun resolveLaunchUriString(topic: String, joinUrl: String): String {

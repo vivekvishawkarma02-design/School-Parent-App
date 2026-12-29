@@ -15,6 +15,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.parent.model.i18n.parentUiFmt
 
 enum class CalendarBucket {
     TODAY,
@@ -628,11 +629,11 @@ object LearningScheduleHelpers {
             append(title)
             if (assigned != null) {
                 append('\n')
-                append(if (isHindi) "दिनांक: $assigned" else "Date: $assigned")
+                append(parentUiFmt(isHindi, "दिनांक: {0}", "Date: {0}", assigned))
             }
             if (due != null) {
                 append('\n')
-                append(if (isHindi) "अंतिम तिथि: $due" else "Due: $due")
+                append(parentUiFmt(isHindi, "अंतिम तिथि: {0}", "Due: {0}", due))
             }
             if (body.isNotBlank()) {
                 append("\n\n")

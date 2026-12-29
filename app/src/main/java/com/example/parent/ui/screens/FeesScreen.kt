@@ -85,6 +85,7 @@ import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -222,11 +223,11 @@ fun FeesScreen(
                                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                             ) {
                                 SecondaryButton(
-                                    text = if (isHindi) "फीस विवरण शेयर" else "Share Statement",
+                                    text = parentUiStr(isHindi, "फीस विवरण शेयर", "Share Statement"),
                                     icon = Icons.Rounded.Share,
                                     onClick = {
                                         val statementText = buildString {
-                                            appendLine(if (isHindi) "विद्यालय शुल्क सारांश" else "School Fee Statement")
+                                            appendLine(parentUiStr(isHindi, "विद्यालय शुल्क सारांश", "School Fee Statement"))
                                             appendLine("$pendingFeeLabel: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectiveDuePaise)}")
                                             if (data.hasPaidTotal) {
                                                 appendLine("$paidFeeLabel: ${ParentDisplayFormatters.formatRupeesFromPaise(data.effectivePaidPaise)}")
@@ -247,7 +248,7 @@ fun FeesScreen(
                                     testTag = "fees_share_statement_button",
                                 )
                                 SecondaryButton(
-                                    text = if (isHindi) "फीस स्टेटमेंट PDF" else "Statement PDF",
+                                    text = parentUiStr(isHindi, "फीस स्टेटमेंट PDF", "Statement PDF"),
                                     icon = androidx.compose.material.icons.Icons.Rounded.Description,
                                     onClick = {
                                         val feeChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
@@ -264,9 +265,9 @@ fun FeesScreen(
                                             context = context,
                                             fileName = "fee_statement_${data.childId.ifBlank { "summary" }}.pdf",
                                             pdfBytes = pdfBytes,
-                                            chooserTitle = if (isHindi) "फीस स्टेटमेंट PDF साझा करें" else "Share Fee Statement PDF",
+                                            chooserTitle = parentUiStr(isHindi, "फीस स्टेटमेंट PDF साझा करें", "Share Fee Statement PDF"),
                                             shareSubject = "School Fee Statement PDF",
-                                            shareText = if (isHindi) "शुल्क स्टेटमेंट PDF संलग्न है।" else "Attached school fee statement PDF.",
+                                            shareText = parentUiStr(isHindi, "शुल्क स्टेटमेंट PDF संलग्न है।", "Attached school fee statement PDF."),
                                         )
                                     },
                                     testTag = "fees_export_statement_pdf_button",
@@ -495,7 +496,7 @@ fun FeesScreen(
                 if (receiptCopied) {
                     StatusMessageBox(
                         tone = StatusTone.SUCCESS,
-                        message = if (isHindi) "रसीद विवरण कॉपी हो गया।" else "Receipt summary copied to clipboard.",
+                        message = parentUiStr(isHindi, "रसीद विवरण कॉपी हो गया।", "Receipt summary copied to clipboard."),
                     )
                 }
                 FlowRow(
@@ -541,7 +542,7 @@ fun FeesScreen(
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 ) {
                     SecondaryButton(
-                        text = if (isHindi) "कॉपी करें" else "Copy Receipt",
+                        text = parentUiStr(isHindi, "कॉपी करें", "Copy Receipt"),
                         icon = Icons.Rounded.ContentCopy,
                         onClick = {
                             runCatching {
@@ -553,7 +554,7 @@ fun FeesScreen(
                         testTag = "receipt_copy_button",
                     )
                     SecondaryButton(
-                        text = if (isHindi) "शेयर करें" else "Share Summary",
+                        text = parentUiStr(isHindi, "शेयर करें", "Share Summary"),
                         icon = Icons.Rounded.Share,
                         onClick = {
                             runCatching {
@@ -568,7 +569,7 @@ fun FeesScreen(
                         testTag = "receipt_share_button",
                     )
                     SecondaryButton(
-                        text = if (isHindi) "रसीद PDF" else "Receipt PDF",
+                        text = parentUiStr(isHindi, "रसीद PDF", "Receipt PDF"),
                         icon = androidx.compose.material.icons.Icons.Rounded.Description,
                         onClick = {
                             val pdfBytes = ParentReportPdfGenerator.buildFeeReceiptPdfBytes(
@@ -583,9 +584,9 @@ fun FeesScreen(
                                 context = context,
                                 fileName = "fee_receipt_${receiptToShow.receiptId.ifBlank { "slip" }}.pdf",
                                 pdfBytes = pdfBytes,
-                                chooserTitle = if (isHindi) "रसीद PDF साझा करें" else "Share Fee Receipt PDF",
+                                chooserTitle = parentUiStr(isHindi, "रसीद PDF साझा करें", "Share Fee Receipt PDF"),
                                 shareSubject = "Fee Receipt #${receiptToShow.receiptId}",
-                                shareText = if (isHindi) "विद्यालय शुल्क रसीद PDF संलग्न है।" else "Attached official fee receipt PDF.",
+                                shareText = parentUiStr(isHindi, "विद्यालय शुल्क रसीद PDF संलग्न है।", "Attached official fee receipt PDF."),
                             )
                         },
                         testTag = "receipt_export_pdf_button",

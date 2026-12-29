@@ -47,6 +47,8 @@ import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import kotlinx.coroutines.launch
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 private enum class FeedbackFilterMode { ALL, PENDING, REPLIED, LEAVE }
 
@@ -95,13 +97,13 @@ fun ParentFeedbackModalSheet(
     }
 
     FormModalSheet(
-        title = if (isHindi) "अभिभावक फ़ीडबैक व अवकाश डेस्क" else "Feedback, Leave & Office Desk",
+        title = parentUiStr(isHindi, "अभिभावक फ़ीडबैक व अवकाश डेस्क", "Feedback, Leave & Office Desk"),
         subtitle = subtitle,
         onDismissRequest = onDismiss,
         testTag = "parent_feedback_modal_sheet",
         actions = {
             PrimaryButton(
-                text = if (isHindi) "बंद करें" else "Done",
+                text = parentUiStr(isHindi, "बंद करें", "Done"),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "parent_feedback_close_button",
@@ -192,14 +194,14 @@ fun ParentFeedbackDeskContent(
 
         if (selectedCategory == ParentFeedbackCategory.LEAVE) {
             LocalizedDatePickerField(
-                label = if (isHindi) "अवकाश प्रारंभ तिथि" else "Leave Start Date",
+                label = parentUiStr(isHindi, "अवकाश प्रारंभ तिथि", "Leave Start Date"),
                 selectedEpochMs = leaveFromMs,
                 onDateSelected = { leaveFromMs = it },
                 isHindi = isHindi,
                 testTag = "parent_leave_from_date",
             )
             LocalizedDatePickerField(
-                label = if (isHindi) "अवकाश समाप्ति तिथि" else "Leave End Date",
+                label = parentUiStr(isHindi, "अवकाश समाप्ति तिथि", "Leave End Date"),
                 selectedEpochMs = leaveToMs,
                 onDateSelected = { leaveToMs = it },
                 isHindi = isHindi,
@@ -225,11 +227,7 @@ fun ParentFeedbackDeskContent(
         }
 
         Text(
-            text = if (isHindi) {
-                "कैंपस अनुभव रेटिंग: $feedbackRating★ · कुल अनुरोध: ${threads.size}"
-            } else {
-                "Campus Experience: $feedbackRating★ · Total Requests: ${threads.size}"
-            },
+            text = parentUiFmt(isHindi, "कैंपस अनुभव रेटिंग: {0}★ · कुल अनुरोध: {1}", "Campus Experience: {0}★ · Total Requests: {1}", feedbackRating, threads.size),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -265,7 +263,7 @@ fun ParentFeedbackDeskContent(
         )
 
         PrimaryButton(
-            text = if (isHindi) "स्कूल डेस्क को भेजें" else "Send to School Desk",
+            text = parentUiStr(isHindi, "स्कूल डेस्क को भेजें", "Send to School Desk"),
             icon = Icons.AutoMirrored.Rounded.Send,
             enabled = !isSubmitting && draftText.isNotBlank(),
             onClick = {
@@ -300,11 +298,7 @@ fun ParentFeedbackDeskContent(
                 onPostsUpdated(listOf(newPost) + posts)
                 draftText = ""
                 if (orgId.isBlank()) {
-                    submitStatus = StatusTone.INFO to if (isHindi) {
-                        "ड्राफ्ट डिवाइस पर सहेजा गया (संदर्भ $refCode)। लाइव सिंक के लिए स्कूल लिंक करें।"
-                    } else {
-                        "Saved on device (Ref $refCode). Link a live school to sync with office desk."
-                    }
+                    submitStatus = StatusTone.INFO to parentUiFmt(isHindi, "ड्राफ्ट डिवाइस पर सहेजा गया (संदर्भ {0})। लाइव सिंक के लिए स्कूल लिंक करें।", "Saved on device (Ref {0}). Link a live school to sync with office desk.", refCode)
                 } else {
                     isSubmitting = true
                     coroutineScope.launch {
@@ -320,17 +314,9 @@ fun ParentFeedbackDeskContent(
                         )
                         isSubmitting = false
                         submitStatus = if (res.isSuccess) {
-                            StatusTone.SUCCESS to if (isHindi) {
-                                "संदेश स्कूल डेस्क तक पहुँच गया (संदर्भ $refCode)।"
-                            } else {
-                                "Sent to School Office Desk (Ref $refCode)."
-                            }
+                            StatusTone.SUCCESS to parentUiFmt(isHindi, "संदेश स्कूल डेस्क तक पहुँच गया (संदर्भ {0})।", "Sent to School Office Desk (Ref {0}).", refCode)
                         } else {
-                            StatusTone.WARNING to if (isHindi) {
-                                "क्लाउड सिंक नहीं हो सका — डिवाइस पर सुरक्षित (संदर्भ $refCode)।"
-                            } else {
-                                "Saved locally — cloud sync pending (Ref $refCode)."
-                            }
+                            StatusTone.WARNING to parentUiFmt(isHindi, "क्लाउड सिंक नहीं हो सका — डिवाइस पर सुरक्षित (संदर्भ {0})।", "Saved locally — cloud sync pending (Ref {0}).", refCode)
                         }
                     }
                 }
@@ -346,10 +332,10 @@ fun ParentFeedbackDeskContent(
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
             listOf(
-                FeedbackFilterMode.ALL to (if (isHindi) "सभी (${threads.size})" else "All (${threads.size})"),
-                FeedbackFilterMode.PENDING to (if (isHindi) "प्रतीक्षारत" else "Pending"),
-                FeedbackFilterMode.REPLIED to (if (isHindi) "उत्तर प्राप्त" else "Replied"),
-                FeedbackFilterMode.LEAVE to (if (isHindi) "अवकाश" else "Leave"),
+                FeedbackFilterMode.ALL to (parentUiFmt(isHindi, "सभी ({0})", "All ({0})", threads.size)),
+                FeedbackFilterMode.PENDING to (parentUiStr(isHindi, "प्रतीक्षारत", "Pending")),
+                FeedbackFilterMode.REPLIED to (parentUiStr(isHindi, "उत्तर प्राप्त", "Replied")),
+                FeedbackFilterMode.LEAVE to (parentUiStr(isHindi, "अवकाश", "Leave")),
             ).forEach { (mode, label) ->
                 FilterChip(
                     selected = filterMode == mode,
@@ -363,11 +349,7 @@ fun ParentFeedbackDeskContent(
         if (filteredThreads.isEmpty()) {
             StatusMessageBox(
                 tone = StatusTone.INFO,
-                message = if (isHindi) {
-                    "इस फ़िल्टर में अभी कोई फ़ीडबैक या अवकाश अनुरोध नहीं है।"
-                } else {
-                    "No feedback or leave requests under this filter yet."
-                },
+                message = parentUiStr(isHindi, "इस फ़िल्टर में अभी कोई फ़ीडबैक या अवकाश अनुरोध नहीं है।", "No feedback or leave requests under this filter yet."),
             )
         } else {
             filteredThreads.forEach { thread ->
@@ -411,7 +393,7 @@ fun ParentFeedbackDeskContent(
                         }
                         if (!thread.leaveDatesLabel.isNullOrBlank()) {
                             Text(
-                                text = if (isHindi) "अवधि: ${thread.leaveDatesLabel}" else "Dates: ${thread.leaveDatesLabel}",
+                                text = parentUiFmt(isHindi, "अवधि: {0}", "Dates: {0}", thread.leaveDatesLabel),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,

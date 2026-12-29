@@ -44,6 +44,7 @@ import com.example.parent.ui.design.DesignStatusChip
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiStr
 
 /**
  * Adaptive School vs Coaching Mode & Student/Batch Grouping Hub for the Parent app.
@@ -162,21 +163,9 @@ fun ParentInstitutionModeSelectorCard(
                 Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
                 Text(
                     text = when (mode) {
-                        ParentInstitutionMode.COACHING -> if (isHindi) {
-                            "टेस्ट सीरीज़, बैच शेड्यूल और कोचिंग प्रोग्रेस कार्ड के अनुसार लेआउट सक्रिय है।"
-                        } else {
-                            "Organised around coaching batches, test-series ranks, and batch fee slips."
-                        }
-                        ParentInstitutionMode.ACADEMY -> if (isHindi) {
-                            "प्रोग्राम, सेमेस्टर, विंग और एकेडमिक ट्रांसक्रिप्ट के अनुसार लेआउट सक्रिय है।"
-                        } else {
-                            "Organised around academic programs, semesters, study wings, and transcripts."
-                        }
-                        ParentInstitutionMode.SCHOOL -> if (isHindi) {
-                            "कक्षा, सेक्शन, होमवर्क और वार्षिक रिपोर्ट कार्ड लेआउट सक्रिय है।"
-                        } else {
-                            "Organised around classes, sections, daily diary, and report cards."
-                        }
+                        ParentInstitutionMode.COACHING -> parentUiStr(isHindi, "टेस्ट सीरीज़, बैच शेड्यूल और कोचिंग प्रोग्रेस कार्ड के अनुसार लेआउट सक्रिय है।", "Organised around coaching batches, test-series ranks, and batch fee slips.")
+                        ParentInstitutionMode.ACADEMY -> parentUiStr(isHindi, "प्रोग्राम, सेमेस्टर, विंग और एकेडमिक ट्रांसक्रिप्ट के अनुसार लेआउट सक्रिय है।", "Organised around academic programs, semesters, study wings, and transcripts.")
+                        ParentInstitutionMode.SCHOOL -> parentUiStr(isHindi, "कक्षा, सेक्शन, होमवर्क और वार्षिक रिपोर्ट कार्ड लेआउट सक्रिय है।", "Organised around classes, sections, daily diary, and report cards.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -231,9 +220,9 @@ fun ParentInstitutionModeSelectorCard(
                                 label = {
                                     Text(
                                         text = when (mode) {
-                                            ParentInstitutionMode.COACHING -> if (isHindi) "टेस्ट सीरीज़" else "Test Series"
-                                            ParentInstitutionMode.ACADEMY -> if (isHindi) "सेमेस्टर परिणाम" else "Semester Grades"
-                                            ParentInstitutionMode.SCHOOL -> if (isHindi) "परिणाम" else "Results"
+                                            ParentInstitutionMode.COACHING -> parentUiStr(isHindi, "टेस्ट सीरीज़", "Test Series")
+                                            ParentInstitutionMode.ACADEMY -> parentUiStr(isHindi, "सेमेस्टर परिणाम", "Semester Grades")
+                                            ParentInstitutionMode.SCHOOL -> parentUiStr(isHindi, "परिणाम", "Results")
                                         },
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
@@ -252,9 +241,9 @@ fun ParentInstitutionModeSelectorCard(
                                 label = {
                                     Text(
                                         text = when (mode) {
-                                            ParentInstitutionMode.COACHING -> if (isHindi) "बैच फ़ीस" else "Batch Fees"
-                                            ParentInstitutionMode.ACADEMY -> if (isHindi) "सेमेस्टर शुल्क" else "Term Tuition"
-                                            ParentInstitutionMode.SCHOOL -> if (isHindi) "फ़ीस विवरण" else "Fee Summary"
+                                            ParentInstitutionMode.COACHING -> parentUiStr(isHindi, "बैच फ़ीस", "Batch Fees")
+                                            ParentInstitutionMode.ACADEMY -> parentUiStr(isHindi, "सेमेस्टर शुल्क", "Term Tuition")
+                                            ParentInstitutionMode.SCHOOL -> parentUiStr(isHindi, "फ़ीस विवरण", "Fee Summary")
                                         },
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,

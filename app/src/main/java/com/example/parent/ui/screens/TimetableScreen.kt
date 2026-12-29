@@ -91,6 +91,8 @@ import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
 import kotlinx.coroutines.delay
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -290,8 +292,8 @@ fun TimetableScreen(
                                 FilledTonalIconButton(
                                     onClick = {
                                         val pdfBytes = ParentSchedulePdfExports.buildTimetablePdfBytes(
-                                            childName = childName.ifBlank { classLabel.ifBlank { if (isHindi) "छात्र" else "Student" } },
-                                            schoolName = schoolName.ifBlank { if (isHindi) "स्कूल समय-सारिणी" else "School Timetable" },
+                                            childName = childName.ifBlank { classLabel.ifBlank { parentUiStr(isHindi, "छात्र", "Student") } },
+                                            schoolName = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल समय-सारिणी", "School Timetable") },
                                             classLabel = classLabel,
                                             timetable = data,
                                         )
@@ -300,8 +302,8 @@ fun TimetableScreen(
                                             fileName = "Timetable_${classLabel.ifBlank { "Class" }}",
                                             pdfBytes = pdfBytes,
                                             chooserTitle = chooserTitle,
-                                            shareSubject = if (isHindi) "$classLabel समय-सारिणी PDF" else "$classLabel Timetable PDF",
-                                            shareText = if (isHindi) "साप्ताहिक समय-सारिणी PDF संलग्न है।" else "Weekly timetable PDF attached.",
+                                            shareSubject = parentUiFmt(isHindi, "{0} समय-सारिणी PDF", "{0} Timetable PDF", classLabel),
+                                            shareText = parentUiStr(isHindi, "साप्ताहिक समय-सारिणी PDF संलग्न है।", "Weekly timetable PDF attached."),
                                         )
                                     },
                                     modifier = Modifier

@@ -51,6 +51,8 @@ import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.StatusTone
 import java.util.Locale
 import kotlinx.coroutines.delay
+import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.model.i18n.parentUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,7 +84,7 @@ fun ResultsSubjectInsightsCard(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = if (isHindi) "विषय-वार विश्लेषण व सुझाव" else "Subject Insights & Focus Radar",
+                text = parentUiStr(isHindi, "विषय-वार विश्लेषण व सुझाव", "Subject Insights & Focus Radar"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -145,7 +147,7 @@ fun ResultsSubjectInsightsCard(
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         SecondaryButton(
-            text = if (isHindi) "विश्लेषण शेयर करें" else "Share Subject Insight",
+            text = parentUiStr(isHindi, "विश्लेषण शेयर करें", "Share Subject Insight"),
             icon = Icons.Rounded.Share,
             onClick = {
                 runCatching {
@@ -191,17 +193,13 @@ fun StudyFocusTimerAndFlashcardsCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isHindi) "अध्ययन टाइमर व फ़्लैशकार्ड" else "Study Focus Timer & Flashcards",
+                    text = parentUiStr(isHindi, "अध्ययन टाइमर व फ़्लैशकार्ड", "Study Focus Timer & Flashcards"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = if (isHindi) {
-                        "ऑफ़लाइन पोमोडोरो टाइमर व परीक्षा पुनरावृत्ति कार्ड · पूरे सत्र: $completedSessions"
-                    } else {
-                        "Offline Pomodoro study timer & quick flip revision cards · Completed: $completedSessions"
-                    },
+                    text = parentUiFmt(isHindi, "ऑफ़लाइन पोमोडोरो टाइमर व परीक्षा पुनरावृत्ति कार्ड · पूरे सत्र: {0}", "Offline Pomodoro study timer & quick flip revision cards · Completed: {0}", completedSessions),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -209,7 +207,7 @@ fun StudyFocusTimerAndFlashcardsCard(
         }
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         SecondaryButton(
-            text = if (isHindi) "टाइमर व कार्ड खोलें" else "Open Timer & Flashcards",
+            text = parentUiStr(isHindi, "टाइमर व कार्ड खोलें", "Open Timer & Flashcards"),
             icon = Icons.Rounded.Style,
             onClick = { showSheet = true },
             modifier = Modifier.fillMaxWidth(),
@@ -257,8 +255,8 @@ private fun StudyFocusModalSheet(
     }
 
     FormModalSheet(
-        title = if (isHindi) "अध्ययन टाइमर व फ़्लैशकार्ड" else "Focus Timer & Revision Cards",
-        subtitle = if (isHindi) "पूर्ण सत्र: $completedSessions" else "Completed sessions: $completedSessions",
+        title = parentUiStr(isHindi, "अध्ययन टाइमर व फ़्लैशकार्ड", "Focus Timer & Revision Cards"),
+        subtitle = parentUiFmt(isHindi, "पूर्ण सत्र: {0}", "Completed sessions: {0}", completedSessions),
         onDismissRequest = {
             isRunning = false
             onDismiss()
@@ -266,7 +264,7 @@ private fun StudyFocusModalSheet(
         testTag = "study_focus_modal_sheet",
         actions = {
             SecondaryButton(
-                text = if (isHindi) "बंद करें" else "Close",
+                text = parentUiStr(isHindi, "बंद करें", "Close"),
                 onClick = {
                     isRunning = false
                     onDismiss()
@@ -311,9 +309,9 @@ private fun StudyFocusModalSheet(
             ) {
                 PrimaryButton(
                     text = when {
-                        isRunning -> if (isHindi) "रोकें" else "Pause"
-                        remainingSeconds == 0 -> if (isHindi) "पुनः शुरू" else "Restart"
-                        else -> if (isHindi) "शुरू करें" else "Start"
+                        isRunning -> parentUiStr(isHindi, "रोकें", "Pause")
+                        remainingSeconds == 0 -> parentUiStr(isHindi, "पुनः शुरू", "Restart")
+                        else -> parentUiStr(isHindi, "शुरू करें", "Start")
                     },
                     icon = Icons.Rounded.PlayArrow,
                     onClick = {
@@ -325,7 +323,7 @@ private fun StudyFocusModalSheet(
                     testTag = "study_focus_start_pause_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "रीसेट" else "Reset",
+                    text = parentUiStr(isHindi, "रीसेट", "Reset"),
                     icon = Icons.Rounded.Refresh,
                     onClick = {
                         isRunning = false
@@ -341,11 +339,7 @@ private fun StudyFocusModalSheet(
 
         val card = flashcards[cardIndex % flashcards.size]
         Text(
-            text = if (isHindi) {
-                "त्वरित फ़्लैशकार्ड (${cardIndex + 1}/${flashcards.size}) · ${card.subject}"
-            } else {
-                "Revision Flashcard (${cardIndex + 1}/${flashcards.size}) · ${card.subject}"
-            },
+            text = parentUiFmt(isHindi, "त्वरित फ़्लैशकार्ड ({0}/{1}) · {2}", "Revision Flashcard ({0}/{1}) · {2}", cardIndex + 1, flashcards.size, card.subject),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -365,9 +359,9 @@ private fun StudyFocusModalSheet(
             ) {
                 DesignStatusChip(
                     text = if (showAnswer) {
-                        if (isHindi) "उत्तर" else "Answer"
+                        parentUiStr(isHindi, "उत्तर", "Answer")
                     } else {
-                        if (isHindi) "प्रश्न (उत्तर देखने के लिए टैप करें)" else "Question (Tap to reveal)"
+                        parentUiStr(isHindi, "प्रश्न (उत्तर देखने के लिए टैप करें)", "Question (Tap to reveal)")
                     },
                     tone = if (showAnswer) StatusTone.SUCCESS else StatusTone.INFO,
                 )
@@ -385,7 +379,7 @@ private fun StudyFocusModalSheet(
         }
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
         SecondaryButton(
-            text = if (isHindi) "अगला कार्ड" else "Next Card",
+            text = parentUiStr(isHindi, "अगला कार्ड", "Next Card"),
             onClick = {
                 cardIndex = (cardIndex + 1) % flashcards.size
                 showAnswer = false

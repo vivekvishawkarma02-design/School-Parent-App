@@ -69,6 +69,7 @@ import com.example.parent.ui.theme.rememberScrollBottomPadding
 import com.example.parent.ui.theme.systemBottomInsetPaddingIfNotConsumed
 import com.example.parent.ui.theme.systemHorizontalCutoutPaddingIfNotConsumed
 import kotlinx.coroutines.delay
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -807,17 +808,13 @@ private fun HomeLoadedBody(
 
     com.example.parent.ui.components.ParentSlideChatDrawerOverlay(
         visible = showSlideChatDrawer,
-        title = if (isHindi) "स्कूल स्लाइड चैट" else "School Slide Chat",
+        title = parentUiStr(isHindi, "स्कूल स्लाइड चैट", "School Slide Chat"),
         isHindi = isHindi,
         onDismiss = { showSlideChatDrawer = false },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = if (isHindi) {
-                    "शिक्षकों और स्कूल ऑफ़िस से सीधी बातचीत के लिए कम्युनिटी हब खोलें।"
-                } else {
-                    "Slide panel synced with your school community & teacher desk."
-                },
+                text = parentUiStr(isHindi, "शिक्षकों और स्कूल ऑफ़िस से सीधी बातचीत के लिए कम्युनिटी हब खोलें।", "Slide panel synced with your school community & teacher desk."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -829,7 +826,7 @@ private fun HomeLoadedBody(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (isHindi) "पूरा चैट व AI हब खोलें" else "Open Full Chat & AI Hub")
+                Text(parentUiStr(isHindi, "पूरा चैट व AI हब खोलें", "Open Full Chat & AI Hub"))
             }
         }
     }

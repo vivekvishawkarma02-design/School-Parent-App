@@ -58,6 +58,7 @@ import com.example.parent.ui.theme.StatusTone
 import com.example.parent.util.ParentReportPdfGenerator
 import java.util.Locale
 import kotlin.math.abs
+import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,7 +90,7 @@ fun ResultsSubjectComparisonCard(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = if (isHindi) "पिछली परीक्षा से विषय-वार तुलना" else "Subject Progression Across Terms",
+                text = parentUiStr(isHindi, "पिछली परीक्षा से विषय-वार तुलना", "Subject Progression Across Terms"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -111,7 +112,7 @@ fun ResultsSubjectComparisonCard(
             val sign = if (row.deltaPct >= 0.0) "+" else "-"
             val roundedDelta = String.format(Locale.US, "%.1f", abs(row.deltaPct))
             val deltaText = if (abs(row.deltaPct) < 0.05) {
-                if (isHindi) "स्थिर" else "Steady"
+                parentUiStr(isHindi, "स्थिर", "Steady")
             } else {
                 "$sign$roundedDelta%"
             }
@@ -169,9 +170,9 @@ fun OfficialReportCardPreviewSheet(
     var feedbackBanner by remember(exam.resultId) { mutableStateOf<Pair<StatusTone, String>?>(null) }
 
     val childName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
-        ?: if (isHindi) "छात्र" else "Student"
+        ?: parentUiStr(isHindi, "छात्र", "Student")
     val schoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() }
-        ?: if (isHindi) "स्कूल व कोचिंग पोर्टल" else "School Parent Portal"
+        ?: parentUiStr(isHindi, "स्कूल व कोचिंग पोर्टल", "School Parent Portal")
     val classLabel = selectedChild?.child?.let { profile ->
         ParentDisplayFormatters.formatClassAndRoll(
             className = profile.className,
@@ -307,7 +308,7 @@ fun OfficialReportCardPreviewSheet(
             if (isDemoSession) {
                 StatusMessageBox(
                     tone = StatusTone.INFO,
-                    message = if (isHindi) "डेमो पूर्वावलोकन — लाइव स्कूल सिंक होने पर वास्तविक मुहर व अंक दिखेंगे।" else "Demo preview — synced school report data appears automatically when linked.",
+                    message = parentUiStr(isHindi, "डेमो पूर्वावलोकन — लाइव स्कूल सिंक होने पर वास्तविक मुहर व अंक दिखेंगे।", "Demo preview — synced school report data appears automatically when linked."),
                 )
             }
 
@@ -369,7 +370,7 @@ fun OfficialReportCardPreviewSheet(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 SecondaryButton(
-                    text = if (isHindi) "PDF डाउनलोड / प्रिंट" else "Bilingual PDF",
+                    text = parentUiStr(isHindi, "PDF डाउनलोड / प्रिंट", "Bilingual PDF"),
                     icon = Icons.Rounded.Description,
                     onClick = {
                         val bytes = ParentReportPdfGenerator.buildBilingualVisualExamPdfBytes(
@@ -388,20 +389,20 @@ fun OfficialReportCardPreviewSheet(
                             context = context,
                             fileName = "official_report_${exam.resultId.ifBlank { "card" }}.pdf",
                             pdfBytes = bytes,
-                            chooserTitle = if (isHindi) "रिपोर्ट कार्ड PDF साझा करें" else "Share Official Report Card PDF",
+                            chooserTitle = parentUiStr(isHindi, "रिपोर्ट कार्ड PDF साझा करें", "Share Official Report Card PDF"),
                             shareSubject = examTitle,
-                            shareText = if (isHindi) "छात्र का आधिकारिक प्रगति रिपोर्ट कार्ड PDF संलग्न है।" else "Attached student official progress report card PDF.",
+                            shareText = parentUiStr(isHindi, "छात्र का आधिकारिक प्रगति रिपोर्ट कार्ड PDF संलग्न है।", "Attached student official progress report card PDF."),
                         )
                         feedbackBanner = if (shared) {
-                            StatusTone.SUCCESS to if (isHindi) "PDF रिपोर्ट तैयार और शेयर मेनू खुल गया।" else "Report PDF generated and ready to share."
+                            StatusTone.SUCCESS to parentUiStr(isHindi, "PDF रिपोर्ट तैयार और शेयर मेनू खुल गया।", "Report PDF generated and ready to share.")
                         } else {
-                            StatusTone.WARNING to if (isHindi) "PDF साझा करने के लिए कोई समर्थित ऐप नहीं मिला।" else "No PDF viewer or share handler available on this device."
+                            StatusTone.WARNING to parentUiStr(isHindi, "PDF साझा करने के लिए कोई समर्थित ऐप नहीं मिला।", "No PDF viewer or share handler available on this device.")
                         }
                     },
                     testTag = "official_report_pdf_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "शेयर करें" else "Share Text",
+                    text = parentUiStr(isHindi, "शेयर करें", "Share Text"),
                     icon = Icons.Rounded.Share,
                     onClick = {
                         val launched = runCatching {
@@ -413,13 +414,13 @@ fun OfficialReportCardPreviewSheet(
                             context.startActivity(Intent.createChooser(intent, examTitle))
                         }.isSuccess
                         if (!launched) {
-                            feedbackBanner = StatusTone.WARNING to if (isHindi) "टेक्स्ट साझा करने में त्रुटि आई।" else "Unable to open share chooser."
+                            feedbackBanner = StatusTone.WARNING to parentUiStr(isHindi, "टेक्स्ट साझा करने में त्रुटि आई।", "Unable to open share chooser.")
                         }
                     },
                     testTag = "official_report_share_button",
                 )
                 SecondaryButton(
-                    text = if (isHindi) "कॉपी करें" else "Copy",
+                    text = parentUiStr(isHindi, "कॉपी करें", "Copy"),
                     icon = Icons.Rounded.ContentCopy,
                     onClick = {
                         val copied = runCatching {
@@ -428,9 +429,9 @@ fun OfficialReportCardPreviewSheet(
                             true
                         }.getOrDefault(false)
                         feedbackBanner = if (copied) {
-                            StatusTone.SUCCESS to if (isHindi) "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।" else "Report summary copied to clipboard."
+                            StatusTone.SUCCESS to parentUiStr(isHindi, "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।", "Report summary copied to clipboard.")
                         } else {
-                            StatusTone.WARNING to if (isHindi) "कॉपी करने में समस्या आई।" else "Could not copy summary."
+                            StatusTone.WARNING to parentUiStr(isHindi, "कॉपी करने में समस्या आई।", "Could not copy summary.")
                         }
                     },
                     testTag = "official_report_copy_button",

@@ -3,6 +3,7 @@ package com.example.parent.model
 import android.net.Uri
 import java.security.MessageDigest
 import java.util.Locale
+import com.example.parent.model.i18n.parentUiStr
 
 data class ParentSubjectInsight(
     val subjectLabel: String,
@@ -167,7 +168,7 @@ object ParentAnalyticsAndFocusEngine {
         examCount: Int,
         isHindi: Boolean,
     ): String = buildString {
-        appendLine(if (isHindi) "छात्र प्रदर्शन विश्लेषण" else "Student Subject Insight Summary")
+        appendLine(parentUiStr(isHindi, "छात्र प्रदर्शन विश्लेषण", "Student Subject Insight Summary"))
         appendLine(
             "${if (isHindi) "औसत" else "Average"}: ${String.format(Locale.US, "%.1f", insight.averagePercentage)}% | " +
                 "${if (isHindi) "सर्वश्रेष्ठ" else "Best"}: ${String.format(Locale.US, "%.1f", insight.bestPercentage)}% ($examCount ${if (isHindi) "परीक्षाएँ" else "exams"})"
