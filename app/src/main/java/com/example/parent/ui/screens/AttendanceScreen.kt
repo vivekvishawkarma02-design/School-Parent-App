@@ -516,7 +516,7 @@ private fun AttendanceEligibilityAndExportCard(
                     onClick = {
                         val summaryText = buildString {
                             appendLine("$realSchoolName · $realChildName")
-                            appendLine(if (isHindi) "उपस्थिति सारांश (${data.displayMonth(true)})" else "Attendance Summary (${data.displayMonth(false)})")
+                            appendLine(parentUiFmt(isHindi, "उपस्थिति सारांश ({0})", "Attendance Summary ({0})", data.displayMonth(isHindi)))
                             appendLine("${data.percentage}% | Present: ${data.presentCount}, Absent: ${data.absentCount}, Leave: ${data.leaveCount}")
                             appendLine(eligibilityText)
                         }

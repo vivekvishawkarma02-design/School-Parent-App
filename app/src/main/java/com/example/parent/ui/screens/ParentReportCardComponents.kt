@@ -191,16 +191,16 @@ fun OfficialReportCardPreviewSheet(
         buildString {
             appendLine(institutionMode.reportCardTitle(isHindi))
             appendLine("$schoolName · $examTitle")
-            appendLine("${if (isHindi) "छात्र" else "Student"}: $childName ($classLabel)")
+            appendLine("${parentUiStr(isHindi, "छात्र", "Student")}: $childName ($classLabel)")
             if (admissionNo.isNotBlank()) {
-                appendLine("${if (isHindi) "प्रवेश क्रमांक" else "Admission No"}: $admissionNo")
+                appendLine("${parentUiStr(isHindi, "प्रवेश क्रमांक", "Admission No")}: $admissionNo")
             }
             if (attendancePct != null) {
-                appendLine("${if (isHindi) "उपस्थिति" else "Attendance"}: $attendancePct%")
+                appendLine("${parentUiStr(isHindi, "उपस्थिति", "Attendance")}: $attendancePct%")
             }
-            appendLine("${if (isHindi) "कुल प्रतिशत" else "Overall Score"}: ${ParentDisplayFormatters.safePercentage(exam.percentage)}% (${exam.grade})")
+            appendLine("${parentUiStr(isHindi, "कुल प्रतिशत", "Overall Score")}: ${ParentDisplayFormatters.safePercentage(exam.percentage)}% (${exam.grade})")
             if (exam.totalMax > 0) {
-                appendLine("${if (isHindi) "कुल अंक" else "Total"}: ${ParentDisplayFormatters.formatScoreNumber(exam.totalObtained)}/${exam.totalMax}")
+                appendLine("${parentUiStr(isHindi, "कुल अंक", "Total")}: ${ParentDisplayFormatters.formatScoreNumber(exam.totalObtained)}/${exam.totalMax}")
             }
             appendLine("---")
             exam.subjects.forEach { s ->
@@ -209,7 +209,7 @@ fun OfficialReportCardPreviewSheet(
             }
             val remarks = parentUiStr(isHindi, exam.remarksHi, exam.remarksEn)
             if (remarks.isNotBlank()) {
-                appendLine("${if (isHindi) "टिप्पणी" else "Remarks"}: $remarks")
+                appendLine("${parentUiStr(isHindi, "टिप्पणी", "Remarks")}: $remarks")
             }
         }.trim()
     }
@@ -287,13 +287,13 @@ fun OfficialReportCardPreviewSheet(
                     ) {
                         if (admissionNo.isNotBlank()) {
                             DesignStatusChip(
-                                text = "${if (isHindi) "प्रवेश" else "Adm"}: $admissionNo",
+                                text = "${parentUiStr(isHindi, "प्रवेश", "Adm")}: $admissionNo",
                                 tone = StatusTone.NEUTRAL,
                             )
                         }
                         if (attendancePct != null) {
                             DesignStatusChip(
-                                text = "${if (isHindi) "उपस्थिति" else "Attendance"}: $attendancePct%",
+                                text = "${parentUiStr(isHindi, "उपस्थिति", "Attendance")}: $attendancePct%",
                                 tone = if (attendancePct >= 75) StatusTone.SUCCESS else StatusTone.WARNING,
                             )
                         }

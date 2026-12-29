@@ -85,6 +85,7 @@ import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiFmt
 import com.example.parent.model.i18n.parentUiStr
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -459,23 +460,13 @@ fun FeesScreen(
         var receiptCopied by remember(receiptToShow.receiptId) { mutableStateOf(false) }
         val receiptExportSummary = remember(receiptToShow, isHindi) {
             buildString {
-                if (isHindi) {
-                    appendLine("रसीद #${receiptToShow.receiptId}")
-                    if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
-                    appendLine("राशि: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
-                    appendLine("तिथि: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = true)}")
-                    val modeText = receiptToShow.paymentModeHi.ifBlank { receiptToShow.paymentModeEn }
-                    if (modeText.isNotBlank()) appendLine("माध्यम: $modeText")
-                    if (forMonthsLabel != null) appendLine(forMonthsLabel)
-                } else {
-                    appendLine("Receipt #${receiptToShow.receiptId}")
-                    if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
-                    appendLine("Amount: ${ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)}")
-                    appendLine("Date: ${ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = false)}")
-                    val modeText = receiptToShow.paymentModeEn.ifBlank { receiptToShow.paymentModeHi }
-                    if (modeText.isNotBlank()) appendLine("Mode: $modeText")
-                    if (forMonthsLabel != null) appendLine(forMonthsLabel)
-                }
+                appendLine(parentUiFmt(isHindi, "रसीद #{0}", "Receipt #{0}", receiptToShow.receiptId))
+                if (receiptTitle.isNotBlank()) appendLine(receiptTitle)
+                appendLine(parentUiFmt(isHindi, "राशि: {0}", "Amount: {0}", ParentDisplayFormatters.formatRupeesFromPaise(receiptToShow.amountPaise)))
+                appendLine(parentUiFmt(isHindi, "तिथि: {0}", "Date: {0}", ParentDisplayFormatters.formatDate(raw = receiptToShow.dateLabel, isHindi = isHindi)))
+                val modeText = parentUiStr(isHindi, receiptToShow.paymentModeHi.ifBlank { receiptToShow.paymentModeEn }, receiptToShow.paymentModeEn.ifBlank { receiptToShow.paymentModeHi })
+                if (modeText.isNotBlank()) appendLine(parentUiFmt(isHindi, "माध्यम: {0}", "Mode: {0}", modeText))
+                if (forMonthsLabel != null) appendLine(forMonthsLabel)
             }.trim()
         }
         FormModalSheet(

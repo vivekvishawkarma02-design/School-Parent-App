@@ -92,18 +92,10 @@ fun ParentInstitutionModeSelectorCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (isHindi) {
-                        when (resolvedMode) {
-                            ParentInstitutionMode.COACHING -> "कोचिंग व बैच मोड"
-                            ParentInstitutionMode.ACADEMY -> "एकेडमिक संस्थान मोड"
-                            ParentInstitutionMode.SCHOOL -> "स्कूल मोड"
-                        }
-                    } else {
-                        when (resolvedMode) {
-                            ParentInstitutionMode.COACHING -> "Coaching & Batch Mode"
-                            ParentInstitutionMode.ACADEMY -> "Academic Institute Mode"
-                            ParentInstitutionMode.SCHOOL -> "School Mode"
-                        }
+                    text = when (resolvedMode) {
+                        ParentInstitutionMode.COACHING -> parentUiStr(isHindi, "कोचिंग व बैच मोड", "Coaching & Batch Mode")
+                        ParentInstitutionMode.ACADEMY -> parentUiStr(isHindi, "एकेडमिक संस्थान मोड", "Academic Institute Mode")
+                        ParentInstitutionMode.SCHOOL -> parentUiStr(isHindi, "स्कूल मोड", "School Mode")
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,

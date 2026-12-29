@@ -290,7 +290,7 @@
     <string name="fees_last_receipt_title">সর্বশেষ পেমেন্ট রসিদ</string>
     <string name="fees_last_receipt_number_format">শেষ রসিদ নম্বর: #%1$s</string>
     <string name="fees_no_receipts_hint">এখনও কোনো পেমেন্ট রসিদ নথিভুক্ত হয়নি।</string>
-    <string name="results_status_passed">উत्तीর্ণ</string>
+    <string name="results_status_passed">উত্তীর্ণ</string>
     <string name="results_status_needs_improvement">উত্তীর্ণ নয়</string>
     <string name="results_no_remarks">কোনো মন্তব্য নথিভুক্ত নেই।</string>
     <string name="diary_assigned_date_format">তারিখ: %1$s</string>
@@ -560,7 +560,7 @@
     <string name="timetable_screen_title">সময়সূচি</string>
     <string name="timetable_last_updated_format">সর্বশেষ আপডেট: %1$s</string>
     <string name="timetable_full_week_toggle">পুরো সপ্তাহ</string>
-    <string name="timetable_day_view_toggle">দैनिक ভিউ</string>
+    <string name="timetable_day_view_toggle">দৈনিক ভিউ</string>
     <string name="timetable_share_cd">সময়সূচি শেয়ার করুন</string>
     <string name="timetable_share_chooser">সময়সূচি শেয়ার করুন</string>
     <string name="timetable_period_chip_format">পিরিয়ড %1$d</string>

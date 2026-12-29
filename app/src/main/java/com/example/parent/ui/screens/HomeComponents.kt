@@ -30,6 +30,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
+import com.example.parent.model.i18n.parentUiFmt
+import com.example.parent.model.i18n.parentUiStr
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -183,11 +185,14 @@ internal fun HomeSelectedChildCard(
                 val instMode = remember(modeOverride, summary) {
                     com.example.parent.model.ParentInstitutionModeResolver.resolve(modeOverride, listOfNotNull(summary))
                 }
-                val readinessLine = if (isHindi) {
-                    "${instMode.labelHi} · ${summary.attendanceSummary.percentage}% उपस्थिति · ${summary.results.size} परीक्षाएँ"
-                } else {
-                    "${instMode.labelEn} · ${summary.attendanceSummary.percentage}% Attendance · ${summary.results.size} Exams"
-                }
+                val readinessLine = parentUiFmt(
+                    isHindi,
+                    "{0} · {1}% उपस्थिति · {2} परीक्षाएँ",
+                    "{0} · {1}% Attendance · {2} Exams",
+                    parentUiStr(isHindi, instMode.labelHi, instMode.labelEn),
+                    summary.attendanceSummary.percentage,
+                    summary.results.size
+                )
                 Text(
                     text = readinessLine,
                     style = MaterialTheme.typography.labelSmall,

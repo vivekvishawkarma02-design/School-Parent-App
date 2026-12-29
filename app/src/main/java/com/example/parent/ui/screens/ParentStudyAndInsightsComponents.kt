@@ -99,22 +99,26 @@ fun ResultsSubjectInsightsCard(
         ) {
             insight.strongestSubject?.let { strong ->
                 DesignStatusChip(
-                    text = if (isHindi) {
-                        "मज़बूत: ${strong.subjectLabel} (${String.format(Locale.US, "%.0f", strong.averagePercentage)}%)"
-                    } else {
-                        "Strongest: ${strong.subjectLabel} (${String.format(Locale.US, "%.0f", strong.averagePercentage)}%)"
-                    },
+                    text = parentUiFmt(
+                        isHindi,
+                        "मज़बूत: {0} ({1}%)",
+                        "Strongest: {0} ({1}%)",
+                        strong.subjectLabel,
+                        String.format(Locale.US, "%.0f", strong.averagePercentage)
+                    ),
                     tone = StatusTone.SUCCESS,
                     testTag = "results_strongest_subject_chip",
                 )
             }
             insight.focusSubject?.let { weak ->
                 DesignStatusChip(
-                    text = if (isHindi) {
-                        "अभ्यास योग्य: ${weak.subjectLabel} (${String.format(Locale.US, "%.0f", weak.averagePercentage)}%)"
-                    } else {
-                        "Focus: ${weak.subjectLabel} (${String.format(Locale.US, "%.0f", weak.averagePercentage)}%)"
-                    },
+                    text = parentUiFmt(
+                        isHindi,
+                        "अभ्यास योग्य: {0} ({1}%)",
+                        "Focus: {0} ({1}%)",
+                        weak.subjectLabel,
+                        String.format(Locale.US, "%.0f", weak.averagePercentage)
+                    ),
                     tone = StatusTone.WARNING,
                     testTag = "results_focus_subject_chip",
                 )
@@ -122,7 +126,7 @@ fun ResultsSubjectInsightsCard(
             insight.improvementDelta?.let { delta ->
                 val sign = if (delta >= 0.0) "+" else ""
                 DesignStatusChip(
-                    text = "${if (isHindi) "प्रवृत्ति" else "Trend"}: $sign${String.format(Locale.US, "%.1f", delta)}%",
+                    text = "${parentUiStr(isHindi, "प्रवृत्ति", "Trend")}: $sign${String.format(Locale.US, "%.1f", delta)}%",
                     tone = if (delta >= 0.0) StatusTone.SUCCESS else StatusTone.WARNING,
                 )
             }

@@ -226,11 +226,12 @@ fun FeesMultiTemplateAndGatewayCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "${style.labelHi} · रसीद प्रारूप"
-                        } else {
-                            "${style.labelEn} · Live Slip Layout"
-                        },
+                        text = parentUiFmt(
+                            isHindi,
+                            "{0} · रसीद प्रारूप",
+                            "{0} · Live Slip Layout",
+                            parentUiStr(isHindi, style.labelHi, style.labelEn)
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -256,13 +257,13 @@ fun FeesMultiTemplateAndGatewayCard(
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs)
                 ) {
                     Text(
-                        text = "${if (isHindi) "जमा" else "Paid"}: ${ParentDisplayFormatters.formatRupeesFromPaise(paidPaise)}",
+                        text = "${parentUiStr(isHindi, "जमा", "Paid")}: ${ParentDisplayFormatters.formatRupeesFromPaise(paidPaise)}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "${if (isHindi) "शेष" else "Due"}: ${ParentDisplayFormatters.formatRupeesFromPaise(duePaise)}",
+                        text = "${parentUiStr(isHindi, "शेष", "Due")}: ${ParentDisplayFormatters.formatRupeesFromPaise(duePaise)}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = if (duePaise > 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

@@ -252,11 +252,12 @@ fun ParentFeedbackDeskContent(
         FormField(
             value = draftText,
             onValueChange = { draftText = it.take(200) },
-            label = if (isHindi) {
-                "${selectedCategory.labelHi} संदेश लिखें"
-            } else {
-                "Write ${selectedCategory.labelEn} for School Desk"
-            },
+            label = parentUiFmt(
+                isHindi,
+                "{0} संदेश लिखें",
+                "Write {0} for School Desk",
+                parentUiStr(isHindi, selectedCategory.labelHi, selectedCategory.labelEn)
+            ),
             helperText = "${draftText.length}/200",
             singleLine = false,
             testTag = "parent_feedback_input",
@@ -422,7 +423,7 @@ fun ParentFeedbackDeskContent(
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
                                 ) {
                                     DesignStatusChip(
-                                        text = "${if (isHindi) "स्कूल डेस्क" else "School Office"} · ${reply.status.display(isHindi)}",
+                                        text = "${parentUiStr(isHindi, "स्कूल डेस्क", "School Office")} · ${reply.status.display(isHindi)}",
                                         tone = when (reply.status) {
                                             ParentRequestStatus.APPROVED, ParentRequestStatus.RESOLVED -> StatusTone.SUCCESS
                                             ParentRequestStatus.DECLINED -> StatusTone.DANGER
@@ -455,7 +456,7 @@ fun ParentFeedbackDeskContent(
                         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xxs),
                     ) {
                         DesignStatusChip(
-                            text = "${if (isHindi) "कार्यालय सूचना" else "Office Update"} · ${reply.status.display(isHindi)}",
+                            text = "${parentUiStr(isHindi, "कार्यालय सूचना", "Office Update")} · ${reply.status.display(isHindi)}",
                             tone = StatusTone.INFO,
                         )
                         Text(

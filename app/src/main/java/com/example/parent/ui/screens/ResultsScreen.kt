@@ -215,7 +215,7 @@ fun ResultsScreen(
                                     buildString {
                                         appendLine(institutionMode.reportCardTitle(isHindi))
                                         appendLine("$realSchoolName · $realChildName ($realClassLabel)")
-                                        appendLine("${if (isHindi) "औसत" else "Average"}: $avgLabel | ${if (isHindi) "सर्वश्रेष्ठ" else "Highest"}: $bestLabel | ${resultsState.data.size} ${if (isHindi) "परीक्षाएँ" else "Exams"}")
+                                        appendLine("${parentUiStr(isHindi, "औसत", "Average")}: $avgLabel | ${parentUiStr(isHindi, "सर्वश्रेष्ठ", "Highest")}: $bestLabel | ${parentUiFmt(isHindi, "{0} परीक्षाएँ", "{0} Exams", resultsState.data.size)}")
                                         appendLine("---")
                                         resultsState.data.forEach { ex ->
                                             val title = parentUiStr(isHindi, ex.examNameHi, ex.examNameEn)
