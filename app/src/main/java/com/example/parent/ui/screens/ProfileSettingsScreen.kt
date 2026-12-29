@@ -304,10 +304,16 @@ fun ProfileSettingsScreen(
                                     onLanguageChange(AppLanguage.ENGLISH)
                                 }
                             },
-                            label = { Text(option.nativeLabel) },
+                            label = {
+                                Text(
+                                    text = option.nativeLabel,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .widthIn(min = 48.dp)
+                                .widthIn(min = 48.dp, max = 260.dp)
                                 .minimumInteractiveComponentSize()
                                 .testTag(chipTag),
                         )
@@ -336,20 +342,38 @@ fun ProfileSettingsScreen(
                     FilterChip(
                         selected = themeMode == ThemeMode.SYSTEM,
                         onClick = { onThemeChange(ThemeMode.SYSTEM) },
-                        label = { Text(stringResource(R.string.theme_system)) },
-                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_system_chip"),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.theme_system),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp, max = 260.dp).minimumInteractiveComponentSize().testTag("theme_system_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.LIGHT,
                         onClick = { onThemeChange(ThemeMode.LIGHT) },
-                        label = { Text(stringResource(R.string.theme_light)) },
-                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_light_chip"),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.theme_light),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp, max = 260.dp).minimumInteractiveComponentSize().testTag("theme_light_chip"),
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.DARK,
                         onClick = { onThemeChange(ThemeMode.DARK) },
-                        label = { Text(stringResource(R.string.theme_dark)) },
-                        modifier = Modifier.heightIn(min = 48.dp).minimumInteractiveComponentSize().testTag("theme_dark_chip"),
+                        label = {
+                            Text(
+                                text = stringResource(R.string.theme_dark),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp, max = 260.dp).minimumInteractiveComponentSize().testTag("theme_dark_chip"),
                     )
                 }
             }
@@ -410,8 +434,16 @@ fun ProfileSettingsScreen(
                             ParentSuiteLocalPrefs.clearUiPatternOverride(context)
                             isPatternOverridden = false
                         },
-                        label = { Text(stringResource(R.string.parent_ui_pattern_follow_school)) },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.parent_ui_pattern_follow_school),
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .widthIn(min = 48.dp, max = 260.dp)
                             .minimumInteractiveComponentSize()
                             .testTag("parent_ui_pattern_follow_school"),
                     )
@@ -422,8 +454,16 @@ fun ProfileSettingsScreen(
                                 ParentSuiteLocalPrefs.setParentUiPatternOverride(context, pattern)
                                 isPatternOverridden = true
                             },
-                            label = { Text(if (isHindi) pattern.labelHi else pattern.labelEn) },
+                            label = {
+                                Text(
+                                    text = if (isHindi) pattern.labelHi else pattern.labelEn,
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            },
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .widthIn(min = 48.dp, max = 260.dp)
                                 .minimumInteractiveComponentSize()
                                 .testTag("parent_ui_pattern_${pattern.wireValue}"),
                         )

@@ -159,7 +159,7 @@ fun parentArchSpecFor(pattern: ParentUiPattern): ParentPatternArchitectureSpec =
             secondaryContainer = TealContainerLight, onSecondaryContainer = OnTealContainerLight,
             tertiary = AmberTertiaryLight, background = BackgroundLight,
             surface = SurfaceLight, surfaceVariant = SurfaceVariantLight, elevatedSurface = SurfaceContainerHighLight,
-            textPrimary = OnBackgroundLight, textSecondary = OnSurfaceVariantLight, border = OutlineVariantLight,
+            textPrimary = OnBackgroundLight, textSecondary = OnSurfaceVariantLight, border = OutlineLight,
             navBg = SurfaceLight, navIndicator = SkyContainerLight, accentStripe = SkyPrimaryLight,
             hardShadow = OutlineVariantLight
         ),
@@ -170,7 +170,7 @@ fun parentArchSpecFor(pattern: ParentUiPattern): ParentPatternArchitectureSpec =
             secondaryContainer = TealContainerDark, onSecondaryContainer = OnTealContainerDark,
             tertiary = AmberTertiaryDark, background = BackgroundDark,
             surface = SurfaceDark, surfaceVariant = SurfaceVariantDark, elevatedSurface = SurfaceContainerHighDark,
-            textPrimary = OnBackgroundDark, textSecondary = OnSurfaceVariantDark, border = OutlineVariantDark,
+            textPrimary = OnBackgroundDark, textSecondary = OnSurfaceVariantDark, border = OutlineDark,
             navBg = SurfaceContainerDark, navIndicator = SkyContainerDark, accentStripe = SkyPrimaryDark,
             hardShadow = BackgroundDark
         )
