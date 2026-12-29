@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -464,7 +465,7 @@ fun parentArchSpecFor(pattern: ParentUiPattern): ParentPatternArchitectureSpec =
     )
 }
 
-fun parentShapeFor(spec: ParentPatternArchitectureSpec, radiusDp: Int): Shape =
+fun parentShapeFor(spec: ParentPatternArchitectureSpec, radiusDp: Int): CornerBasedShape =
     if (spec.useCutCorners && radiusDp > 0) {
         CutCornerShape(
             topStart = (radiusDp / 2).coerceAtLeast(3).dp,
