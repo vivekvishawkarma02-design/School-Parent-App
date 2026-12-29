@@ -243,11 +243,16 @@ fun ReportProblemSheet(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
-            listOf("General Feedback", "Academic Query", "Fee / Receipt", "Bus Route", "App Issue").forEach { cat ->
+            listOf(
+                "Crash / Bug" to parentUiStr(isHindi, "क्रैश / बग", "Crash / Bug"),
+                "Login / Link Code" to parentUiStr(isHindi, "लॉगिन / लिंक कोड", "Login / Link Code"),
+                "Bus GPS" to parentUiStr(isHindi, "बस GPS", "Bus GPS"),
+                "Sync / Display" to parentUiStr(isHindi, "सिंक / डिस्प्ले", "Sync / Display"),
+            ).forEach { (key, label) ->
                 FilterChip(
-                    selected = selectedCategory == cat,
-                    onClick = { selectedCategory = cat },
-                    label = { Text(cat) },
+                    selected = selectedCategory == key,
+                    onClick = { selectedCategory = key },
+                    label = { Text(label) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }

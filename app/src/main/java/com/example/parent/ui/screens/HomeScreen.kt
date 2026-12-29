@@ -571,7 +571,7 @@ private fun HomeLoadedBody(
                     subtitle = stringResource(R.string.monthly_percentage_format, attendance.percentage),
                     icon = Icons.Rounded.CheckCircle,
                     iconTone = attendanceTone,
-                    showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                    showDemoBadge = false,
                     testTag = "home_card_attendance",
                     onClick = onOpenAttendance,
                 )
@@ -584,7 +584,7 @@ private fun HomeLoadedBody(
                     subtitle = feeSubtitle,
                     icon = Icons.Rounded.AccountBalanceWallet,
                     iconTone = if (hasDueFees) StatusTone.WARNING else StatusTone.SUCCESS,
-                    showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                    showDemoBadge = false,
                     testTag = "home_card_fees",
                     onClick = onOpenFees,
                 )
@@ -596,7 +596,7 @@ private fun HomeLoadedBody(
                     HomeTimetableCard(
                         timetable = timetableInfo,
                         isHindi = isHindi,
-                        showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                        showDemoBadge = false,
                         nowMs = nowMs,
                         onClick = onOpenTimetable,
                     )
@@ -608,7 +608,7 @@ private fun HomeLoadedBody(
                     HomeCalendarNextCard(
                         calendarItems = activeSummary.calendar,
                         isHindi = isHindi,
-                        showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                        showDemoBadge = false,
                         nowMs = nowMs,
                         onClick = onOpenCalendar,
                     )
@@ -636,7 +636,7 @@ private fun HomeLoadedBody(
                     subtitle = formattedNoticeDate ?: stringResource(R.string.tap_to_view),
                     icon = Icons.Rounded.Campaign,
                     iconTone = StatusTone.INFO,
-                    showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                    showDemoBadge = false,
                     badgeText = unreadBadgeLabel,
                     badgeTestTag = "home_notices_unread_badge",
                     testTag = "home_card_notice",
@@ -668,7 +668,7 @@ private fun HomeLoadedBody(
                     subtitle = formattedDiaryDate ?: stringResource(R.string.tap_to_view),
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
                     iconTone = StatusTone.INFO,
-                    showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                    showDemoBadge = false,
                     testTag = "home_card_diary",
                     onClick = onOpenDiary,
                 )
@@ -687,7 +687,7 @@ private fun HomeLoadedBody(
                         ).joinToString(" • ").ifBlank { stringResource(R.string.tap_to_view) },
                         icon = Icons.Rounded.Event,
                         iconTone = StatusTone.SUCCESS,
-                        showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                        showDemoBadge = false,
                         testTag = "home_card_event",
                         onClick = onOpenCalendar,
                     )
@@ -698,7 +698,7 @@ private fun HomeLoadedBody(
                 StaggeredGlassEntrance(index = 10) {
                     CurriculumHomeSummaryCard(
                         curriculum = activeSummary.curriculum,
-                        showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                        showDemoBadge = false,
                         onClick = onOpenCurriculum,
                     )
                 }
@@ -709,24 +709,14 @@ private fun HomeLoadedBody(
                 StaggeredGlassEntrance(index = 11) {
                     LibraryHomeSummaryCard(
                         library = libraryInfo,
-                        showDemoBadge = isDemoSession && activeSummary.child.isDemo,
+                        showDemoBadge = false,
                         onClick = onOpenLibrary,
                     )
                 }
             }
 
-            StaggeredGlassEntrance(index = 12) {
-                ParentInstitutionModeSelectorCard(
-                    children = loadedChildren,
-                    isHindi = isHindi,
-                    showGroupingSummary = true,
-                    onOpenResultsOrTests = onOpenResults,
-                    onOpenFees = onOpenFees,
-                )
-            }
-
             if (syncedPolicy.allowParentChildWiki || syncedPolicy.allowParentOfflineChess || syncedPolicy.allowParentCommunityAccess) {
-                StaggeredGlassEntrance(index = 13) {
+                StaggeredGlassEntrance(index = 12) {
                     ChildKnowledgeWikiAndOfflineChessCard(
                         summary = activeSummary,
                         isOffline = isOffline,
@@ -739,7 +729,7 @@ private fun HomeLoadedBody(
                                 showChessSheet = true
                             }
                         },
-                        onOpenCommunityHub = { showSlideChatDrawer = true },
+                        onOpenCommunityHub = { showCommunityAiSheet = true },
                     )
                 }
             }
@@ -806,34 +796,10 @@ private fun HomeLoadedBody(
         )
     }
 
-    com.example.parent.ui.components.ParentSlideChatDrawerOverlay(
-        visible = showSlideChatDrawer,
-        title = parentUiStr(isHindi, "स्कूल स्लाइड चैट", "School Slide Chat"),
-        isHindi = isHindi,
-        onDismiss = { showSlideChatDrawer = false },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = parentUiStr(isHindi, "शिक्षकों और स्कूल ऑफ़िस से सीधी बातचीत के लिए कम्युनिटी हब खोलें।", "Slide panel synced with your school community & teacher desk."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            androidx.compose.material3.Button(
-                onClick = {
-                    showSlideChatDrawer = false
-                    showCommunityAiSheet = true
-                    activeFeedbackEffect = com.example.parent.model.ParentFeedbackEffectsCatalog.find("PARENT_LINK", "LINKED")
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(parentUiStr(isHindi, "पूरा चैट व AI हब खोलें", "Open Full Chat & AI Hub"))
-            }
-        }
-    }
-
     com.example.parent.ui.components.ParentFeedbackBurstOverlay(
         effect = activeFeedbackEffect,
         isHindi = isHindi,
+        reduceMotion = com.example.parent.ui.theme.LocalReduceMotion.current,
         onFinished = { activeFeedbackEffect = null },
     )
 }
