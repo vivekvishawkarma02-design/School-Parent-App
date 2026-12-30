@@ -104,11 +104,22 @@ internal fun extractInitials(name: String): String {
 
 private fun firstGraphemeCluster(word: String): String {
     if (word.isEmpty()) return ""
-    val iterator = java.text.BreakIterator.getCharacterInstance(java.util.Locale.ROOT)
-    iterator.setText(word)
-    val start = iterator.first()
-    val end = iterator.next()
-    return if (end != java.text.BreakIterator.DONE) word.substring(start, end) else word.take(1)
+    val len = word.length
+    var i = Character.charCount(word.codePointAt(0))
+    while (i < len) {
+        val cp = word.codePointAt(i)
+        val type = Character.getType(cp).toByte()
+        if (type == Character.NON_SPACING_MARK ||
+            type == Character.COMBINING_SPACING_MARK ||
+            type == Character.ENCLOSING_MARK ||
+            cp == 0x200D || cp == 0x200C
+        ) {
+            i += Character.charCount(cp)
+        } else {
+            break
+        }
+    }
+    return word.substring(0, i)
 }
 
 /**
