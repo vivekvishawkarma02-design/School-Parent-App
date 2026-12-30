@@ -362,22 +362,47 @@ fun FeesMultiTemplateAndGatewayCard(
                         )
                     }
                     if (orgId.isNotBlank() && dueRupees > 0) {
+                        val cleanUtrPreview = utrInput.trim().take(40)
+                        val shareReceiptBody = com.example.parent.util.ParentShareExport.formatFeeNoticeBody(
+                            childName = studentLabel,
+                            refCode = previewRef,
+                            amountRupees = dueRupees,
+                            utr = cleanUtrPreview,
+                            isHindi = isHindi,
+                        )
+                        StatusMessageBox(
+                            tone = StatusTone.WARNING,
+                            message = parentUiStr(
+                                isHindi,
+                                "गोपनीयता सूचना: नीचे 'स्कूल डेस्क' पर भेजने से यह साझा चैनल में जा सकता है। निजी तौर पर भेजने के लिए 'निजी साझा करें' चुनें।",
+                                "Privacy notice: Posting to the shared Parent Desk channel may be visible to other members. Prefer 'Share Privately with Office' to send your UTR privately."
+                            )
+                        )
+                        SecondaryButton(
+                            text = parentUiStr(isHindi, "स्कूल ऑफिस से निजी साझा करें", "Share Privately with Office"),
+                            icon = Icons.Rounded.Share,
+                            enabled = cleanUtrPreview.length >= 4,
+                            onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Fee Payment Notice $previewRef")
+                                    putExtra(Intent.EXTRA_TEXT, shareReceiptBody)
+                                }
+                                runCatching { payContext.startActivity(Intent.createChooser(shareIntent, null)) }
+                                    .onFailure {
+                                        proofStatus = StatusTone.WARNING to parentUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No share app available on this device.")
+                                    }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         SecondaryButton(
                             text = if (isSubmittingProof) {
                                 parentUiStr(isHindi, "भेजा जा रहा है...", "Submitting...")
-                            } else parentUiStr(isHindi, "स्कूल डेस्क को भुगतान प्रमाण भेजें", "Submit Payment Proof to School Desk"),
+                            } else parentUiStr(isHindi, "स्कूल डेस्क चैनल पर सूचना भेजें", "Post Fee Ref to Shared Desk"),
                             icon = Icons.AutoMirrored.Rounded.Send,
-                            enabled = !isSubmittingProof && utrInput.trim().length >= 4,
+                            enabled = !isSubmittingProof && cleanUtrPreview.length >= 4,
                             onClick = {
-                                val cleanUtr = utrInput.trim().take(40)
                                 // Deliberately NO leading '[' so Main SuiteErpInsightsEngine.matchPaymentIntentsToStudents matches it.
-                                val proofBody = com.example.parent.util.ParentShareExport.formatFeeNoticeBody(
-                                    childName = studentLabel,
-                                    refCode = previewRef,
-                                    amountRupees = dueRupees,
-                                    utr = cleanUtr,
-                                    isHindi = isHindi,
-                                )
                                 isSubmittingProof = true
                                 proofStatus = null
                                 payScope.launch {
@@ -387,7 +412,7 @@ fun FeesMultiTemplateAndGatewayCard(
                                         schoolName = schoolName,
                                         classTag = "Fee Proof",
                                         authorName = "$studentLabel Parent",
-                                        body = proofBody,
+                                        body = shareReceiptBody,
                                         isCrossSchool = false,
                                         wireChannelOverride = "parents"
                                     ).onSuccess {
