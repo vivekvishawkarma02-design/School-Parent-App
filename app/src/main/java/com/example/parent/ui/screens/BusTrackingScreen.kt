@@ -890,7 +890,7 @@ private fun BusBoardingAndShiftCard(
                 FilterChip(
                     selected = selected,
                     onClick = { onSelectShift(shift) },
-                    label = { Text(label) },
+                    label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     shape = RoundedCornerShape(DesignTokens.Radius.md),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,

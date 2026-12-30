@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.ExamResult
 import com.example.parent.model.FocusTimerPreset
@@ -289,7 +290,7 @@ private fun StudyFocusModalSheet(
                         selectedPreset = preset
                         remainingSeconds = preset.minutes * 60
                     },
-                    label = { Text(parentUiStr(isHindi, preset.labelHi, preset.labelEn)) },
+                    label = { Text(parentUiStr(isHindi, preset.labelHi, preset.labelEn), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }

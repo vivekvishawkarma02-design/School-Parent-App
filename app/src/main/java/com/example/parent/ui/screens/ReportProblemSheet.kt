@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.parent.BuildConfig
 import com.example.parent.R
 import com.example.parent.bus.ParentBusConfig
@@ -255,7 +256,7 @@ fun ReportProblemSheet(
                 FilterChip(
                     selected = selectedCategory == key,
                     onClick = { selectedCategory = key },
-                    label = { Text(label) },
+                    label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }

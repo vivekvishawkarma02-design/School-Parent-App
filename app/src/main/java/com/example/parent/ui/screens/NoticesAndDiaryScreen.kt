@@ -568,7 +568,7 @@ private fun DiaryFilterChip(
         label = {
             Text(
                 text = label,
-                maxLines = if (allowTwoLines) 2 else 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         },

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.parent.data.ParentSuiteCloudSync
 import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.ChildSummary
@@ -184,7 +185,7 @@ fun ParentFeedbackDeskContent(
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { selectedCategory = cat },
-                    label = { Text(parentUiStr(isHindi, cat.labelHi, cat.labelEn)) },
+                    label = { Text(parentUiStr(isHindi, cat.labelHi, cat.labelEn), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("parent_feedback_category_${cat.name.lowercase()}"),
@@ -220,7 +221,7 @@ fun ParentFeedbackDeskContent(
                         selectedCategory = tmpl.category
                         draftText = (parentUiStr(isHindi, tmpl.bodyHi, tmpl.bodyEn)).take(200)
                     },
-                    label = { Text(parentUiStr(isHindi, tmpl.chipHi, tmpl.chipEn)) },
+                    label = { Text(parentUiStr(isHindi, tmpl.chipHi, tmpl.chipEn), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
@@ -341,7 +342,7 @@ fun ParentFeedbackDeskContent(
                 FilterChip(
                     selected = filterMode == mode,
                     onClick = { filterMode = mode },
-                    label = { Text(label) },
+                    label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }

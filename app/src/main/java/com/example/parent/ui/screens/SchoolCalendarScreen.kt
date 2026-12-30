@@ -241,7 +241,7 @@ fun SchoolCalendarScreen(
                                 FilterChip(
                                     selected = selectedKind == null,
                                     onClick = { selectedKind = null },
-                                    label = { Text(stringResource(R.string.calendar_filter_all)) },
+                                    label = { Text(stringResource(R.string.calendar_filter_all), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("calendar_filter_all"),
@@ -250,7 +250,7 @@ fun SchoolCalendarScreen(
                                     FilterChip(
                                         selected = selectedKind == kind,
                                         onClick = { selectedKind = if (selectedKind == kind) null else kind },
-                                        label = { Text(calendarKindLabel(kind)) },
+                                        label = { Text(calendarKindLabel(kind), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
                                             .testTag("calendar_filter_${kind.name.lowercase()}"),

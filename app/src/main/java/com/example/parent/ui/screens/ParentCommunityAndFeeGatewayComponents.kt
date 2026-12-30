@@ -583,7 +583,7 @@ fun ParentCommunityAndAiModalSheet(
                 FilterChip(
                     selected = activeTab == tabId,
                     onClick = { activeTab = tabId },
-                    label = { Text(label) },
+                    label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = {
                         Icon(
                             imageVector = when (tabId) {
@@ -625,7 +625,7 @@ fun ParentCommunityAndAiModalSheet(
                             FilterChip(
                                 selected = selectedChannel == chWire,
                                 onClick = { selectedChannel = chWire },
-                                label = { Text(chLabel) },
+                                label = { Text(chLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("parent_channel_${chWire.lowercase().replace(' ', '_')}")
@@ -651,14 +651,14 @@ fun ParentCommunityAndAiModalSheet(
                             FilterChip(
                                 selected = selectedHashtag == null,
                                 onClick = { selectedHashtag = null },
-                                label = { Text(parentUiStr(isHindi, "सभी विषय", "All Topics")) },
+                                label = { Text(parentUiStr(isHindi, "सभी विषय", "All Topics"), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             )
                             PARENT_SOCIAL_HASHTAGS.forEach { tag ->
                                 FilterChip(
                                     selected = selectedHashtag == tag,
                                     onClick = { selectedHashtag = if (selectedHashtag == tag) null else tag },
-                                    label = { Text(tag) },
+                                    label = { Text(tag, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 )
                             }
@@ -765,7 +765,7 @@ fun ParentCommunityAndAiModalSheet(
                                                 draftText = "${draftText.trimEnd()} $tag".trimStart().take(200)
                                             }
                                         },
-                                        label = { Text(tag) },
+                                        label = { Text(tag, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                         modifier = Modifier.minimumInteractiveComponentSize()
                                     )
                                 }
