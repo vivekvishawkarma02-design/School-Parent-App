@@ -373,6 +373,7 @@ fun BusTrackingScreen(
                         }
                     }
         }
+        }
     }
     if (showTransportDeskSheet) {
         ParentFeedbackModalSheet(
@@ -645,6 +646,7 @@ private fun BusRouteCanvasCard(
                         color = colorScheme.onSurfaceVariant,
                     )
                 }
+            }
             }
 
             // Footer bar cleanly below the route graphic: shift badge + Open in Google Maps button
