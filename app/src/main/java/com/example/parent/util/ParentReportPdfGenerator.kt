@@ -443,20 +443,7 @@ object ParentReportPdfGenerator {
         }
         context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
         true
-    }.getOrElse {
-        runCatching {
-            android.widget.Toast.makeText(
-                context,
-                parentUiStr(
-                    false,
-                    "PDF साझा करने के लिए कोई समर्थित ऐप उपलब्ध नहीं है।",
-                    "No PDF viewer or share app available."
-                ),
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
-        false
-    }
+    }.getOrElse { false }
 
     internal fun safeAscii(raw: String?, fallback: String): String {
         val input = raw?.trim().orEmpty()
