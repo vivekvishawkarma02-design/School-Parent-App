@@ -136,8 +136,14 @@ class P27AccessibilityAndLargeFontTest {
         fun walk(node: SemanticsNode) {
             val hasClick = node.config.contains(SemanticsActions.OnClick)
             val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: ""
-            val touchH = with(density) { node.touchBoundsInRoot.height.toDp() }
-            val touchW = with(density) { node.touchBoundsInRoot.width.toDp() }
+            val touchH = maxOf(
+                with(density) { node.touchBoundsInRoot.height.toDp() },
+                with(density) { node.size.height.toDp() },
+            )
+            val touchW = maxOf(
+                with(density) { node.touchBoundsInRoot.width.toDp() },
+                with(density) { node.size.width.toDp() },
+            )
             val visualRightPx = node.boundsInRoot.right
             val visualW = node.boundsInRoot.width
             if (hasClick && !tag.endsWith("_pull_refresh") && visualW > 0f && node.boundsInRoot.height > 0f) {

@@ -572,7 +572,7 @@ fun ProfileSettingsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                 InfoCard(testTag = "profile_support_chatbot_toggle_card") {
                     ListItemRow(
-                        title = parentUiStr(isHindi, "सहायता चैटबॉट (FAQ)", "Help Assistant (FAQ)"),
+                        title = parentUiStr(isHindi, "सहायता चैटबॉट", "Help Assistant (FAQ)"),
                         subtitle = if (showSupportChatbot) {
                             parentUiStr(isHindi, "बंद करने के लिए टैप करें", "Tap to hide assistant")
                         } else {

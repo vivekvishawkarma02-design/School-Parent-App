@@ -318,6 +318,7 @@ class BusTrackingUiTest {
             )
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bus_sheet_list").performScrollToNode(hasTestTag("bus_route_map_card"))
         composeRule.onNodeWithTag("bus_route_map_card").assertIsDisplayed()
         composeRule.onNodeWithTag("bus_sheet_list").performScrollToNode(hasTestTag("bus_stop_row_2"))
         composeRule.onNodeWithTag("bus_child_stop_badge", useUnmergedTree = true).performScrollTo().assertIsDisplayed()

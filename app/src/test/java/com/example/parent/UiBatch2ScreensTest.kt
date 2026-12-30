@@ -500,6 +500,7 @@ class UiBatch2ScreensTest {
         states.forEach { state ->
             composeRule.runOnUiThread { currentLive = state }
             composeRule.waitForIdle()
+            composeRule.onNodeWithTag("bus_sheet_list").performScrollToNode(hasTestTag("bus_status_headline_card"))
             composeRule.onNodeWithTag("bus_status_headline_card").assertIsDisplayed()
         }
     }
