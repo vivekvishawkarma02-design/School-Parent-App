@@ -259,7 +259,7 @@ fun HomeworkScreen(
                                         when {
                                             cls.isNotBlank() && !selectedSubject.isNullOrBlank() -> "$cls · $selectedSubject"
                                             cls.isNotBlank() -> cls
-                                            !selectedSubject.isNullOrBlank() -> selectedSubject
+                                            !selectedSubject.isNullOrBlank() -> selectedSubject.orEmpty()
                                             else -> "All Subjects"
                                         }
                                     }

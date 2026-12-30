@@ -1,6 +1,7 @@
 package com.example.parent.data
 
 import android.content.Context
+import android.net.Uri
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import java.io.OutputStreamWriter
@@ -262,7 +263,8 @@ object ParentSuiteCloudSync {
             ?: return Result.failure(IllegalStateException("offline"))
         val token = fetchIdTokenOrNull(context)
             ?: return Result.failure(IllegalStateException("unauthenticated"))
-        val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents/organisations/$orgId/suitePolicies/default"
+        val safeOrgId = Uri.encode(orgId.trim())
+        val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/$dbId/documents/organisations/$safeOrgId/suitePolicies/default"
         return runCatching {
             val (code, raw) = httpJsonRequest("GET", url, token)
             if (code == 404) return@runCatching ParentSyncedSuitePolicy()
@@ -447,6 +449,8 @@ object ParentSuiteCloudSync {
         val docId = "p_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}"
         val nowMs = System.currentTimeMillis()
         val docPrefix = "projects/$projectId/databases/$dbId/documents"
+        val safeOrgId = Uri.encode(orgId.trim())
+        val safeDocId = Uri.encode(docId)
         val tsTransforms = JSONArray()
             .put(JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME"))
             .put(JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME"))
@@ -455,7 +459,7 @@ object ParentSuiteCloudSync {
                 .put(
                     "update",
                     JSONObject()
-                        .put("name", "$docPrefix/organisations/$orgId/communityPosts/$docId")
+                        .put("name", "$docPrefix/organisations/$safeOrgId/communityPosts/$safeDocId")
                         .put(
                             "fields",
                             JSONObject()
@@ -518,9 +522,13 @@ object ParentSuiteCloudSync {
                         .put(JSONObject().put("fieldPath", "updatedAt").put("setToServerValue", "REQUEST_TIME"))
                 )
         )
-        val writes = JSONArray().put(likeTransform("$docPrefix/organisations/$orgId/communityPosts/$postId"))
+        val safeOrgId = Uri.encode(orgId.trim())
+        val safePostId = Uri.encode(postId.trim())
+        val writes = JSONArray()
         if (isCrossSchool) {
-            writes.put(likeTransform("$docPrefix/crossSchoolPosts/$postId"))
+            writes.put(likeTransform("$docPrefix/crossSchoolPosts/$safePostId"))
+        } else {
+            writes.put(likeTransform("$docPrefix/organisations/$safeOrgId/communityPosts/$safePostId"))
         }
         runCatching {
             httpJsonRequest(
