@@ -656,7 +656,6 @@ private fun BusRouteCanvasCard(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 DesignStatusChip(
                     text = if (uiState.activeShift == BusShift.EVENING) {

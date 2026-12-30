@@ -72,8 +72,8 @@ fun ResultsSubjectComparisonCard(
     }
     if (progressions.isEmpty()) return
 
-    val latestTitle = if (isHindi) results[0].examNameHi else results[0].examNameEn
-    val prevTitle = if (isHindi) results[1].examNameHi else results[1].examNameEn
+    val latestTitle = parentUiStr(isHindi, results[0].examNameHi, results[0].examNameEn)
+    val prevTitle = parentUiStr(isHindi, results[1].examNameHi, results[1].examNameEn)
 
     InfoCard(
         elevated = false,
