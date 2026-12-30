@@ -1023,7 +1023,11 @@ fun ParentCommunityAndAiModalSheet(
                                             .padding(end = DesignTokens.Spacing.xs)
                                     )
                                     if (isDone) {
-                                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Completed", tint = MaterialTheme.colorScheme.primary)
+                                        Icon(
+                                            Icons.Rounded.CheckCircle,
+                                            contentDescription = parentUiStr(isHindi, "पूर्ण", "Completed"),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
                                     }
                                 }
                                 Text(text = res.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
