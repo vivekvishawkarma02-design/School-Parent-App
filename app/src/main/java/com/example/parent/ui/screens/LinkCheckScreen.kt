@@ -712,6 +712,7 @@ fun LinkCheckScreen(
             item {
                 val shareableText = currentReport.toShareableReport()
                 val shareSubject = stringResource(R.string.link_check_title)
+                var shareError by remember { mutableStateOf(false) }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -720,11 +721,13 @@ fun LinkCheckScreen(
                     SecondaryButton(
                         text = stringResource(R.string.link_check_copy_button),
                         onClick = {
-                            runCatching {
+                            val copied = runCatching {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(ClipData.newPlainText(shareSubject, shareableText))
-                            }
-                            onCopyFeedback()
+                                    ?: return@runCatching false
+                                clipboard.setPrimaryClip(ClipData.newPlainText(shareSubject, shareableText))
+                                true
+                            }.getOrDefault(false)
+                            if (copied) onCopyFeedback()
                         },
                         icon = Icons.Rounded.ContentCopy,
                         modifier = Modifier.weight(1f, fill = false),
@@ -735,16 +738,17 @@ fun LinkCheckScreen(
                         text = stringResource(R.string.link_check_share_button),
                         onClick = {
                             if (onShareReport != null) {
+                                shareError = false
                                 onShareReport(shareableText)
                             } else {
-                                runCatching {
+                                shareError = runCatching {
                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
                                         putExtra(Intent.EXTRA_SUBJECT, shareSubject)
                                         putExtra(Intent.EXTRA_TEXT, shareableText)
                                     }
                                     context.startActivity(Intent.createChooser(sendIntent, shareSubject))
-                                }
+                                }.isFailure
                             }
                         },
                         icon = Icons.Rounded.Share,
@@ -758,6 +762,17 @@ fun LinkCheckScreen(
                         icon = Icons.Rounded.Feedback,
                         modifier = Modifier.weight(1f, fill = false),
                         testTag = "link_check_report_problem_button",
+                    )
+                }
+                if (shareError) {
+                    val isHindiLocale = context.resources.configuration.locales.get(0)?.language == "hi"
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = com.example.parent.model.i18n.parentUiStr(
+                            isHindiLocale,
+                            "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।",
+                            "No share app available on this device.",
+                        ),
                     )
                 }
             }

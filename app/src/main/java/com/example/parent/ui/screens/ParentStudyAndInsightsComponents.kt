@@ -49,6 +49,7 @@ import com.example.parent.ui.design.FormModalSheet
 import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -151,22 +152,30 @@ fun ResultsSubjectInsightsCard(
         }
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+        var shareError by remember { mutableStateOf(false) }
         SecondaryButton(
             text = parentUiStr(isHindi, "विश्लेषण शेयर करें", "Share Subject Insight"),
             icon = Icons.Rounded.Share,
             onClick = {
-                runCatching {
+                shareError = runCatching {
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, "Subject Insight Summary")
                         putExtra(Intent.EXTRA_TEXT, shareText)
                     }
                     context.startActivity(Intent.createChooser(intent, null))
-                }
+                }.isFailure
             },
             modifier = Modifier.fillMaxWidth(),
             testTag = "results_share_insight_button",
         )
+        if (shareError) {
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            StatusMessageBox(
+                tone = StatusTone.WARNING,
+                message = parentUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No share app available on this device."),
+            )
+        }
     }
 }
 

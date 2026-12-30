@@ -22,7 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +46,7 @@ import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.design.FormModalSheet
 import com.example.parent.ui.theme.DemoBadge
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -82,6 +86,7 @@ internal fun ChildDigitalIdCardSheet(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
+                var shareError by remember { mutableStateOf(false) }
                 SecondaryButton(
                     text = parentUiStr(isHindi, "डिजिटल गेट पास शेयर करें", "Share Digital Gate Pass"),
                     icon = Icons.Rounded.Share,
@@ -95,18 +100,24 @@ internal fun ChildDigitalIdCardSheet(
                             transport?.stopName?.takeIf { it.isNotBlank() }?.let { appendLine("Bus Stop: $it") }
                             appendLine("Daily Verification Code ($todayIso): $gatePassCode")
                         }.trim()
-                        runCatching {
+                        shareError = runCatching {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, "Campus Gate Pass - ${child.displayName(isHindi)}")
                                 putExtra(Intent.EXTRA_TEXT, sharePass)
                             }
                             context.startActivity(Intent.createChooser(intent, null))
-                        }
+                        }.isFailure
                     },
                     modifier = Modifier.fillMaxWidth(),
                     testTag = "digital_id_share_pass_button",
                 )
+                if (shareError) {
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = parentUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No share app available on this device."),
+                    )
+                }
                 SecondaryButton(
                     text = stringResource(R.string.ok_label),
                     onClick = onDismiss,
