@@ -113,6 +113,7 @@ fun FeesScreen(
 ) {
     val context = LocalContext.current
     var activeReceipt by remember(selectedChild?.child?.id) { mutableStateOf<FeeReceipt?>(null) }
+    var feePdfShareError by remember(selectedChild?.child?.id) { mutableStateOf(false) }
     var syncedPolicy by remember(orgId) { mutableStateOf(ParentSyncedSuitePolicy()) }
     LaunchedEffect(orgId) {
         if (orgId.isNotBlank()) {
@@ -272,7 +273,7 @@ fun FeesScreen(
                                             summary = data,
                                             currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
                                         )
-                                        ParentReportPdfGenerator.writePdfAndShare(
+                                        val shared = ParentReportPdfGenerator.writePdfAndShare(
                                             context = context,
                                             fileName = "fee_statement_${data.childId.ifBlank { "summary" }}.pdf",
                                             pdfBytes = pdfBytes,
@@ -280,8 +281,15 @@ fun FeesScreen(
                                             shareSubject = "School Fee Statement PDF",
                                             shareText = parentUiStr(isHindi, "शुल्क स्टेटमेंट PDF संलग्न है।", "Attached school fee statement PDF."),
                                         )
+                                        feePdfShareError = !shared
                                     },
                                     testTag = "fees_export_statement_pdf_button",
+                                )
+                            }
+                            if (feePdfShareError) {
+                                StatusMessageBox(
+                                    tone = StatusTone.WARNING,
+                                    message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this statement."),
                                 )
                             }
 
@@ -468,6 +476,7 @@ fun FeesScreen(
             forMonthsLabel,
         ).joinToString(" • ").ifEmpty { null }
         var receiptCopied by remember(receiptToShow.receiptId) { mutableStateOf(false) }
+        var receiptPdfShareError by remember(receiptToShow.receiptId) { mutableStateOf(false) }
         val receiptExportSummary = remember(receiptToShow, isHindi) {
             buildString {
                 appendLine(parentUiFmt(isHindi, "रसीद #{0}", "Receipt #{0}", receiptToShow.receiptId))
@@ -498,6 +507,12 @@ fun FeesScreen(
                     StatusMessageBox(
                         tone = StatusTone.SUCCESS,
                         message = parentUiStr(isHindi, "रसीद विवरण कॉपी हो गया।", "Receipt summary copied to clipboard."),
+                    )
+                }
+                if (receiptPdfShareError) {
+                    StatusMessageBox(
+                        tone = StatusTone.WARNING,
+                        message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this receipt."),
                     )
                 }
                 FlowRow(
@@ -585,7 +600,7 @@ fun FeesScreen(
                                 receipt = receiptToShow,
                                 currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
                             )
-                            ParentReportPdfGenerator.writePdfAndShare(
+                            val shared = ParentReportPdfGenerator.writePdfAndShare(
                                 context = context,
                                 fileName = "fee_receipt_${receiptToShow.receiptId.ifBlank { "slip" }}.pdf",
                                 pdfBytes = pdfBytes,
@@ -593,6 +608,7 @@ fun FeesScreen(
                                 shareSubject = "Fee Receipt #${receiptToShow.receiptId}",
                                 shareText = parentUiStr(isHindi, "विद्यालय शुल्क रसीद PDF संलग्न है।", "Attached official fee receipt PDF."),
                             )
+                            receiptPdfShareError = !shared
                         },
                         testTag = "receipt_export_pdf_button",
                     )

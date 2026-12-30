@@ -593,6 +593,7 @@ private fun ExamResultDetailSheet(
 ) {
     val context = LocalContext.current
     var copiedNotice by remember { mutableStateOf(false) }
+    var detailPdfShareError by remember { mutableStateOf(false) }
     val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() } ?: "Student"
     val realSchoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() } ?: "School Parent Suite"
     val realClassLabel = selectedChild?.child?.let { p ->
@@ -630,6 +631,12 @@ private fun ExamResultDetailSheet(
                 StatusMessageBox(
                     tone = StatusTone.SUCCESS,
                     message = parentUiStr(isHindi, "रिपोर्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।", "Report summary copied to clipboard."),
+                )
+            }
+            if (detailPdfShareError) {
+                StatusMessageBox(
+                    tone = StatusTone.WARNING,
+                    message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this report."),
                 )
             }
             if (isDemoSession) {
@@ -711,7 +718,7 @@ private fun ExamResultDetailSheet(
                             result = exam,
                             isHindi = isHindi,
                         )
-                        ParentReportPdfGenerator.writePdfAndShare(
+                        val shared = ParentReportPdfGenerator.writePdfAndShare(
                             context = context,
                             fileName = "exam_report_${exam.resultId.ifBlank { "card" }}.pdf",
                             pdfBytes = pdfBytes,
@@ -719,6 +726,7 @@ private fun ExamResultDetailSheet(
                             shareSubject = exam.examNameEn.ifBlank { "Progress Report PDF" },
                             shareText = parentUiStr(isHindi, "परीक्षा रिपोर्ट कार्ड PDF संलग्न है।", "Attached official exam report card PDF."),
                         )
+                        detailPdfShareError = !shared
                     },
                     testTag = "result_detail_pdf_button",
                 )

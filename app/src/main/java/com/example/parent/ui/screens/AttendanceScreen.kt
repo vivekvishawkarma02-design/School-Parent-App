@@ -85,6 +85,7 @@ import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LocalSemanticColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.model.i18n.parentUiStr
@@ -477,6 +478,7 @@ private fun AttendanceEligibilityAndExportCard(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var showLeaveSheet by remember { mutableStateOf(false) }
+    var pdfShareError by remember { mutableStateOf(false) }
     val eligibility = remember(data) {
         ParentReportPdfGenerator.calculateAttendanceEligibility(data, targetPct = 75)
     }
@@ -540,7 +542,7 @@ private fun AttendanceEligibilityAndExportCard(
                             summary = data,
                             targetPct = 75,
                         )
-                        ParentReportPdfGenerator.writePdfAndShare(
+                        val shared = ParentReportPdfGenerator.writePdfAndShare(
                             context = context,
                             fileName = "attendance_${data.monthKey.ifBlank { "summary" }}.pdf",
                             pdfBytes = pdfBytes,
@@ -548,8 +550,15 @@ private fun AttendanceEligibilityAndExportCard(
                             shareSubject = "Attendance Report PDF",
                             shareText = parentUiStr(isHindi, "छात्र की उपस्थिति रिपोर्ट PDF संलग्न है।", "Attached student attendance summary PDF."),
                         )
+                        pdfShareError = !shared
                     },
                     testTag = "attendance_export_pdf_btn",
+                )
+            }
+            if (pdfShareError) {
+                StatusMessageBox(
+                    tone = StatusTone.WARNING,
+                    message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this report."),
                 )
             }
         }

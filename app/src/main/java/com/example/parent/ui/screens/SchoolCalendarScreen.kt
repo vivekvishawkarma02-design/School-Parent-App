@@ -89,6 +89,7 @@ import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.CalendarMarkerShape
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.ui.theme.rememberStatusToneColors
@@ -131,6 +132,7 @@ fun SchoolCalendarScreen(
     var showPastSection by rememberSaveable { mutableStateOf(false) }
     var selectedKind by rememberSaveable { mutableStateOf<CalendarKind?>(null) }
     var selectedDayItems by remember { mutableStateOf<List<CalendarItem>>(emptyList()) }
+    var pdfShareError by remember { mutableStateOf(false) }
     val noCalendarAppMsg = stringResource(R.string.calendar_no_app_error)
     val shareChooserTitle = stringResource(R.string.detail_share_chooser)
 
@@ -264,7 +266,7 @@ fun SchoolCalendarScreen(
                                         schoolName = schoolName.ifBlank { parentUiStr(isHindi, "शैक्षणिक कैलेंडर", "Academic Calendar") },
                                         items = visibleItems,
                                     )
-                                    ParentReportPdfGenerator.writePdfAndShare(
+                                    val shared = ParentReportPdfGenerator.writePdfAndShare(
                                         context = context,
                                         fileName = "Academic_Calendar",
                                         pdfBytes = pdfBytes,
@@ -272,6 +274,7 @@ fun SchoolCalendarScreen(
                                         shareSubject = "School Academic Calendar PDF",
                                         shareText = "Academic & holiday calendar PDF attached.",
                                     )
+                                    pdfShareError = !shared
                                 },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -282,6 +285,13 @@ fun SchoolCalendarScreen(
                                     contentDescription = stringResource(R.string.calendar_pdf_cd),
                                 )
                             }
+                        }
+                        if (pdfShareError) {
+                            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                            StatusMessageBox(
+                                tone = StatusTone.WARNING,
+                                message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this calendar."),
+                            )
                         }
                     }
 

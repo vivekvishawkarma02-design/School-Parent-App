@@ -48,6 +48,7 @@ import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
@@ -306,6 +307,7 @@ fun NoticeDiaryDetailScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                    var pdfShareError by remember(notice.id) { mutableStateOf(false) }
                     SecondaryButton(
                         text = stringResource(R.string.circular_pdf_button),
                         icon = Icons.Rounded.PictureAsPdf,
@@ -316,7 +318,7 @@ fun NoticeDiaryDetailScreen(
                                 notice = notice,
                                 acknowledged = acknowledged,
                             )
-                            ParentReportPdfGenerator.writePdfAndShare(
+                            val shared = ParentReportPdfGenerator.writePdfAndShare(
                                 context = context,
                                 fileName = "Circular_${notice.id.ifBlank { "Notice" }}",
                                 pdfBytes = pdfBytes,
@@ -324,10 +326,18 @@ fun NoticeDiaryDetailScreen(
                                 shareSubject = notice.titleEn.ifBlank { notice.titleHi },
                                 shareText = shareText,
                             )
+                            pdfShareError = !shared
                         },
                         modifier = Modifier.fillMaxWidth(),
                         testTag = "detail_circular_pdf_button",
                     )
+                    if (pdfShareError) {
+                        Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                        StatusMessageBox(
+                            tone = StatusTone.WARNING,
+                            message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this circular."),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                 }
                 SecondaryButton(

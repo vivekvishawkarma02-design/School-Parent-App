@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -69,6 +71,8 @@ import com.example.parent.ui.design.ScreenScaffold
 import com.example.parent.ui.design.SecondaryButton
 import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
+import com.example.parent.ui.theme.StatusMessageBox
+import com.example.parent.ui.theme.StatusTone
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
 
@@ -247,6 +251,7 @@ fun HomeworkScreen(
                         }
 
                         item(key = "weekly_pdf_export") {
+                            var pdfShareError by remember { mutableStateOf(false) }
                             SecondaryButton(
                                 text = stringResource(R.string.homework_weekly_pdf_button),
                                 icon = Icons.Rounded.PictureAsPdf,
@@ -270,7 +275,7 @@ fun HomeworkScreen(
                                         entries = effectiveEntries,
                                         doneIds = doneEntryIds,
                                     )
-                                    ParentReportPdfGenerator.writePdfAndShare(
+                                    val shared = ParentReportPdfGenerator.writePdfAndShare(
                                         context = context,
                                         fileName = "Weekly_Homework_Plan",
                                         pdfBytes = pdfBytes,
@@ -278,10 +283,18 @@ fun HomeworkScreen(
                                         shareSubject = "Weekly Homework & Diary Plan PDF",
                                         shareText = "Weekly homework summary attached.",
                                     )
+                                    pdfShareError = !shared
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 testTag = "homework_weekly_pdf_button",
                             )
+                            if (pdfShareError) {
+                                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                                StatusMessageBox(
+                                    tone = StatusTone.WARNING,
+                                    message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this plan."),
+                                )
+                            }
                         }
 
                         item(key = "search_box") {

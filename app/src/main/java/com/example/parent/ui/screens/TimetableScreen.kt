@@ -86,6 +86,7 @@ import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.LocalGlassColors
 import com.example.parent.ui.theme.ParentDisplayFormatters
+import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.SubjectPalette
 import com.example.parent.util.ParentReportPdfGenerator
@@ -141,6 +142,7 @@ fun TimetableScreen(
     val nowMinutesIst = remember(liveNowMs) { LearningScheduleHelpers.istMinutesOfDay(liveNowMs) }
     var selectedDay by rememberSaveable { mutableIntStateOf(todayWeekday) }
     var isFullWeekMode by rememberSaveable { mutableStateOf(false) }
+    var pdfShareError by remember { mutableStateOf(false) }
 
     val activeTimetable = (timetableState as? ScreenDataState.Content)?.data ?: timetable
     val showSundayTab = activeTimetable?.days?.any { it.day == 7 && it.periods.isNotEmpty() } == true ||
@@ -297,7 +299,7 @@ fun TimetableScreen(
                                             classLabel = classLabel,
                                             timetable = data,
                                         )
-                                        ParentReportPdfGenerator.writePdfAndShare(
+                                        val shared = ParentReportPdfGenerator.writePdfAndShare(
                                             context = context,
                                             fileName = "Timetable_${classLabel.ifBlank { "Class" }}",
                                             pdfBytes = pdfBytes,
@@ -305,6 +307,7 @@ fun TimetableScreen(
                                             shareSubject = parentUiFmt(isHindi, "{0} समय-सारिणी PDF", "{0} Timetable PDF", classLabel),
                                             shareText = parentUiStr(isHindi, "साप्ताहिक समय-सारिणी PDF संलग्न है।", "Weekly timetable PDF attached."),
                                         )
+                                        pdfShareError = !shared
                                     },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
@@ -340,6 +343,13 @@ fun TimetableScreen(
                                     )
                                 }
                             }
+                        }
+                        if (pdfShareError) {
+                            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+                            StatusMessageBox(
+                                tone = StatusTone.WARNING,
+                                message = parentUiStr(isHindi, "PDF साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "Could not open a PDF app to share this timetable."),
+                            )
                         }
                     }
 
