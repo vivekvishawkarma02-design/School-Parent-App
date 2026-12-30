@@ -394,11 +394,13 @@ fun FeesMultiTemplateAndGatewayCard(
                                         proofStatus = StatusTone.SUCCESS to parentUiFmt(isHindi, "यह केवल स्कूल को सूचना है ({0}); भुगतान की पुष्टि स्कूल करेगा।", "Notice sent to school ({0}). This is only a notice; payment confirmation is done by the school.", previewRef)
                                         utrInput = ""
                                     }.onFailure { err ->
-                                        proofStatus = StatusTone.WARNING to if (isHindi) {
-                                            "भेजा नहीं जा सका: ${err.message ?: "ऑफ़लाइन"}"
-                                        } else {
-                                            "Could not send proof: ${err.message ?: "Offline"}"
-                                        }
+                                        val reason = err.message ?: parentUiStr(isHindi, "ऑफ़लाइन", "Offline")
+                                        proofStatus = StatusTone.WARNING to parentUiFmt(
+                                            isHindi,
+                                            "भेजा नहीं जा सका: {0}",
+                                            "Could not send proof: {0}",
+                                            reason
+                                        )
                                     }
                                     isSubmittingProof = false
                                 }
@@ -812,11 +814,13 @@ fun ParentCommunityAndAiModalSheet(
                                                     draftText = ""
                                                     postFeedback = StatusTone.SUCCESS to parentUiStr(isHindi, "संदेश समूह में साझा किया गया।", "Posted to class group.")
                                                 }.onFailure { err ->
-                                                    postFeedback = StatusTone.WARNING to if (isHindi) {
-                                                        "संदेश भेजा नहीं जा सका: ${err.message ?: "ऑफ़लाइन"}"
-                                                    } else {
-                                                        "Could not post: ${err.message ?: "Offline"}"
-                                                    }
+                                                    val reason = err.message ?: parentUiStr(isHindi, "ऑफ़लाइन", "Offline")
+                                                    postFeedback = StatusTone.WARNING to parentUiFmt(
+                                                        isHindi,
+                                                        "संदेश भेजा नहीं जा सका: {0}",
+                                                        "Could not post: {0}",
+                                                        reason
+                                                    )
                                                 }
                                             }
                                         } else {
