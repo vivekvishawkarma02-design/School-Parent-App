@@ -358,6 +358,9 @@ fun FeesMultiTemplateAndGatewayCard(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(upiUriString))
                                 runCatching { payContext.startActivity(Intent.createChooser(intent, null)) }
+                                    .onFailure {
+                                        proofStatus = StatusTone.WARNING to parentUiStr(isHindi, "कोई UPI ऐप उपलब्ध नहीं है।", "No UPI app available on this device.")
+                                    }
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
