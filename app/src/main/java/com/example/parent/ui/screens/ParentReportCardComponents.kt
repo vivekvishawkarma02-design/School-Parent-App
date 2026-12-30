@@ -20,7 +20,9 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -116,10 +118,10 @@ fun ResultsSubjectComparisonCard(
             } else {
                 "$sign$roundedDelta%"
             }
-            val tone = when {
-                row.deltaPct >= 2.0 -> StatusTone.SUCCESS
-                row.deltaPct <= -2.0 -> StatusTone.WARNING
-                else -> StatusTone.NEUTRAL
+            val (tone, trendIcon) = when {
+                row.deltaPct >= 2.0 -> StatusTone.SUCCESS to Icons.AutoMirrored.Rounded.TrendingUp
+                row.deltaPct <= -2.0 -> StatusTone.WARNING to Icons.AutoMirrored.Rounded.TrendingDown
+                else -> StatusTone.NEUTRAL to Icons.AutoMirrored.Rounded.TrendingFlat
             }
             Column(
                 modifier = Modifier
@@ -142,7 +144,7 @@ fun ResultsSubjectComparisonCard(
                     DesignStatusChip(
                         text = deltaText,
                         tone = tone,
-                        icon = Icons.Rounded.TrendingUp,
+                        icon = trendIcon,
                     )
                 }
                 LinearProgressIndicator(
