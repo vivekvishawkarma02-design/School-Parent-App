@@ -501,6 +501,8 @@ fun ParentCommunityAndAiModalSheet(
     var selectedChannel by remember { mutableStateOf("Class Group") }
     var selectedHashtag by remember { mutableStateOf<String?>(null) }
     var draftText by remember { mutableStateOf("") }
+    var isPosting by remember { mutableStateOf(false) }
+    var likingPostId by remember { mutableStateOf<String?>(null) }
     var aiInput by remember { mutableStateOf("") }
     var aiOutput by remember { mutableStateOf(answerParentAiQuery("", summary, isHindi)) }
 
@@ -574,6 +576,11 @@ fun ParentCommunityAndAiModalSheet(
             }
             add(2 to parentUiStr(isHindi, "वीडियो व कॉल", "Video & Calls"))
             add(3 to parentUiStr(isHindi, "स्टडी हब", "Study Hub"))
+        }
+        LaunchedEffect(visibleTabs) {
+            if (visibleTabs.none { it.first == activeTab }) {
+                activeTab = 0
+            }
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
@@ -711,20 +718,27 @@ fun ParentCommunityAndAiModalSheet(
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             IconButton(
+                                                enabled = likingPostId != post.id,
                                                 onClick = {
+                                                    if (likingPostId == post.id) return@IconButton
+                                                    likingPostId = post.id
                                                     val next = posts.map { if (it.id == post.id) it.copy(likes = it.likes + 1) else it }
                                                     posts = next
                                                     ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next), orgId)
                                                     coroutineScope.launch {
-                                                        runCatching {
-                                                            ParentSuiteCloudSync.likeCommunityPost(
-                                                                context = context,
-                                                                orgId = orgId,
-                                                                postId = post.id,
-                                                                isCrossSchool = post.channel == "Cross-School Forum"
-                                                            )
-                                                        }.onFailure {
-                                                            postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "लाइक सिंक नहीं हो सका।", "Could not sync like.")
+                                                        try {
+                                                            runCatching {
+                                                                ParentSuiteCloudSync.likeCommunityPost(
+                                                                    context = context,
+                                                                    orgId = orgId,
+                                                                    postId = post.id,
+                                                                    isCrossSchool = post.channel == "Cross-School Forum"
+                                                                )
+                                                            }.onFailure {
+                                                                postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "लाइक सिंक नहीं हो सका।", "Could not sync like.")
+                                                            }
+                                                        } finally {
+                                                            likingPostId = null
                                                         }
                                                     }
                                                 },
@@ -781,8 +795,9 @@ fun ParentCommunityAndAiModalSheet(
                             PrimaryButton(
                                 text = parentUiStr(isHindi, "पोस्ट करें", "Post to Group"),
                                 icon = Icons.AutoMirrored.Rounded.Send,
+                                enabled = draftText.isNotBlank() && !isPosting,
                                 onClick = {
-                                    if (draftText.isNotBlank()) {
+                                    if (draftText.isNotBlank() && !isPosting) {
                                         val textToSend = draftText.trim()
                                         val nowMs = System.currentTimeMillis()
                                         val newPost = ParentCommunityPostItem(
@@ -796,31 +811,36 @@ fun ParentCommunityAndAiModalSheet(
                                             createdAtMs = nowMs
                                         )
                                         if (orgId.isNotBlank()) {
+                                            isPosting = true
                                             coroutineScope.launch {
-                                                ParentSuiteCloudSync.publishCommunityPost(
-                                                    context = context,
-                                                    orgId = orgId,
-                                                    schoolName = schoolLabel,
-                                                    classTag = classTag,
-                                                    authorName = "$classTag Parent",
-                                                    body = textToSend,
-                                                    isCrossSchool = false,
-                                                    wireChannelOverride = "group"
-                                                ).onSuccess { createdId ->
-                                                    val saved = newPost.copy(id = createdId)
-                                                    val next = listOf(saved) + posts
-                                                    posts = next
-                                                    ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next), orgId)
-                                                    draftText = ""
-                                                    postFeedback = StatusTone.SUCCESS to parentUiStr(isHindi, "संदेश समूह में साझा किया गया।", "Posted to class group.")
-                                                }.onFailure { err ->
-                                                    val reason = err.message ?: parentUiStr(isHindi, "ऑफ़लाइन", "Offline")
-                                                    postFeedback = StatusTone.WARNING to parentUiFmt(
-                                                        isHindi,
-                                                        "संदेश भेजा नहीं जा सका: {0}",
-                                                        "Could not post: {0}",
-                                                        reason
-                                                    )
+                                                try {
+                                                    ParentSuiteCloudSync.publishCommunityPost(
+                                                        context = context,
+                                                        orgId = orgId,
+                                                        schoolName = schoolLabel,
+                                                        classTag = classTag,
+                                                        authorName = "$classTag Parent",
+                                                        body = textToSend,
+                                                        isCrossSchool = false,
+                                                        wireChannelOverride = "group"
+                                                    ).onSuccess { createdId ->
+                                                        val saved = newPost.copy(id = createdId)
+                                                        val next = listOf(saved) + posts
+                                                        posts = next
+                                                        ParentSuiteLocalPrefs.saveCommunityPostsJson(context, ParentFeedbackAndLeaveEngine.encodePostsJson(next), orgId)
+                                                        draftText = ""
+                                                        postFeedback = StatusTone.SUCCESS to parentUiStr(isHindi, "संदेश समूह में साझा किया गया।", "Posted to class group.")
+                                                    }.onFailure { err ->
+                                                        val reason = err.message ?: parentUiStr(isHindi, "ऑफ़लाइन", "Offline")
+                                                        postFeedback = StatusTone.WARNING to parentUiFmt(
+                                                            isHindi,
+                                                            "संदेश भेजा नहीं जा सका: {0}",
+                                                            "Could not post: {0}",
+                                                            reason
+                                                        )
+                                                    }
+                                                } finally {
+                                                    isPosting = false
                                                 }
                                             }
                                         } else {
@@ -909,13 +929,14 @@ fun ParentCommunityAndAiModalSheet(
                                         SecondaryButton(
                                             text = parentUiStr(isHindi, "जुड़ें", "Join"),
                                             onClick = {
-                                                val ok = runCatching {
+                                                val safeUri = ParentSuiteCloudSync.resolveLaunchUriString(room.topic, room.joinUrl)
+                                                val ok = safeUri.isNotBlank() && runCatching {
                                                     context.startActivity(
-                                                        Intent(Intent.ACTION_VIEW, ParentSuiteCloudSync.resolveLaunchUri(room))
+                                                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(safeUri))
                                                     )
                                                 }.isSuccess
                                                 if (!ok) {
-                                                    postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "लिंक खोलने के लिए कोई ऐप नहीं मिला।", "No app available to open meeting link.")
+                                                    postFeedback = StatusTone.WARNING to parentUiStr(isHindi, "सुरक्षित लिंक खोलने के लिए कोई ऐप नहीं मिला।", "Invalid link or no app available to open meeting.")
                                                 }
                                             }
                                         )
@@ -981,23 +1002,22 @@ fun ParentCommunityAndAiModalSheet(
                                 if (res.quizOptions.isNotEmpty()) {
                                     val picked = selectedQuizAnswers[res.id]
                                     res.quizOptions.forEachIndexed { idx, opt ->
+                                        val markQuizOption: () -> Unit = {
+                                            selectedQuizAnswers[res.id] = idx
+                                            if (res.correctOptionIdx < 0 || idx == res.correctOptionIdx) {
+                                                ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
+                                                completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
+                                            }
+                                        }
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable {
-                                                    selectedQuizAnswers[res.id] = idx
-                                                    ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
-                                                    completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
-                                                },
+                                                .clickable(onClick = markQuizOption),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             RadioButton(
                                                 selected = picked == idx,
-                                                onClick = {
-                                                    selectedQuizAnswers[res.id] = idx
-                                                    ParentSuiteLocalPrefs.markStudyResourceCompleted(context, res.id)
-                                                    completedStudyIds = ParentSuiteLocalPrefs.getCompletedStudyResourceIds(context)
-                                                }
+                                                onClick = markQuizOption
                                             )
                                             Text(text = opt, style = MaterialTheme.typography.bodySmall)
                                         }

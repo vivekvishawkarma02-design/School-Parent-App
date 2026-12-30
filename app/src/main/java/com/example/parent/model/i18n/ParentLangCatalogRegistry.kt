@@ -55,3 +55,10 @@ fun parentUiFmt(isHindi: Boolean, hindiTpl: String, englishTpl: String, vararg a
     }
     return s
 }
+
+/** Picks dynamic Firestore bilingual fields without blanking out when one language is absent. */
+fun localizedField(isHindi: Boolean, hi: String?, en: String?): String {
+    val cleanHi = hi?.trim().orEmpty()
+    val cleanEn = en?.trim().orEmpty()
+    return if (isHindi) cleanHi.ifBlank { cleanEn } else cleanEn.ifBlank { cleanHi }
+}

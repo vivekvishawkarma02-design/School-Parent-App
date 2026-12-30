@@ -66,6 +66,8 @@ fun NoticeDiaryDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     isDemoSession: Boolean = true,
+    childName: String = "",
+    schoolName: String = "",
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -309,8 +311,8 @@ fun NoticeDiaryDetailScreen(
                         icon = Icons.Rounded.PictureAsPdf,
                         onClick = {
                             val pdfBytes = ParentSchedulePdfExports.buildNoticeCircularPdfBytes(
-                                childName = "Parent Guardian",
-                                schoolName = "School Circular",
+                                childName = childName.trim().ifBlank { parentUiStr(isHindi, "अभिभावक", "Parent Guardian") },
+                                schoolName = schoolName.trim().ifBlank { parentUiStr(isHindi, "विद्यालय सूचना", "School Circular") },
                                 notice = notice,
                                 acknowledged = acknowledged,
                             )

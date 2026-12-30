@@ -251,14 +251,13 @@ internal fun HomeChildChipRow(
                 } else {
                     summary.child.displayName(isHindi)
                 }
-                val allowTwoLines = LocalDensity.current.fontScale >= 1.5f
                 FilterChip(
                     selected = selected,
                     onClick = { onSelectChild(index) },
                     label = {
                         Text(
                             text = chipLabel,
-                            maxLines = if (allowTwoLines) 2 else 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },

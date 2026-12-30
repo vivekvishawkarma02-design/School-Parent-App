@@ -212,6 +212,8 @@ internal fun MainPortalContent(
                 isHindi = isHindi,
                 onBack = callbacks.onCloseDetail,
                 isDemoSession = uiState.isDemoSession,
+                childName = uiState.selectedChild?.child?.displayName(isHindi).orEmpty(),
+                schoolName = uiState.selectedChild?.child?.schoolName.orEmpty(),
                 modifier = contentModifier,
             )
 

@@ -53,6 +53,12 @@ jobs:
             echo "Generated fallback debug.keystore."
           fi
 
+      - name: Check Kotlin Imports
+        run: |
+          if [ -f scripts/check-kotlin-imports.mjs ]; then
+            node scripts/check-kotlin-imports.mjs
+          fi
+
       - name: Build Debug APK
         run: |
           chmod +x gradlew

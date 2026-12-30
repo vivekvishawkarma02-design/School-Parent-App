@@ -372,7 +372,7 @@ fun OfficialReportCardPreviewSheet(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
                 SecondaryButton(
-                    text = parentUiStr(isHindi, "PDF डाउनलोड / प्रिंट", "Bilingual PDF"),
+                    text = parentUiStr(isHindi, "PDF साझा करें", "Share PDF"),
                     icon = Icons.Rounded.Description,
                     onClick = {
                         val bytes = ParentReportPdfGenerator.buildBilingualVisualExamPdfBytes(
@@ -427,7 +427,8 @@ fun OfficialReportCardPreviewSheet(
                     onClick = {
                         val copied = runCatching {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cb?.setPrimaryClip(ClipData.newPlainText("Report Card", summaryText))
+                                ?: return@runCatching false
+                            cb.setPrimaryClip(ClipData.newPlainText("Report Card", summaryText))
                             true
                         }.getOrDefault(false)
                         feedbackBanner = if (copied) {

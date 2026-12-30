@@ -187,7 +187,8 @@ object ParentAnalyticsAndFocusEngine {
     }
 
     /**
-     * Exact deterministic match to Main App's `SuiteErpInsightsEngine.buildCampusGatePassCode`.
+     * Deterministic display reference matching Main App's `SuiteErpInsightsEngine.buildCampusGatePassCode`.
+     * Treat as a convenience reference code only — verify identity/pickup separately at the gate.
      */
     fun buildCampusGatePassCode(studentKey: String, dateIso: String): String {
         val seed = "${studentKey.trim().uppercase(Locale.US)}|${dateIso.trim()}"
@@ -202,6 +203,8 @@ object ParentAnalyticsAndFocusEngine {
         return "GP-$code"
     }
 
+    private val upiVpaRegex = Regex("^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$")
+
     fun buildUpiPaymentUriString(
         upiVpa: String,
         payeeName: String,
@@ -209,7 +212,7 @@ object ParentAnalyticsAndFocusEngine {
         transactionNote: String,
     ): String? {
         val cleanVpa = upiVpa.trim()
-        if (!cleanVpa.contains("@") || cleanVpa.length < 5) return null
+        if (!upiVpaRegex.matches(cleanVpa) || cleanVpa.contains("..")) return null
         val safePayee = Uri.encode(payeeName.trim().ifBlank { "School Fee Desk" })
         val safeNote = Uri.encode(transactionNote.trim().ifBlank { "School Fee Payment" }.take(60))
         val amountParam = if (amountRupees > 0) "&am=${amountRupees}.00" else ""

@@ -242,7 +242,7 @@ fun ParentFeedbackDeskContent(
                 FilterChip(
                     selected = feedbackRating == stars,
                     onClick = { feedbackRating = stars },
-                    label = { Text("${stars}★") },
+                    label = { Text("${stars}★", maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("parent_feedback_rating_$stars"),

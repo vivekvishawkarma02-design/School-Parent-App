@@ -362,12 +362,14 @@ fun OfflineChessModalSheet(
                 onClick = { vsAi = !vsAi },
                 label = {
                     Text(
-                        when {
+                        text = when {
                             vsAi && isHindi -> "मोड: बॉट के साथ"
                             vsAi -> "Mode: Vs Bot"
                             isHindi -> "मोड: 2 खिलाड़ी"
                             else -> "Mode: 2 Players"
-                        }
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 modifier = Modifier.minimumInteractiveComponentSize()

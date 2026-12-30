@@ -253,12 +253,20 @@ fun HomeworkScreen(
                                 onClick = {
                                     val childName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() } ?: "Student"
                                     val schoolName = selectedChild?.child?.displaySchool(isHindi)?.takeIf { it.isNotBlank() } ?: "Weekly Homework"
+                                    val classText = selectedChild?.child?.let {
+                                        ParentDisplayFormatters.formatClassAndRoll(it.className, it.section, it.rollNumber, isHindi)
+                                    }.orEmpty().let { cls ->
+                                        when {
+                                            cls.isNotBlank() && !selectedSubject.isNullOrBlank() -> "$cls · $selectedSubject"
+                                            cls.isNotBlank() -> cls
+                                            !selectedSubject.isNullOrBlank() -> selectedSubject
+                                            else -> "All Subjects"
+                                        }
+                                    }
                                     val pdfBytes = ParentSchedulePdfExports.buildWeeklyHomeworkPdfBytes(
                                         childName = childName,
                                         schoolName = schoolName,
-                                        classLabel = selectedSubject ?: selectedChild?.child?.let {
-                                            ParentDisplayFormatters.formatClassAndRoll(it.className, it.section, it.rollNumber, isHindi)
-                                        }.orEmpty().ifBlank { "All Subjects" },
+                                        classLabel = classText,
                                         entries = effectiveEntries,
                                         doneIds = doneEntryIds,
                                     )

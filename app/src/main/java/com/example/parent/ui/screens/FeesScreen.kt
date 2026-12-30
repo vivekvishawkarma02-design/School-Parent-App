@@ -546,9 +546,13 @@ fun FeesScreen(
                         text = parentUiStr(isHindi, "कॉपी करें", "Copy Receipt"),
                         icon = Icons.Rounded.ContentCopy,
                         onClick = {
-                            runCatching {
+                            val copied = runCatching {
                                 val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cb?.setPrimaryClip(ClipData.newPlainText("Fee Receipt", receiptExportSummary))
+                                    ?: return@runCatching false
+                                cb.setPrimaryClip(ClipData.newPlainText("Fee Receipt", receiptExportSummary))
+                                true
+                            }.getOrDefault(false)
+                            if (copied) {
                                 receiptCopied = true
                             }
                         },

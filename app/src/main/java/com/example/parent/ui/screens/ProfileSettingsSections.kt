@@ -226,25 +226,25 @@ internal fun ProfileSecurityCard(
                 FilterChip(
                     selected = appLockGraceDelay == AppLockGraceDelay.IMMEDIATE,
                     onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.IMMEDIATE) },
-                    label = { Text(stringResource(R.string.app_lock_grace_immediate)) },
+                    label = { Text(stringResource(R.string.app_lock_grace_immediate), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize().testTag("app_lock_grace_immediate"),
                 )
                 FilterChip(
                     selected = appLockGraceDelay == AppLockGraceDelay.SECONDS_30,
                     onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.SECONDS_30) },
-                    label = { Text(stringResource(R.string.app_lock_grace_30s)) },
+                    label = { Text(stringResource(R.string.app_lock_grace_30s), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize().testTag("app_lock_grace_30s"),
                 )
                 FilterChip(
                     selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_2,
                     onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_2) },
-                    label = { Text(stringResource(R.string.app_lock_grace_2m)) },
+                    label = { Text(stringResource(R.string.app_lock_grace_2m), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize().testTag("app_lock_grace_2m"),
                 )
                 FilterChip(
                     selected = appLockGraceDelay == AppLockGraceDelay.MINUTES_5,
                     onClick = { onAppLockGraceDelayChange(AppLockGraceDelay.MINUTES_5) },
-                    label = { Text(stringResource(R.string.app_lock_grace_5m)) },
+                    label = { Text(stringResource(R.string.app_lock_grace_5m), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.minimumInteractiveComponentSize().testTag("app_lock_grace_5m"),
                 )
             }
@@ -309,25 +309,25 @@ internal fun ProfileDeveloperCard(
             FilterChip(
                 selected = demoDataMode == DemoDataMode.NORMAL,
                 onClick = { onDemoDataModeChange(DemoDataMode.NORMAL) },
-                label = { Text(stringResource(R.string.dev_mode_normal)) },
+                label = { Text(stringResource(R.string.dev_mode_normal), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_mode_normal_chip"),
             )
             FilterChip(
                 selected = demoDataMode == DemoDataMode.LOADING,
                 onClick = { onDemoDataModeChange(DemoDataMode.LOADING) },
-                label = { Text(stringResource(R.string.dev_mode_loading)) },
+                label = { Text(stringResource(R.string.dev_mode_loading), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_mode_loading_chip"),
             )
             FilterChip(
                 selected = demoDataMode == DemoDataMode.EMPTY,
                 onClick = { onDemoDataModeChange(DemoDataMode.EMPTY) },
-                label = { Text(stringResource(R.string.dev_mode_empty)) },
+                label = { Text(stringResource(R.string.dev_mode_empty), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_mode_empty_chip"),
             )
             FilterChip(
                 selected = demoDataMode == DemoDataMode.ERROR,
                 onClick = { onDemoDataModeChange(DemoDataMode.ERROR) },
-                label = { Text(stringResource(R.string.dev_mode_error)) },
+                label = { Text(stringResource(R.string.dev_mode_error), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_mode_error_chip"),
             )
         }
@@ -350,19 +350,19 @@ internal fun ProfileDeveloperCard(
             FilterChip(
                 selected = debugDataSourceOverride == DebugDataSourceOverride.AUTO,
                 onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.AUTO) },
-                label = { Text(stringResource(R.string.dev_data_source_auto)) },
+                label = { Text(stringResource(R.string.dev_data_source_auto), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_source_auto_chip"),
             )
             FilterChip(
                 selected = debugDataSourceOverride == DebugDataSourceOverride.FAKE,
                 onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FAKE) },
-                label = { Text(stringResource(R.string.dev_data_source_demo)) },
+                label = { Text(stringResource(R.string.dev_data_source_demo), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_source_demo_chip"),
             )
             FilterChip(
                 selected = debugDataSourceOverride == DebugDataSourceOverride.FIRESTORE,
                 onClick = { onDebugDataSourceOverrideChange(DebugDataSourceOverride.FIRESTORE) },
-                label = { Text(stringResource(R.string.dev_data_source_firestore)) },
+                label = { Text(stringResource(R.string.dev_data_source_firestore), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_source_firestore_chip"),
             )
         }
@@ -385,19 +385,19 @@ internal fun ProfileDeveloperCard(
             FilterChip(
                 selected = debugConsentGeography == DebugConsentGeography.DISABLED,
                 onClick = { onDebugConsentGeographyChange(DebugConsentGeography.DISABLED) },
-                label = { Text(stringResource(R.string.dev_consent_geo_system)) },
+                label = { Text(stringResource(R.string.dev_consent_geo_system), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_consent_system_chip"),
             )
             FilterChip(
                 selected = debugConsentGeography == DebugConsentGeography.EEA,
                 onClick = { onDebugConsentGeographyChange(DebugConsentGeography.EEA) },
-                label = { Text(stringResource(R.string.dev_consent_geo_eea)) },
+                label = { Text(stringResource(R.string.dev_consent_geo_eea), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_consent_eea_chip"),
             )
             FilterChip(
                 selected = debugConsentGeography == DebugConsentGeography.NOT_EEA,
                 onClick = { onDebugConsentGeographyChange(DebugConsentGeography.NOT_EEA) },
-                label = { Text(stringResource(R.string.dev_consent_geo_not_eea)) },
+                label = { Text(stringResource(R.string.dev_consent_geo_not_eea), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.minimumInteractiveComponentSize().testTag("dev_consent_non_eea_chip"),
             )
         }

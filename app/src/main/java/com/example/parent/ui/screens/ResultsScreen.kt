@@ -184,7 +184,6 @@ fun ResultsScreen(
                         if (resultsState.data.isNotEmpty()) {
                             item(key = "results_academic_summary") {
                                 val summaryContext = LocalContext.current
-                                var fullReportCopied by remember { mutableStateOf(false) }
                                 var exportFeedback by remember { mutableStateOf<Pair<StatusTone, String>?>(null) }
                                 val realChildName = selectedChild?.child?.displayName(isHindi)?.takeIf { it.isNotBlank() }
                                     ?: parentUiStr(isHindi, "छात्र", "Student")
@@ -308,26 +307,24 @@ fun ResultsScreen(
                                             text = parentUiStr(isHindi, "सारांश कॉपी", "Copy All"),
                                             icon = Icons.Rounded.ContentCopy,
                                             onClick = {
-                                                runCatching {
+                                                val copied = runCatching {
                                                     val cb = summaryContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                    cb?.setPrimaryClip(ClipData.newPlainText("Progress Report", fullProgressReportText))
-                                                    fullReportCopied = true
+                                                        ?: return@runCatching false
+                                                    cb.setPrimaryClip(ClipData.newPlainText("Progress Report", fullProgressReportText))
+                                                    true
+                                                }.getOrDefault(false)
+                                                exportFeedback = if (copied) {
+                                                    StatusTone.SUCCESS to parentUiStr(isHindi, "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।", "Full progress report copied.")
+                                                } else {
+                                                    StatusTone.WARNING to parentUiStr(isHindi, "कॉपी करने में समस्या आई।", "Could not copy summary.")
                                                 }
                                             },
                                             testTag = "results_copy_full_report_button",
                                         )
                                     }
-                                    if (fullReportCopied) {
+                                    exportFeedback?.let { (tone, msg) ->
                                         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
-                                        StatusMessageBox(
-                                            tone = StatusTone.SUCCESS,
-                                            message = parentUiStr(isHindi, "संपूर्ण प्रगति रिपोर्ट कॉपी हो गई।", "Full progress report copied."),
-                                        )
-                                    } else {
-                                        exportFeedback?.let { (tone, msg) ->
-                                            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xxs))
-                                            StatusMessageBox(tone = tone, message = msg)
-                                        }
+                                        StatusMessageBox(tone = tone, message = msg)
                                     }
                                 }
                             }
@@ -671,9 +668,13 @@ private fun ExamResultDetailSheet(
                     text = parentUiStr(isHindi, "रिपोर्ट कॉपी", "Copy Summary"),
                     icon = Icons.Rounded.ContentCopy,
                     onClick = {
-                        runCatching {
+                        val copied = runCatching {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cb?.setPrimaryClip(ClipData.newPlainText("Report Summary", summaryExportText))
+                                ?: return@runCatching false
+                            cb.setPrimaryClip(ClipData.newPlainText("Report Summary", summaryExportText))
+                            true
+                        }.getOrDefault(false)
+                        if (copied) {
                             copiedNotice = true
                         }
                     },
@@ -695,7 +696,7 @@ private fun ExamResultDetailSheet(
                     testTag = "result_share_summary_button",
                 )
                 SecondaryButton(
-                    text = parentUiStr(isHindi, "रिपोर्ट PDF", "Download PDF"),
+                    text = parentUiStr(isHindi, "PDF साझा करें", "Share PDF"),
                     icon = Icons.Rounded.Description,
                     onClick = {
                         val pdfBytes = ParentReportPdfGenerator.buildBilingualVisualExamPdfBytes(
