@@ -230,6 +230,7 @@ class UiFoundationUnitTest {
         assertEquals("AS", extractInitials("Aarav Sharma"))
         assertEquals("A", extractInitials("Aarav"))
         assertEquals("आश", extractInitials("आरव शर्मा"))
+        assertEquals("डेप", extractInitials("डेमो पब्लिक"))
         assertEquals("", extractInitials("   "))
     }
 

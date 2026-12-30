@@ -97,15 +97,18 @@ fun AppAvatar(
 internal fun extractInitials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (parts.isEmpty()) return ""
-    val first = firstCodePointString(parts.first())
-    val second = if (parts.size > 1) firstCodePointString(parts.last()) else ""
-    return (first + second).uppercase()
+    val first = firstGraphemeCluster(parts.first())
+    val second = if (parts.size > 1) firstGraphemeCluster(parts.last()) else ""
+    return (first + second).uppercase(java.util.Locale.ROOT)
 }
 
-private fun firstCodePointString(word: String): String {
+private fun firstGraphemeCluster(word: String): String {
     if (word.isEmpty()) return ""
-    val cp = word.codePointAt(0)
-    return String(Character.toChars(cp))
+    val iterator = java.text.BreakIterator.getCharacterInstance(java.util.Locale.ROOT)
+    iterator.setText(word)
+    val start = iterator.first()
+    val end = iterator.next()
+    return if (end != java.text.BreakIterator.DONE) word.substring(start, end) else word.take(1)
 }
 
 /**

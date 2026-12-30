@@ -73,6 +73,7 @@ import com.example.parent.ui.state.ScreenDataState
 import com.example.parent.ui.theme.AppTopHeader
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
+import com.example.parent.model.i18n.parentUiStr
 import com.example.parent.util.ParentReportPdfGenerator
 import com.example.parent.util.ParentSchedulePdfExports
 
