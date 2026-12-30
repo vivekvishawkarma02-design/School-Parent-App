@@ -149,7 +149,7 @@ fun ParentRegionalLanguagePickerCard(
                     label = {
                         Text(
                             text = lang.nativeLabel,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
@@ -233,7 +233,7 @@ fun ChildKnowledgeWikiAndOfflineChessCard(
                     label = {
                         Text(
                             text = article.topic,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     },

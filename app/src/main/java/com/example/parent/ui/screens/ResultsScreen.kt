@@ -181,11 +181,6 @@ fun ResultsScreen(
 
                     is ScreenDataState.Content -> {
                         val trend = ScreenViewStateMappers.computeResultsTrend(resultsState.data)
-                        if (trend != null) {
-                            item(key = "results_trend") {
-                                ResultsTrendChip(trend = trend)
-                            }
-                        }
                         if (resultsState.data.isNotEmpty()) {
                             item(key = "results_academic_summary") {
                                 val summaryContext = LocalContext.current
@@ -252,6 +247,9 @@ fun ResultsScreen(
                                             text = parentUiFmt(isHindi, "{0} परीक्षाएँ", "{0} Exams", resultsState.data.size),
                                             tone = StatusTone.NEUTRAL,
                                         )
+                                        if (trend != null) {
+                                            ResultsTrendChip(trend = trend)
+                                        }
                                     }
                                     Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
                                     FlowRow(

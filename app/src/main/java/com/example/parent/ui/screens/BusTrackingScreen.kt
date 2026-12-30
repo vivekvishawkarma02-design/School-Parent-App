@@ -165,9 +165,21 @@ fun BusTrackingScreen(
             )
         }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val mapCardHeight = (maxHeight * 0.44f).coerceIn(190.dp, 310.dp)
-            Column(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag("bus_sheet_list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = scrollBottomPadding,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "route_map_card") {
                 BusRouteCanvasCard(
                     uiState = uiState,
                     isHindi = isHindi,
@@ -182,31 +194,15 @@ fun BusTrackingScreen(
                             }
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(mapCardHeight)
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
+            }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .testTag("bus_sheet_list"),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = scrollBottomPadding,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (isOffline) {
-                        item(key = "offline_banner") {
-                            OfflineBanner(isOffline = true, onRetry = onRetry)
-                        }
-                    }
+            if (isOffline) {
+                item(key = "offline_banner") {
+                    OfflineBanner(isOffline = true, onRetry = onRetry)
+                }
+            }
 
                     item(key = "status_headline") {
                         BusStatusHeadlineCard(
@@ -360,13 +356,6 @@ fun BusTrackingScreen(
 
                     item(key = "privacy_note") {
                         Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-                            StatusMessageBox(
-                                tone = StatusTone.NEUTRAL,
-                                message = stringResource(R.string.bus_privacy_note),
-                                icon = Icons.Rounded.Lock,
-                                cornerRadius = DesignTokens.Radius.card,
-                                testTag = "bus_privacy_note",
-                            )
                             SecondaryButton(
                                 text = parentUiStr(isHindi, "परिवहन डेस्क से संपर्क करें", "Contact Transport Desk"),
                                 icon = Icons.Rounded.SupportAgent,
@@ -374,11 +363,15 @@ fun BusTrackingScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 testTag = "bus_contact_transport_desk_button",
                             )
+                            StatusMessageBox(
+                                tone = StatusTone.NEUTRAL,
+                                message = stringResource(R.string.bus_privacy_note),
+                                icon = Icons.Rounded.Lock,
+                                cornerRadius = DesignTokens.Radius.card,
+                                testTag = "bus_privacy_note",
+                            )
                         }
                     }
-                }
-            }
-        }
         }
     }
     if (showTransportDeskSheet) {
@@ -470,7 +463,13 @@ private fun BusRouteCanvasCard(
         border = BorderStroke(1.dp, colorScheme.outlineVariant),
         modifier = modifier.testTag("bus_route_map_card"),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            val canvasHeight = if (hasPolyline) 224.dp else 120.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(canvasHeight),
+            ) {
             if (hasPolyline) {
                 val gridColor = colorScheme.outlineVariant.copy(alpha = 0.28f)
                 val routeUpcomingColor = colorScheme.primary.copy(alpha = 0.45f)
@@ -648,14 +647,14 @@ private fun BusRouteCanvasCard(
                 }
             }
 
-            // Bottom overlay bar inside route graphic: shift badge + Open in Google Maps button
+            // Footer bar cleanly below the route graphic: shift badge + Open in Google Maps button
             FlowRow(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 DesignStatusChip(
                     text = if (uiState.activeShift == BusShift.EVENING) {

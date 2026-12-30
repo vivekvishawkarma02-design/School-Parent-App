@@ -257,7 +257,7 @@ fun TimetableScreen(
                                     FilterChip(
                                         selected = !isFullWeekMode,
                                         onClick = { isFullWeekMode = false },
-                                        label = { Text(stringResource(R.string.timetable_day_view_toggle), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        label = { Text(stringResource(R.string.timetable_day_view_toggle), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Rounded.CalendarViewDay,
@@ -273,7 +273,7 @@ fun TimetableScreen(
                                     FilterChip(
                                         selected = isFullWeekMode,
                                         onClick = { isFullWeekMode = true },
-                                        label = { Text(stringResource(R.string.timetable_full_week_toggle), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        label = { Text(stringResource(R.string.timetable_full_week_toggle), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Rounded.CalendarViewWeek,
@@ -371,7 +371,7 @@ fun TimetableScreen(
                                     FilterChip(
                                         selected = isSelected,
                                         onClick = { selectedDay = dayNum },
-                                        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        label = { Text(text = label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                         shape = RoundedCornerShape(DesignTokens.Radius.button),
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,

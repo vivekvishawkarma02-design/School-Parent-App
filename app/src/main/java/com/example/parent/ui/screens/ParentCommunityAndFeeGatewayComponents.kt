@@ -135,6 +135,7 @@ fun FeesMultiTemplateAndGatewayCard(
     var style by remember {
         mutableStateOf(ParentFeeCardStyle.fromWire(ParentSuiteLocalPrefs.getFeeCardTemplate(context)))
     }
+    var showStylePicker by remember { mutableStateOf(false) }
     var showPaySheet by remember { mutableStateOf(false) }
 
     val cardColor = when (style) {
@@ -176,20 +177,40 @@ fun FeesMultiTemplateAndGatewayCard(
 
         Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-        ) {
-            ParentFeeCardStyle.entries.forEach { tpl ->
-                FilterChip(
-                    selected = style == tpl,
-                    onClick = {
-                        style = tpl
-                        ParentSuiteLocalPrefs.setFeeCardTemplate(context, tpl.wire)
-                    },
-                    label = { Text(parentUiStr(isHindi, tpl.labelHi, tpl.labelEn)) },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                )
+        SecondaryButton(
+            text = if (showStylePicker) {
+                parentUiStr(isHindi, "स्टाइल विकल्प छिपाएं", "Hide Slip Styles")
+            } else {
+                parentUiStr(isHindi, "स्लिप स्टाइल बदलें", "Change Slip Style")
+            },
+            onClick = { showStylePicker = !showStylePicker },
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "parent_fees_style_toggle_button"
+        )
+
+        if (showStylePicker) {
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+            ) {
+                ParentFeeCardStyle.entries.forEach { tpl ->
+                    FilterChip(
+                        selected = style == tpl,
+                        onClick = {
+                            style = tpl
+                            ParentSuiteLocalPrefs.setFeeCardTemplate(context, tpl.wire)
+                        },
+                        label = {
+                            Text(
+                                text = parentUiStr(isHindi, tpl.labelHi, tpl.labelEn),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
             }
         }
 

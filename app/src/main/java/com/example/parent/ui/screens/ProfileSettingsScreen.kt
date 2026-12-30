@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -381,37 +382,6 @@ fun ProfileSettingsScreen(
 
         item(key = "profile_style_and_alerts_card") {
             InfoCard {
-                Text(
-                    text = com.example.parent.util.ParentApaarAndGateHelper.formatDigitalConsentNotice(
-                        studentName = children.firstOrNull()?.child?.let { if (isHindi) it.nameHi.ifBlank { it.nameEn } else it.nameEn.ifBlank { it.nameHi } }?.ifBlank { "your child" } ?: "your child",
-                        isHindi = isHindi,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-
-                val vibrationCd = stringResource(R.string.vibration_feedback_title)
-                ListItemRow(
-                    title = stringResource(R.string.vibration_feedback_title),
-                    subtitle = stringResource(R.string.vibration_feedback_subtitle),
-                    leadingIcon = Icons.Rounded.Vibration,
-                    trailing = {
-                        Switch(
-                            checked = vibrationEnabled,
-                            onCheckedChange = onVibrationToggle,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { contentDescription = vibrationCd }
-                                .testTag("vibration_feedback_switch"),
-                        )
-                    },
-                )
-
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
                 val context = LocalContext.current
                 val currentPattern by ParentSuiteLocalPrefs.rememberParentUiPattern(context)
                 var isPatternOverridden by androidx.compose.runtime.remember {
@@ -481,11 +451,44 @@ fun ProfileSettingsScreen(
                     darkMode = com.example.parent.ui.theme.LocalGlassColors.current.isDark,
                     isHindi = isHindi,
                 )
+            }
+        }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        // Institution Mode grouped alongside Appearance & Language
+        item(key = "profile_institution_mode_card") {
+            ParentInstitutionModeSelectorCard(
+                children = children,
+                isHindi = isHindi,
+                showGroupingSummary = false,
+            )
+        }
+
+        // 2B. Alerts & Haptics
+        item(key = "profile_alerts_heading") {
+            SectionHeader(
+                title = parentUiStr(isHindi, "अलर्ट व हैप्टिक्स", "Alerts & Haptics"),
+                testTag = "profile_alerts_heading",
+            )
+        }
+        item(key = "profile_alerts_card") {
+            InfoCard {
+                val vibrationCd = stringResource(R.string.vibration_feedback_title)
+                ListItemRow(
+                    title = stringResource(R.string.vibration_feedback_title),
+                    subtitle = stringResource(R.string.vibration_feedback_subtitle),
+                    leadingIcon = Icons.Rounded.Vibration,
+                    trailing = {
+                        Switch(
+                            checked = vibrationEnabled,
+                            onCheckedChange = onVibrationToggle,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { contentDescription = vibrationCd }
+                                .testTag("vibration_feedback_switch"),
+                        )
+                    },
+                )
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
-
                 val notificationsCd = stringResource(R.string.notifications_label)
                 ListItemRow(
                     title = stringResource(R.string.notifications_label),
@@ -507,7 +510,7 @@ fun ProfileSettingsScreen(
             }
         }
 
-        // 3. Security
+        // 3. Security & Privacy
         item(key = "privacy_security_heading") {
             SectionHeader(
                 title = stringResource(R.string.privacy_security_section),
@@ -524,6 +527,18 @@ fun ProfileSettingsScreen(
                 crashReportsEnabled = crashReportsEnabled,
                 onCrashReportsToggle = onCrashReportsToggle,
             )
+        }
+        item(key = "privacy_dpdp_notice_card") {
+            InfoCard(testTag = "privacy_dpdp_notice_card") {
+                Text(
+                    text = com.example.parent.util.ParentApaarAndGateHelper.formatDigitalConsentNotice(
+                        studentName = children.firstOrNull()?.child?.let { if (isHindi) it.nameHi.ifBlank { it.nameEn } else it.nameEn.ifBlank { it.nameHi } }?.ifBlank { "your child" } ?: "your child",
+                        isHindi = isHindi,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         // 4. Checks
@@ -553,9 +568,27 @@ fun ProfileSettingsScreen(
             )
         }
         item(key = "profile_support_chatbot_card") {
-            com.example.parent.ui.components.ParentSupportChatbotCard(
-                isHindi = isHindi,
-            )
+            var showSupportChatbot by remember { mutableStateOf(false) }
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                InfoCard(testTag = "profile_support_chatbot_toggle_card") {
+                    ListItemRow(
+                        title = parentUiStr(isHindi, "सहायता चैटबॉट (FAQ)", "Help Assistant (FAQ)"),
+                        subtitle = if (showSupportChatbot) {
+                            parentUiStr(isHindi, "बंद करने के लिए टैप करें", "Tap to hide assistant")
+                        } else {
+                            parentUiStr(isHindi, "फ़ीस, बस, लॉगिन व लिंक कोड से जुड़े सवाल पूछें", "Ask about fees, bus, login or link codes")
+                        },
+                        leadingIcon = Icons.Rounded.SupportAgent,
+                        onClick = { showSupportChatbot = !showSupportChatbot },
+                        testTag = "profile_support_chatbot_toggle_button",
+                    )
+                }
+                if (showSupportChatbot) {
+                    com.example.parent.ui.components.ParentSupportChatbotCard(
+                        isHindi = isHindi,
+                    )
+                }
+            }
         }
         item(key = "profile_feedback_desk_card") {
             InfoCard(testTag = "profile_feedback_desk_card") {
@@ -674,15 +707,6 @@ fun ProfileSettingsScreen(
                     }
                 }
             }
-        }
-
-        // 5B. Institution Mode (School vs Coaching) — Language unified in Preferences above
-        item(key = "profile_institution_mode_card") {
-            ParentInstitutionModeSelectorCard(
-                children = children,
-                isHindi = isHindi,
-                showGroupingSummary = false,
-            )
         }
 
         // 6. Data

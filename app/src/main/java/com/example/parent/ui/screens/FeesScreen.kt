@@ -164,18 +164,6 @@ fun FeesScreen(
                     }
                 }
 
-                item(key = "school_payment_notice") {
-                    StatusMessageBox(
-                        tone = StatusTone.INFO,
-                        title = stringResource(R.string.fees_pay_at_school_title),
-                        message = stringResource(R.string.fees_pay_at_school_desc),
-                        icon = Icons.Rounded.Info,
-                        iconContentDescription = stringResource(R.string.fees_pay_at_school_title),
-                        cornerRadius = DesignTokens.Radius.card,
-                        testTag = "fees_school_payment_notice",
-                    )
-                }
-
                 if (requiresAppUpdate) {
                     item(key = "app_update") {
                         DesignUpdateRequiredCard()
@@ -215,6 +203,28 @@ fun FeesScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                         ) {
+                            if (!syncedPolicy.allowParentOnlineFeeGateway) {
+                                StatusMessageBox(
+                                    tone = StatusTone.INFO,
+                                    title = stringResource(R.string.fees_pay_at_school_title),
+                                    message = stringResource(R.string.fees_pay_at_school_desc),
+                                    icon = Icons.Rounded.Info,
+                                    iconContentDescription = stringResource(R.string.fees_pay_at_school_title),
+                                    cornerRadius = DesignTokens.Radius.card,
+                                    testTag = "fees_school_payment_notice",
+                                )
+                            } else {
+                                StatusMessageBox(
+                                    tone = StatusTone.INFO,
+                                    title = parentUiStr(isHindi, "ऑनलाइन फ़ीस भुगतान उपलब्ध", "Online Fee Payment Available"),
+                                    message = parentUiStr(isHindi, "आप नीचे UPI चेकआउट या स्कूल कार्यालय दोनों से शुल्क जमा कर सकते हैं।", "You can pay via UPI checkout below or at the school counter."),
+                                    icon = Icons.Rounded.Payments,
+                                    iconContentDescription = parentUiStr(isHindi, "ऑनलाइन फ़ीस भुगतान उपलब्ध", "Online Fee Payment Available"),
+                                    cornerRadius = DesignTokens.Radius.card,
+                                    testTag = "fees_school_payment_notice",
+                                )
+                            }
+
                             FeesSummaryStatsSection(summary = data, isHindi = isHindi)
 
                             val pendingFeeLabel = stringResource(R.string.fees_pending_amount)
@@ -358,17 +368,6 @@ fun FeesScreen(
                                 }
                             }
 
-                            FeesMultiTemplateAndGatewayCard(
-                                feesSummary = data,
-                                isHindi = isHindi,
-                                gatewayEnabled = syncedPolicy.allowParentOnlineFeeGateway,
-                                orgId = orgId,
-                                childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
-                                schoolName = selectedChild?.let {
-                                    parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)
-                                }.orEmpty(),
-                            )
-
                             SectionHeader(
                                 title = stringResource(R.string.fees_history_title),
                                 testTag = "fees_history_header",
@@ -436,6 +435,17 @@ fun FeesScreen(
                                     onViewReceipt = { activeReceipt = receipt },
                                 )
                             }
+
+                            FeesMultiTemplateAndGatewayCard(
+                                feesSummary = data,
+                                isHindi = isHindi,
+                                gatewayEnabled = syncedPolicy.allowParentOnlineFeeGateway,
+                                orgId = orgId,
+                                childName = selectedChild?.child?.displayName(isHindi).orEmpty(),
+                                schoolName = selectedChild?.let {
+                                    parentUiStr(isHindi, it.child.schoolLabelHi, it.child.schoolLabelEn)
+                                }.orEmpty(),
+                            )
                         }
                     }
                 }
