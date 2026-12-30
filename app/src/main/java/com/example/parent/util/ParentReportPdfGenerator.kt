@@ -146,7 +146,40 @@ object ParentReportPdfGenerator {
         admissionNo: String = "",
         attendancePct: Int? = null,
         reportHeading: String = "ACADEMIC PERFORMANCE PORTFOLIO",
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        if (context != null) {
+            val uMeta = listOfNotNull(
+                classLabel.takeIf { it.isNotBlank() },
+                rollNumber.trim().takeIf { it.isNotBlank() }?.let { "${parentUiStr(isHindi, "रोल", "Roll")}: $it" },
+                admissionNo.trim().takeIf { it.isNotBlank() }?.let { "${parentUiStr(isHindi, "प्रवेश", "Adm")}: $it" },
+            ).joinToString(" | ").ifBlank { parentUiStr(isHindi, "शैक्षणिक रिकॉर्ड", "Academic Record") }
+            val uLines = buildList {
+                add("-- ${parentUiStr(isHindi, "संचयी परीक्षा सारांश", "Cumulative Exam Summary")} (${results.size}) --")
+                if (attendancePct != null) {
+                    add("${parentUiStr(isHindi, "उपस्थिति प्रतिशत", "Attendance Rate")}: ${attendancePct.coerceIn(0, 100)}%")
+                }
+                add("")
+                results.forEachIndexed { index, exam ->
+                    val examTitle = (if (isHindi) exam.examNameHi.ifBlank { exam.examNameEn } else exam.examNameEn.ifBlank { exam.examNameHi }).ifBlank { "${parentUiStr(isHindi, "परीक्षा", "Exam")} ${index + 1}" }
+                    val pctStr = "${ParentDisplayFormatters.formatScoreNumber(exam.percentage)}%"
+                    val totalStr = if (exam.totalMax > 0) " (${ParentDisplayFormatters.formatScoreNumber(exam.totalObtained)}/${exam.totalMax})" else ""
+                    add("$examTitle — $pctStr | ${parentUiStr(isHindi, "ग्रेड", "Grade")} ${exam.grade.ifBlank { "-" }}$totalStr")
+                    exam.subjects.forEach { sub ->
+                        val sName = (if (isHindi) sub.subjectHi.ifBlank { sub.subjectEn } else sub.subjectEn.ifBlank { sub.subjectHi }).ifBlank { parentUiStr(isHindi, "विषय", "Subject") }
+                        add("  - $sName: ${ParentDisplayFormatters.formatScoreNumber(sub.obtained)}/${sub.maxMarks} (${sub.grade.ifBlank { "-" }})")
+                    }
+                    add("")
+                }
+            }
+            renderBilingualA4PdfBytes(
+                context = context,
+                title = reportHeading.ifBlank { parentUiStr(isHindi, "शैक्षणिक प्रगति रिपोर्ट", "ACADEMIC PERFORMANCE PORTFOLIO") },
+                subtitle = "$schoolName | ${parentUiStr(isHindi, "छात्र", "Student")}: $childName ($uMeta)",
+                bodyLines = uLines,
+            )?.let { return it }
+        }
         val cleanRoll = safeAscii(rollNumber, "")
         val cleanAdm = safeAscii(admissionNo, "")
         val idMeta = listOfNotNull(
@@ -313,7 +346,44 @@ object ParentReportPdfGenerator {
         schoolName: String,
         summary: FeesSummary,
         currencyFormatter: (Long) -> String,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        if (context != null) {
+            val uLines = buildList {
+                add("-- ${parentUiStr(isHindi, "खाता सारांश", "Account Overview")} --")
+                add("${parentUiStr(isHindi, "बकाया राशि", "Pending Balance")}: ${currencyFormatter(summary.effectiveDuePaise)}")
+                if (summary.hasPaidTotal) add("${parentUiStr(isHindi, "कुल भुगतान", "Total Paid to Date")}: ${currencyFormatter(summary.effectivePaidPaise)}")
+                if (summary.dueDateLabel.isNotBlank() && summary.dueDateLabel != "—") add("${parentUiStr(isHindi, "अगली देय तिथि", "Next Due Date")}: ${summary.dueDateLabel}")
+                if (summary.lateFinePaise > 0L) add("${parentUiStr(isHindi, "विलंब शुल्क", "Late Fine")}: ${currencyFormatter(summary.lateFinePaise)}")
+                if (summary.lastReceiptNo.isNotBlank()) add("${parentUiStr(isHindi, "अंतिम रसीद सं.", "Latest Receipt Ref")}: ${summary.lastReceiptNo}")
+                if (summary.dueItems.isNotEmpty()) {
+                    add("")
+                    add("-- ${parentUiStr(isHindi, "बकाया शुल्क मदें", "Pending Fee Heads")} (${summary.dueItems.size}) --")
+                    summary.dueItems.forEach { item ->
+                        add("• ${item.label.ifBlank { parentUiStr(isHindi, "शुल्क", "Fee") }} — ${currencyFormatter(item.amountPaise)} (${item.dueDateLabel.ifBlank { "-" }})")
+                    }
+                }
+                if (summary.receipts.isNotEmpty()) {
+                    add("")
+                    add("-- ${parentUiStr(isHindi, "हालिया रसीदें", "Recent Receipts")} (${summary.receipts.size}) --")
+                    summary.receipts.forEach { rec ->
+                        add("• #${rec.receiptId} — ${currencyFormatter(rec.amountPaise)} (${rec.dateLabel.ifBlank { "-" }})")
+                    }
+                }
+                if (summary.policyNote.isNotBlank()) {
+                    add("")
+                    add("-- ${parentUiStr(isHindi, "विद्यालय नीति नोट", "School Policy Note")} --")
+                    add(summary.policyNote)
+                }
+            }
+            renderBilingualA4PdfBytes(
+                context = context,
+                title = parentUiStr(isHindi, "विद्यालय शुल्क विवरण", "SCHOOL FEE STATEMENT"),
+                subtitle = "$schoolName | ${parentUiStr(isHindi, "छात्र", "Student")}: $childName",
+                bodyLines = uLines,
+            )?.let { return it }
+        }
         val builder = SimplePdfDocBuilder(
             title = "SCHOOL FEE STATEMENT",
             subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")}",
@@ -371,7 +441,30 @@ object ParentReportPdfGenerator {
         schoolName: String,
         receipt: FeeReceipt,
         currencyFormatter: (Long) -> String,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        if (context != null) {
+            val uTitle = (if (isHindi) receipt.titleHi.ifBlank { receipt.titleEn } else receipt.titleEn.ifBlank { receipt.titleHi }).ifBlank { parentUiStr(isHindi, "विद्यालय शुल्क", "School Fee") }
+            val uMode = (if (isHindi) receipt.paymentModeHi.ifBlank { receipt.paymentModeEn } else receipt.paymentModeEn.ifBlank { receipt.paymentModeHi }).ifBlank { "-" }
+            val uLines = buildList {
+                add("-- ${parentUiStr(isHindi, "रसीद संख्या", "Receipt")} #${receipt.receiptId.ifBlank { "-" }} --")
+                add("${parentUiStr(isHindi, "विवरण", "Particulars")}: $uTitle")
+                add("${parentUiStr(isHindi, "राशि", "Amount")}: ${currencyFormatter(receipt.amountPaise)}")
+                add("${parentUiStr(isHindi, "तिथि", "Date")}: ${receipt.dateLabel.ifBlank { "-" }}")
+                add("${parentUiStr(isHindi, "भुगतान माध्यम", "Payment Mode")}: $uMode")
+                if (receipt.forMonths.isNotBlank()) add("${parentUiStr(isHindi, "अवधि / माह", "Period / Months")}: ${receipt.forMonths}")
+                add("${parentUiStr(isHindi, "सत्यापन स्थिति", "Verification Status")}: ${if (receipt.isPaid) parentUiStr(isHindi, "भुगतान पूर्ण व सत्यापित", "PAID & VERIFIED") else parentUiStr(isHindi, "सत्यापन लंबित", "PENDING VERIFICATION")}")
+                add("")
+                add(parentUiStr(isHindi, "यह डिजिटल शुल्क रसीद School Parent Suite द्वारा तैयार की गई है। कार्यालय रिकॉर्ड हेतु रसीद संख्या सुरक्षित रखें।", "System-generated digital fee receipt from the School Parent Suite. Keep Receipt ID #${receipt.receiptId.ifBlank { "-" }} for campus office records."))
+            }
+            renderBilingualA4PdfBytes(
+                context = context,
+                title = parentUiStr(isHindi, "आधिकारिक शुल्क रसीद", "OFFICIAL FEE RECEIPT"),
+                subtitle = "$schoolName | ${parentUiStr(isHindi, "छात्र", "Student")}: $childName",
+                bodyLines = uLines,
+            )?.let { return it }
+        }
         val builder = SimplePdfDocBuilder(
             title = "OFFICIAL FEE RECEIPT",
             subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")}",
@@ -395,8 +488,35 @@ object ParentReportPdfGenerator {
         schoolName: String,
         summary: AttendanceSummary,
         targetPct: Int = 75,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
         val eligibility = calculateAttendanceEligibility(summary, targetPct)
+        if (context != null) {
+            val uPeriod = (if (isHindi) summary.monthLabelHi.ifBlank { summary.monthLabelEn } else summary.monthLabelEn.ifBlank { summary.monthLabelHi }).ifBlank { summary.monthKey.ifBlank { parentUiStr(isHindi, "पिछले 30 दिन", "Recent 30 Days") } }
+            val uLines = buildList {
+                add("-- ${parentUiStr(isHindi, "अवधि सारांश", "Period Overview")}: $uPeriod --")
+                add("${parentUiStr(isHindi, "उपस्थिति दर", "Attendance Rate")}: ${summary.percentage}%")
+                add("${parentUiStr(isHindi, "उपस्थित दिन", "Present Days")}: ${summary.presentCount}")
+                add("${parentUiStr(isHindi, "अनुपस्थित दिन", "Absent Days")}: ${summary.absentCount}")
+                add("${parentUiStr(isHindi, "स्वीकृत अवकाश", "Approved Leave")}: ${summary.leaveCount}")
+                add("${parentUiStr(isHindi, "छुट्टियाँ", "Holidays")}: ${summary.holidayCount}")
+                if (summary.lastMarkedDate.isNotBlank()) add("${parentUiStr(isHindi, "अंतिम अपडेट", "Last Marked")}: ${summary.lastMarkedDate}")
+                add("")
+                add("-- $targetPct% ${parentUiStr(isHindi, "परीक्षा पात्रता जाँच", "Exam Eligibility Check")} --")
+                when (eligibility.statusKind) {
+                    1 -> add(parentUiStr(isHindi, "सुरक्षित: ${eligibility.attendedDays}/${eligibility.trackedDays} कार्यदिवस उपस्थित। $targetPct% बनाए रखते हुए ${eligibility.safeAbsencesRemaining} दिन का सुरक्षित बफ़र उपलब्ध है।", "On Track: Present ${eligibility.attendedDays}/${eligibility.trackedDays} working days. Safe buffer of ${eligibility.safeAbsencesRemaining} upcoming day(s) while staying above $targetPct%."))
+                    -1 -> add(parentUiStr(isHindi, "ध्यान आवश्यक: ${eligibility.attendedDays}/${eligibility.trackedDays} कार्यदिवस उपस्थित। $targetPct% तक पहुँचने के लिए लगातार ${eligibility.neededConsecutivePresent} दिन उपस्थित रहें।", "Action Needed: Present ${eligibility.attendedDays}/${eligibility.trackedDays} working days. Attend ${eligibility.neededConsecutivePresent} consecutive school day(s) to reach $targetPct%."))
+                    else -> add(parentUiStr(isHindi, "मासिक रजिस्टर सिंक की प्रतीक्षा है।", "Tracked day counts are awaiting full monthly register sync from school."))
+                }
+            }
+            renderBilingualA4PdfBytes(
+                context = context,
+                title = parentUiStr(isHindi, "उपस्थिति सारांश व पात्रता", "ATTENDANCE SUMMARY & ELIGIBILITY"),
+                subtitle = "$schoolName | ${parentUiStr(isHindi, "छात्र", "Student")}: $childName",
+                bodyLines = uLines,
+            )?.let { return it }
+        }
         val builder = SimplePdfDocBuilder(
             title = "ATTENDANCE SUMMARY & ELIGIBILITY",
             subtitle = "${safeAscii(schoolName, "School Portal")} | Student: ${safeAscii(childName, "Student")}",
@@ -418,6 +538,127 @@ object ParentReportPdfGenerator {
             else -> builder.addWrappedParagraph("Tracked day counts are awaiting full monthly register sync from school.")
         }
         return builder.build()
+    }
+
+    /**
+     * Renders multi-page Unicode A4 PDF bytes using Android's PdfDocument and bundled Devanagari font.
+     * Returns null in headless JVM environments so callers can fall back to pure-Kotlin %PDF-1.4.
+     */
+    internal fun renderBilingualA4PdfBytes(
+        context: Context?,
+        title: String,
+        subtitle: String,
+        bodyLines: List<String>,
+    ): ByteArray? {
+        if (context == null) return null
+        return runCatching {
+            val doc = PdfDocument()
+            val devanagariFont = runCatching {
+                ResourcesCompat.getFont(context, R.font.noto_sans_devanagari)
+            }.getOrNull() ?: Typeface.SANS_SERIF
+            val bodyFont = Typeface.create(devanagariFont, Typeface.NORMAL)
+            val boldFont = Typeface.create(devanagariFont, Typeface.BOLD)
+
+            val pageWidth = 595
+            val pageHeight = 842
+            val marginX = 36f
+            val maxTextWidth = pageWidth - marginX * 2f
+
+            val headerBg = Paint().apply { color = android.graphics.Color.rgb(18, 61, 125) }
+            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = boldFont
+                textSize = 15.5f
+                color = android.graphics.Color.WHITE
+            }
+            val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = bodyFont
+                textSize = 10f
+                color = android.graphics.Color.WHITE
+            }
+            val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = bodyFont
+                textSize = 10f
+                color = android.graphics.Color.rgb(25, 32, 46)
+            }
+            val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = boldFont
+                textSize = 10.5f
+                color = android.graphics.Color.rgb(18, 61, 125)
+            }
+
+            fun wrapByMeasure(text: String, paint: Paint): List<String> {
+                if (text.isBlank()) return listOf("")
+                val out = mutableListOf<String>()
+                var current = StringBuilder()
+                for (word in text.trim().split(Regex("\\s+"))) {
+                    val candidate = if (current.isEmpty()) word else "$current $word"
+                    if (paint.measureText(candidate) <= maxTextWidth) {
+                        current = StringBuilder(candidate)
+                    } else {
+                        if (current.isNotEmpty()) out += current.toString()
+                        if (paint.measureText(word) <= maxTextWidth) {
+                            current = StringBuilder(word)
+                        } else {
+                            var chunk = StringBuilder()
+                            for (ch in word) {
+                                val next = chunk.toString() + ch
+                                if (chunk.isNotEmpty() && paint.measureText(next) > maxTextWidth) {
+                                    out += chunk.toString()
+                                    chunk = StringBuilder().append(ch)
+                                } else {
+                                    chunk.append(ch)
+                                }
+                            }
+                            current = chunk
+                        }
+                    }
+                }
+                if (current.isNotEmpty()) out += current.toString()
+                return out
+            }
+
+            var pageNum = 1
+            var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create())
+            var canvas = page.canvas
+
+            fun drawHeader() {
+                canvas.drawRect(0f, 0f, pageWidth.toFloat(), 76f, headerBg)
+                val titleLine = wrapByMeasure(title.ifBlank { "School Parent Suite" }, titlePaint).firstOrNull().orEmpty()
+                val subLine = wrapByMeasure(subtitle.ifBlank { "School Parent Portal" }, subPaint).firstOrNull().orEmpty()
+                canvas.drawText(titleLine, marginX, 32f, titlePaint)
+                canvas.drawText(subLine, marginX, 54f, subPaint)
+            }
+
+            drawHeader()
+            var y = 104f
+            bodyLines.forEach { rawLine ->
+                if (rawLine.isBlank()) {
+                    y += 8f
+                    return@forEach
+                }
+                val isSection = rawLine.startsWith("-- ") && rawLine.endsWith(" --")
+                val paint = if (isSection) sectionPaint else bodyPaint
+                val wrapped = wrapByMeasure(rawLine, paint)
+                wrapped.forEach { line ->
+                    if (y > pageHeight - 40f) {
+                        doc.finishPage(page)
+                        pageNum += 1
+                        page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create())
+                        canvas = page.canvas
+                        drawHeader()
+                        y = 104f
+                    }
+                    canvas.drawText(line, marginX, y, paint)
+                    y += 16f
+                }
+            }
+
+            doc.finishPage(page)
+            val out = ByteArrayOutputStream()
+            doc.writeTo(out)
+            doc.close()
+            out.toByteArray().takeIf { it.size > 128 }
+        }.getOrNull()
     }
 
     fun writePdfAndShare(

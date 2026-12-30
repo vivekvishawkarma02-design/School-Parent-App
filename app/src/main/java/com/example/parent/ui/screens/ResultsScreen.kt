@@ -286,6 +286,8 @@ fun ResultsScreen(
                                                     admissionNo = selectedChild?.child?.admissionNo.orEmpty(),
                                                     attendancePct = selectedChild?.attendanceSummary?.percentage,
                                                     reportHeading = institutionMode.reportCardTitle(isHindi),
+                                                    context = summaryContext,
+                                                    isHindi = isHindi,
                                                 )
                                                 val shared = ParentReportPdfGenerator.writePdfAndShare(
                                                     context = summaryContext,

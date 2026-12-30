@@ -272,6 +272,8 @@ fun FeesScreen(
                                             schoolName = feeSchoolName,
                                             summary = data,
                                             currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
+                                            context = context,
+                                            isHindi = isHindi,
                                         )
                                         val shared = ParentReportPdfGenerator.writePdfAndShare(
                                             context = context,
@@ -599,6 +601,8 @@ fun FeesScreen(
                                 } ?: "School Parent Suite",
                                 receipt = receiptToShow,
                                 currencyFormatter = ParentDisplayFormatters::formatRupeesFromPaise,
+                                context = context,
+                                isHindi = isHindi,
                             )
                             val shared = ParentReportPdfGenerator.writePdfAndShare(
                                 context = context,

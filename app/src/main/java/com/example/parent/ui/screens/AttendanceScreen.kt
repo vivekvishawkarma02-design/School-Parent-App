@@ -541,6 +541,8 @@ private fun AttendanceEligibilityAndExportCard(
                             schoolName = realSchoolName,
                             summary = data,
                             targetPct = 75,
+                            context = context,
+                            isHindi = isHindi,
                         )
                         val shared = ParentReportPdfGenerator.writePdfAndShare(
                             context = context,

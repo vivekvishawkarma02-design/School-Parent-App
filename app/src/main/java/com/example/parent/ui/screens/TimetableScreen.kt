@@ -298,6 +298,8 @@ fun TimetableScreen(
                                             schoolName = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल समय-सारिणी", "School Timetable") },
                                             classLabel = classLabel,
                                             timetable = data,
+                                            context = context,
+                                            isHindi = isHindi,
                                         )
                                         val shared = ParentReportPdfGenerator.writePdfAndShare(
                                             context = context,

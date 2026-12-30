@@ -265,6 +265,8 @@ fun SchoolCalendarScreen(
                                         childName = childName.ifBlank { parentUiStr(isHindi, "छात्र", "Student") },
                                         schoolName = schoolName.ifBlank { parentUiStr(isHindi, "शैक्षणिक कैलेंडर", "Academic Calendar") },
                                         items = visibleItems,
+                                        context = context,
+                                        isHindi = isHindi,
                                     )
                                     val shared = ParentReportPdfGenerator.writePdfAndShare(
                                         context = context,

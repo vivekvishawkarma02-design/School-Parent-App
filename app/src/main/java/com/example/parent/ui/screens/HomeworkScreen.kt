@@ -275,6 +275,8 @@ fun HomeworkScreen(
                                         classLabel = classText,
                                         entries = effectiveEntries,
                                         doneIds = doneEntryIds,
+                                        context = context,
+                                        isHindi = isHindi,
                                     )
                                     val shared = ParentReportPdfGenerator.writePdfAndShare(
                                         context = context,

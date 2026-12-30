@@ -317,6 +317,8 @@ fun NoticeDiaryDetailScreen(
                                 schoolName = schoolName.trim().ifBlank { parentUiStr(isHindi, "विद्यालय सूचना", "School Circular") },
                                 notice = notice,
                                 acknowledged = acknowledged,
+                                context = context,
+                                isHindi = isHindi,
                             )
                             val shared = ParentReportPdfGenerator.writePdfAndShare(
                                 context = context,

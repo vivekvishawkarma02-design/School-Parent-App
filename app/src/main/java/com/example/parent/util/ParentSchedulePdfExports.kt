@@ -1,17 +1,19 @@
 package com.example.parent.util
 
+import android.content.Context
 import com.example.parent.data.LearningScheduleHelpers
 import com.example.parent.model.CalendarItem
 import com.example.parent.model.DiaryEntry
 import com.example.parent.model.NoticeItem
 import com.example.parent.model.Timetable
+import com.example.parent.model.i18n.parentUiStr
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 
 /**
- * Pure-Kotlin A4 PDF generator for Parent App schedules, weekly homework plans,
- * official circulars, and school calendars. Shared via FileProvider through
- * [ParentReportPdfGenerator.writePdfAndShare].
+ * A4 PDF generator for Parent App schedules, weekly homework plans, official circulars,
+ * and school calendars. Uses Android PdfDocument with bundled Devanagari font on-device
+ * and falls back to pure-Kotlin %PDF-1.4 in headless JVM tests.
  */
 object ParentSchedulePdfExports {
 
@@ -20,8 +22,36 @@ object ParentSchedulePdfExports {
         schoolName: String,
         classLabel: String,
         entries: List<DiaryEntry>,
-        doneIds: Set<String>
+        doneIds: Set<String>,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        val unicodeTitle = parentUiStr(isHindi, "साप्ताहिक होमवर्क व डायरी योजना", "Weekly Homework & Diary Plan")
+        val unicodeSub = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल पेरेंट पोर्टल", "School Parent Portal") }
+        val unicodeLines = buildList {
+            add("${parentUiStr(isHindi, "छात्र", "Student")}: $childName  |  ${parentUiStr(isHindi, "कक्षा", "Unit")}: ${classLabel.ifBlank { parentUiStr(isHindi, "सामान्य", "General") }}")
+            add("${parentUiStr(isHindi, "पूर्ण", "Completed")}: ${entries.count { it.id in doneIds }} / ${entries.size}")
+            add("")
+            if (entries.isEmpty()) {
+                add(parentUiStr(isHindi, "कोई होमवर्क या डायरी प्रविष्टि नहीं मिली।", "No homework or diary entries recorded."))
+            } else {
+                entries.forEachIndexed { index, item ->
+                    val mark = if (item.id in doneIds) {
+                        parentUiStr(isHindi, "[पूर्ण]", "[DONE]")
+                    } else {
+                        parentUiStr(isHindi, "[बाकी]", "[TODO]")
+                    }
+                    val subject = (if (isHindi) item.subjectHi.ifBlank { item.subjectEn } else item.subjectEn.ifBlank { item.subjectHi }).ifBlank { parentUiStr(isHindi, "सामान्य", "General") }
+                    val title = if (isHindi) item.titleHi.ifBlank { item.titleEn } else item.titleEn.ifBlank { item.titleHi }
+                    val due = item.dueDate.ifBlank { item.assignedDate }.ifBlank { "-" }
+                    add("${index + 1}. $mark [$subject] $title (${parentUiStr(isHindi, "तिथि", "Due")}: $due)")
+                    val detail = (if (isHindi) item.descriptionHi.ifBlank { item.descriptionEn } else item.descriptionEn.ifBlank { item.descriptionHi }).trim()
+                    if (detail.isNotBlank()) add("   $detail")
+                }
+            }
+        }
+        ParentReportPdfGenerator.renderBilingualA4PdfBytes(context, unicodeTitle, unicodeSub, unicodeLines)?.let { return it }
+
         val lines = mutableListOf<String>()
         lines += "Student: ${asciiSafe(childName)}  |  Unit: ${asciiSafe(classLabel.ifBlank { "General" })}"
         lines += "Completed: ${entries.count { it.id in doneIds }} / ${entries.size}"
@@ -49,8 +79,28 @@ object ParentSchedulePdfExports {
         childName: String,
         schoolName: String,
         classLabel: String,
-        timetable: Timetable
+        timetable: Timetable,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        val unicodeTitle = parentUiStr(isHindi, "साप्ताहिक कक्षा समय-सारिणी", "Weekly Class Timetable")
+        val unicodeSub = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल पेरेंट पोर्टल", "School Parent Portal") }
+        val unicodeLines = buildList {
+            add("${parentUiStr(isHindi, "छात्र", "Student")}: $childName  |  ${parentUiStr(isHindi, "कक्षा/बैच", "Class/Batch")}: ${classLabel.ifBlank { parentUiStr(isHindi, "सामान्य", "General") }}")
+            add("")
+            timetable.days.sortedBy { it.day }.forEach { day ->
+                add("-- ${LearningScheduleHelpers.dayName(day.day, isHindi = isHindi)} --")
+                day.periods.sortedBy { it.n }.forEach { p ->
+                    val subj = p.subject.ifBlank { "${parentUiStr(isHindi, "पीरियड", "Period")} ${p.n}" }
+                    val breakTag = if (p.breakAfter) parentUiStr(isHindi, " [इसके बाद अंतराल]", " [Break after]") else ""
+                    val time = p.time.takeIf { it.isNotBlank() } ?: "-"
+                    add("  P${p.n} ($time): $subj$breakTag")
+                }
+                add("")
+            }
+        }
+        ParentReportPdfGenerator.renderBilingualA4PdfBytes(context, unicodeTitle, unicodeSub, unicodeLines)?.let { return it }
+
         val lines = mutableListOf<String>()
         lines += "Student: ${asciiSafe(childName)}  |  Class/Batch: ${asciiSafe(classLabel.ifBlank { "General" })}"
         lines += ""
@@ -75,8 +125,25 @@ object ParentSchedulePdfExports {
         childName: String,
         schoolName: String,
         notice: NoticeItem,
-        acknowledged: Boolean
+        acknowledged: Boolean,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        val unicodeTitle = parentUiStr(isHindi, "आधिकारिक विद्यालय परिपत्र", "Official School Circular")
+        val unicodeSub = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल पेरेंट पोर्टल", "School Parent Portal") }
+        val uTitle = if (isHindi) notice.titleHi.ifBlank { notice.titleEn } else notice.titleEn.ifBlank { notice.titleHi }
+        val uCategory = (if (isHindi) notice.categoryHi.ifBlank { notice.categoryEn } else notice.categoryEn.ifBlank { notice.categoryHi }).ifBlank { notice.kind }
+        val uBody = if (isHindi) notice.bodyHi.ifBlank { notice.bodyEn } else notice.bodyEn.ifBlank { notice.bodyHi }
+        val unicodeLines = listOf(
+            "${parentUiStr(isHindi, "छात्र", "Student")}: $childName  |  ${parentUiStr(isHindi, "तिथि", "Date")}: ${notice.dateLabel.ifBlank { "-" }}",
+            "${parentUiStr(isHindi, "श्रेणी", "Category")}: $uCategory  |  ${parentUiStr(isHindi, "स्थिति", "Status")}: ${if (acknowledged) parentUiStr(isHindi, "अभिभावक द्वारा स्वीकृत", "ACKNOWLEDGED BY PARENT") else parentUiStr(isHindi, "अस्वीकृत / लंबित", "UNACKNOWLEDGED")}",
+            "",
+            "${parentUiStr(isHindi, "विषय", "Subject")}: $uTitle",
+            "",
+            uBody,
+        )
+        ParentReportPdfGenerator.renderBilingualA4PdfBytes(context, unicodeTitle, unicodeSub, unicodeLines)?.let { return it }
+
         val lines = mutableListOf<String>()
         val titleText = asciiSafe(notice.titleEn.ifBlank { notice.titleHi })
         val categoryText = asciiSafe(notice.categoryEn.ifBlank { notice.categoryHi }).ifBlank { notice.kind }
@@ -98,8 +165,26 @@ object ParentSchedulePdfExports {
     fun buildCalendarPdfBytes(
         childName: String,
         schoolName: String,
-        items: List<CalendarItem>
+        items: List<CalendarItem>,
+        context: Context? = null,
+        isHindi: Boolean = false,
     ): ByteArray {
+        val unicodeTitle = parentUiStr(isHindi, "शैक्षणिक व अवकाश कैलेंडर", "Academic & Holiday Calendar")
+        val unicodeSub = schoolName.ifBlank { parentUiStr(isHindi, "स्कूल पेरेंट पोर्टल", "School Parent Portal") }
+        val unicodeLines = buildList {
+            add("${parentUiStr(isHindi, "छात्र", "Student")}: $childName  |  ${parentUiStr(isHindi, "सूचीबद्ध कार्यक्रम", "Events Listed")}: ${items.size}")
+            add("")
+            if (items.isEmpty()) {
+                add(parentUiStr(isHindi, "चुने गए फ़िल्टर के लिए कोई कैलेंडर कार्यक्रम उपलब्ध नहीं है।", "No calendar events available for selected filter."))
+            } else {
+                items.sortedBy { it.dateIso }.forEach { item ->
+                    val endPart = item.endDateIso?.takeIf { it.isNotBlank() && it != item.dateIso }?.let { " – $it" }.orEmpty()
+                    add("${item.dateIso}$endPart [${item.kind.name}] - ${item.title}")
+                }
+            }
+        }
+        ParentReportPdfGenerator.renderBilingualA4PdfBytes(context, unicodeTitle, unicodeSub, unicodeLines)?.let { return it }
+
         val lines = mutableListOf<String>()
         lines += "Student: ${asciiSafe(childName)}  |  Events Listed: ${items.size}"
         lines += ""
