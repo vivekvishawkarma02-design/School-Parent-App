@@ -91,6 +91,7 @@ import com.example.parent.ui.design.ShortDialog
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.launch
 import org.json.JSONArray
