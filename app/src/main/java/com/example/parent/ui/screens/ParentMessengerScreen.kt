@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.VideoCall
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -88,12 +87,10 @@ import com.example.parent.ui.design.FormField
 import com.example.parent.ui.design.InfoCard
 import com.example.parent.ui.design.PrimaryButton
 import com.example.parent.ui.design.SecondaryButton
+import com.example.parent.ui.design.ShortDialog
 import com.example.parent.ui.theme.StatusMessageBox
 import com.example.parent.ui.theme.StatusTone
 import com.example.parent.ui.theme.rememberScrollBottomPadding
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -474,20 +471,11 @@ fun ParentMessengerScreen(
         var isChannel by remember { mutableStateOf(false) }
         var title by remember { mutableStateOf("") }
         var desc by remember { mutableStateOf("") }
-        AlertDialog(
+        ShortDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text(parentUiStr(isHindi, "नया ग्रुप या चैनल", "New Group or Channel")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !isChannel, onClick = { isChannel = false }, label = { Text(parentUiStr(isHindi, "ग्रुप", "Group")) }, leadingIcon = { Icon(Icons.Rounded.Groups, null, Modifier.size(16.dp)) })
-                        FilterChip(selected = isChannel, onClick = { isChannel = true }, label = { Text(parentUiStr(isHindi, "चैनल", "Channel")) }, leadingIcon = { Icon(Icons.Rounded.Forum, null, Modifier.size(16.dp)) })
-                    }
-                    FormField(value = title, onValueChange = { title = it.take(40) }, label = parentUiStr(isHindi, "नाम", "Name"))
-                    FormField(value = desc, onValueChange = { desc = it.take(120) }, label = parentUiStr(isHindi, "विवरण", "Description"))
-                }
-            },
-            confirmButton = {
+            title = parentUiStr(isHindi, "नया ग्रुप या चैनल", "New Group or Channel"),
+            actions = {
+                TextButton(onClick = { showCreateDialog = false }) { Text(parentUiStr(isHindi, "रद्द", "Cancel")) }
                 TextButton(
                     enabled = title.trim().length >= 2,
                     onClick = {
@@ -509,8 +497,16 @@ fun ParentMessengerScreen(
                     },
                 ) { Text(parentUiStr(isHindi, "बनाएँ", "Create")) }
             },
-            dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text(parentUiStr(isHindi, "रद्द", "Cancel")) } },
-        )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !isChannel, onClick = { isChannel = false }, label = { Text(parentUiStr(isHindi, "ग्रुप", "Group")) }, leadingIcon = { Icon(Icons.Rounded.Groups, null, Modifier.size(16.dp)) })
+                    FilterChip(selected = isChannel, onClick = { isChannel = true }, label = { Text(parentUiStr(isHindi, "चैनल", "Channel")) }, leadingIcon = { Icon(Icons.Rounded.Forum, null, Modifier.size(16.dp)) })
+                }
+                FormField(value = title, onValueChange = { title = it.take(40) }, label = parentUiStr(isHindi, "नाम", "Name"))
+                FormField(value = desc, onValueChange = { desc = it.take(120) }, label = parentUiStr(isHindi, "विवरण", "Description"))
+            }
+        }
     }
 
     if (showFeedbackDesk) {
@@ -550,7 +546,7 @@ private fun ParentThreadScreen(
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
                     Surface(
                         color = if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(DesignTokens.Radius.button),
                         modifier = Modifier.widthIn(max = 290.dp),
                     ) {
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -636,5 +632,5 @@ internal fun decodeParentPhoto(base64: String): android.graphics.Bitmap? {
 
 private fun formatParentTime(tsMs: Long): String {
     if (tsMs <= 0L) return ""
-    return runCatching { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(tsMs)) }.getOrDefault("")
+    return runCatching { android.text.format.DateFormat.format("HH:mm", tsMs).toString() }.getOrDefault("")
 }

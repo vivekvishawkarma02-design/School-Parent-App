@@ -49,6 +49,7 @@ import com.example.parent.data.ParentAiChatMessage
 import com.example.parent.data.ParentSuiteLocalPrefs
 import com.example.parent.model.ChildSummary
 import com.example.parent.model.i18n.parentUiStr
+import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.AppTopBar
 import com.example.parent.ui.design.DesignTokens
 import com.example.parent.ui.design.FormField
@@ -144,7 +145,7 @@ fun ParentAiHelperScreen(
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
                         Surface(
                             color = if (msg.isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(DesignTokens.Radius.card),
                             modifier = Modifier.widthIn(max = 300.dp),
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
