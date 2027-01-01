@@ -27,6 +27,9 @@ internal sealed interface SubScreen {
     data object Calendar : SubScreen
     data object Results : SubScreen
     data object BusTracking : SubScreen
+    data object Messenger : SubScreen
+    data object AiHelper : SubScreen
+    data object UserProfile : SubScreen
     data class Detail(val payload: DetailPayload) : SubScreen
     data object Profile : SubScreen
     data object LinkCheck : SubScreen

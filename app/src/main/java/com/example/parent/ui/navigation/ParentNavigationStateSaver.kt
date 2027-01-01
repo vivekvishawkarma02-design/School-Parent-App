@@ -34,6 +34,9 @@ internal object ParentTransientNavCodec {
     private const val ROUTE_CALENDAR = "CALENDAR"
     private const val ROUTE_RESULTS = "RESULTS"
     private const val ROUTE_BUS_TRACKING = "BUS_TRACKING"
+    private const val ROUTE_MESSENGER = "MESSENGER"
+    private const val ROUTE_AI_HELPER = "AI_HELPER"
+    private const val ROUTE_USER_PROFILE = "USER_PROFILE"
     private const val ROUTE_PROFILE = "PROFILE"
     private const val ROUTE_LINK_CHECK = "LINK_CHECK"
     private const val ROUTE_LICENSES = "OPEN_SOURCE_LICENSES"
@@ -51,6 +54,9 @@ internal object ParentTransientNavCodec {
         SubScreen.Calendar -> ROUTE_CALENDAR
         SubScreen.Results -> ROUTE_RESULTS
         SubScreen.BusTracking -> ROUTE_BUS_TRACKING
+        SubScreen.Messenger -> ROUTE_MESSENGER
+        SubScreen.AiHelper -> ROUTE_AI_HELPER
+        SubScreen.UserProfile -> ROUTE_USER_PROFILE
         SubScreen.Profile -> ROUTE_PROFILE
         SubScreen.LinkCheck -> ROUTE_LINK_CHECK
         SubScreen.OpenSourceLicenses -> ROUTE_LICENSES
@@ -71,6 +77,9 @@ internal object ParentTransientNavCodec {
             value == ROUTE_CALENDAR -> SubScreen.Calendar
             value == ROUTE_RESULTS -> SubScreen.Results
             value == ROUTE_BUS_TRACKING -> SubScreen.BusTracking
+            value == ROUTE_MESSENGER -> SubScreen.Messenger
+            value == ROUTE_AI_HELPER -> SubScreen.AiHelper
+            value == ROUTE_USER_PROFILE -> SubScreen.UserProfile
             value == ROUTE_PROFILE -> SubScreen.Profile
             value == ROUTE_LINK_CHECK -> SubScreen.LinkCheck
             value == ROUTE_LICENSES -> SubScreen.OpenSourceLicenses

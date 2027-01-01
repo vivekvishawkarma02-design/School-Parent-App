@@ -29,6 +29,10 @@ object ParentSuiteLocalPrefs {
     private const val KEY_ACKNOWLEDGED_CIRCULAR_IDS = "parent_acknowledged_circular_ids"
     private const val KEY_CACHED_SUITE_BANNER = "parent_cached_suite_banner"
     private const val KEY_STUDY_FOCUS_SESSIONS = "parent_study_focus_sessions"
+    private const val KEY_USER_PROFILE_JSON = "parent_user_profile_json"
+    private const val KEY_CUSTOM_CONVS_JSON = "parent_custom_convs_json"
+    private const val KEY_PINNED_POST_IDS = "parent_pinned_post_ids"
+    private const val KEY_AI_CHAT_HISTORY = "parent_ai_chat_history"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -215,10 +219,158 @@ object ParentSuiteLocalPrefs {
         return next
     }
 
+    fun loadUserProfile(context: Context, uid: String): ParentUserProfileData {
+        val raw = prefs(context).getString("${KEY_USER_PROFILE_JSON}_${uid.ifBlank { "local" }}", null)
+            ?: return ParentUserProfileData(uid = uid)
+        return runCatching {
+            val obj = org.json.JSONObject(raw)
+            ParentUserProfileData(
+                uid = uid,
+                displayName = obj.optString("displayName", ""),
+                phone = obj.optString("phone", ""),
+                address = obj.optString("address", ""),
+                bio = obj.optString("bio", ""),
+                photoBase64 = obj.optString("photoBase64", ""),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L),
+            )
+        }.getOrDefault(ParentUserProfileData(uid = uid))
+    }
+
+    fun saveUserProfile(context: Context, uid: String, profile: ParentUserProfileData) {
+        val obj = org.json.JSONObject().apply {
+            put("displayName", profile.displayName.trim().take(80))
+            put("phone", profile.phone.trim().take(24))
+            put("address", profile.address.trim().take(240))
+            put("bio", profile.bio.trim().take(160))
+            put("photoBase64", profile.photoBase64)
+            put("updatedAtMs", if (profile.updatedAtMs > 0L) profile.updatedAtMs else System.currentTimeMillis())
+        }
+        prefs(context).edit().putString("${KEY_USER_PROFILE_JSON}_${uid.ifBlank { "local" }}", obj.toString()).apply()
+    }
+
+    fun loadCustomConversations(context: Context, orgId: String): List<ParentCustomConversation> {
+        val raw = prefs(context).getString("${KEY_CUSTOM_CONVS_JSON}_${orgId.ifBlank { "default" }}", null)
+            ?: return emptyList()
+        return runCatching {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val id = o.optString("id").trim()
+                    val title = o.optString("title").trim()
+                    val tag = o.optString("groupTag").trim()
+                    if (id.isBlank() || title.isBlank() || tag.isBlank()) continue
+                    add(
+                        ParentCustomConversation(
+                            id = id,
+                            isChannel = o.optBoolean("isChannel", false),
+                            title = title,
+                            description = o.optString("description", ""),
+                            groupTag = tag,
+                            createdAtMs = o.optLong("createdAtMs", 0L),
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveCustomConversations(context: Context, orgId: String, items: List<ParentCustomConversation>) {
+        val arr = org.json.JSONArray()
+        items.take(30).forEach { c ->
+            arr.put(
+                org.json.JSONObject().apply {
+                    put("id", c.id)
+                    put("isChannel", c.isChannel)
+                    put("title", c.title)
+                    put("description", c.description)
+                    put("groupTag", c.groupTag)
+                    put("createdAtMs", c.createdAtMs)
+                },
+            )
+        }
+        prefs(context).edit().putString("${KEY_CUSTOM_CONVS_JSON}_${orgId.ifBlank { "default" }}", arr.toString()).apply()
+    }
+
+    fun loadPinnedPostIds(context: Context, orgId: String): Set<String> =
+        prefs(context).getStringSet("${KEY_PINNED_POST_IDS}_${orgId.ifBlank { "default" }}", emptySet())?.toSet().orEmpty()
+
+    fun savePinnedPostIds(context: Context, orgId: String, ids: Set<String>) {
+        prefs(context).edit().putStringSet("${KEY_PINNED_POST_IDS}_${orgId.ifBlank { "default" }}", ids).apply()
+    }
+
+    fun loadAiChatHistory(context: Context, uid: String): List<ParentAiChatMessage> {
+        val raw = prefs(context).getString("${KEY_AI_CHAT_HISTORY}_${uid.ifBlank { "local" }}", null)
+            ?: return emptyList()
+        return runCatching {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val t = o.optString("text").trim()
+                    if (t.isBlank()) continue
+                    add(ParentAiChatMessage(o.optString("id"), o.optBoolean("isUser", false), t, o.optLong("timestampMs", 0L)))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAiChatHistory(context: Context, uid: String, messages: List<ParentAiChatMessage>) {
+        val arr = org.json.JSONArray()
+        messages.takeLast(50).forEach { m ->
+            arr.put(
+                org.json.JSONObject().apply {
+                    put("id", m.id)
+                    put("isUser", m.isUser)
+                    put("text", m.text.take(2000))
+                    put("timestampMs", m.timestampMs)
+                },
+            )
+        }
+        prefs(context).edit().putString("${KEY_AI_CHAT_HISTORY}_${uid.ifBlank { "local" }}", arr.toString()).apply()
+    }
+
     fun clearAll(context: Context) {
         prefs(context).edit().clear().apply()
     }
 }
+
+data class ParentUserProfileData(
+    val uid: String = "",
+    val displayName: String = "",
+    val phone: String = "",
+    val address: String = "",
+    val bio: String = "",
+    val photoBase64: String = "",
+    val updatedAtMs: Long = 0L,
+) {
+    val completenessPercent: Int
+        get() {
+            var count = 0
+            if (displayName.isNotBlank()) count++
+            if (phone.isNotBlank()) count++
+            if (address.isNotBlank()) count++
+            if (bio.isNotBlank()) count++
+            if (photoBase64.isNotBlank()) count++
+            return (count * 100) / 5
+        }
+}
+
+data class ParentCustomConversation(
+    val id: String,
+    val isChannel: Boolean,
+    val title: String,
+    val description: String = "",
+    val groupTag: String,
+    val createdAtMs: Long = 0L,
+)
+
+data class ParentAiChatMessage(
+    val id: String,
+    val isUser: Boolean,
+    val text: String,
+    val timestampMs: Long = 0L,
+)
 
 enum class ParentUiPattern(
     val wireValue: String,

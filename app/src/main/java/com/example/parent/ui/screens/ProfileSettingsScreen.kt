@@ -126,6 +126,7 @@ fun ProfileSettingsScreen(
     vibrationEnabled: Boolean = true,
     onVibrationToggle: (Boolean) -> Unit = {},
     onOpenReportProblem: () -> Unit = {},
+    onOpenUserProfile: (() -> Unit)? = null,
     isOffline: Boolean = false,
     onRetrySync: () -> Unit = {},
 ) {
@@ -220,6 +221,13 @@ fun ProfileSettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.testTag("profile_user_email"),
+                            )
+                        }
+                        if (onOpenUserProfile != null) {
+                            SecondaryButton(
+                                text = parentUiStr(isHindi, "बदलें", "Edit"),
+                                onClick = onOpenUserProfile,
+                                testTag = "profile_edit_personal_btn",
                             )
                         }
                     }

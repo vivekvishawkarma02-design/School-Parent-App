@@ -40,6 +40,9 @@ import com.example.parent.ui.screens.LinkCheckScreen
 import com.example.parent.ui.screens.NoticeDiaryDetailScreen
 import com.example.parent.ui.screens.NoticesAndDiaryScreen
 import com.example.parent.ui.screens.OpenSourceLicensesScreen
+import com.example.parent.ui.screens.ParentAiHelperScreen
+import com.example.parent.ui.screens.ParentMessengerScreen
+import com.example.parent.ui.screens.ParentUserProfileScreen
 import com.example.parent.ui.screens.ProfileSettingsScreen
 import com.example.parent.ui.screens.ResultsScreen
 import com.example.parent.ui.state.MainTab
@@ -186,6 +189,38 @@ internal fun MainPortalContent(
                 modifier = contentModifier,
             )
 
+            SubScreen.Messenger -> ParentMessengerScreen(
+                user = uiState.currentUser,
+                summary = uiState.selectedChild,
+                isHindi = isHindi,
+                isOffline = isOffline,
+                onBack = callbacks.onCloseSubScreen,
+                onOpenUserProfile = callbacks.onOpenUserProfile,
+                onOpenAiHelper = callbacks.onOpenAiHelper,
+                modifier = contentModifier,
+            )
+
+            SubScreen.AiHelper -> ParentAiHelperScreen(
+                user = uiState.currentUser,
+                summary = uiState.selectedChild,
+                isHindi = isHindi,
+                onBack = callbacks.onCloseSubScreen,
+                onOpenMessenger = callbacks.onOpenMessenger,
+                onOpenFees = {
+                    callbacks.onCloseSubScreen()
+                    callbacks.onSelectTab(MainTab.FEES)
+                },
+                onOpenBusTracking = callbacks.onOpenBusTracking,
+                modifier = contentModifier,
+            )
+
+            SubScreen.UserProfile -> ParentUserProfileScreen(
+                user = uiState.currentUser,
+                isHindi = isHindi,
+                onBack = callbacks.onCloseSubScreen,
+                modifier = contentModifier,
+            )
+
             SubScreen.Timetable -> TimetableSubScreenContent(
                 uiState = uiState,
                 isHindi = isHindi,
@@ -257,6 +292,7 @@ internal fun MainPortalContent(
                 onOpenLicenses = callbacks.onOpenLicenses,
                 onShowExternalLinkError = callbacks.onShowExternalLinkError,
                 selectedChildIndex = uiState.selectedChildIndex,
+                onOpenUserProfile = callbacks.onOpenUserProfile,
                 onSelectChild = callbacks.onSelectChild,
                 vibrationEnabled = env.vibrationEnabled,
                 onVibrationToggle = callbacks.onVibrationToggle,
@@ -357,6 +393,8 @@ private fun PrimaryTabDestination(
             onOpenLibrary = callbacks.onOpenLibrary,
             onOpenTimetable = callbacks.onOpenTimetable,
             onOpenCalendar = callbacks.onOpenCalendar,
+            onOpenMessenger = callbacks.onOpenMessenger,
+            onOpenAiHelper = callbacks.onOpenAiHelper,
             unreadNoticesCount = env.unreadNoticeCount,
             childrenState = uiState.childrenState,
             isRefreshing = uiState.isRefreshing,

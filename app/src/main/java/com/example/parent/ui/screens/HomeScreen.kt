@@ -17,10 +17,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -119,6 +121,8 @@ fun HomeScreen(
     onOpenBusTracking: () -> Unit = {},
     onOpenTimetable: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenMessenger: () -> Unit = {},
+    onOpenAiHelper: () -> Unit = {},
     onOpenAddChild: (() -> Unit)? = null,
     doneHomeworkIds: Set<String> = emptySet(),
     showFirstRunTips: Boolean = false,
@@ -194,18 +198,44 @@ fun HomeScreen(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppTopHeader(
-                        title = stringResource(R.string.home_greeting),
-                        subtitle = childClassText,
-                        titleStyle = MaterialTheme.typography.headlineSmall,
-                        subtitleTestTag = "home_header_child_class",
-                        showDemoBadge = isDemoSession,
-                        applySystemTopInsets = true,
-                        headerTestTag = "home_section_header",
-                        horizontalPadding = 0.dp,
-                        topSpacingAfterInset = 0.dp,
-                        bottomSpacing = 0.dp,
-                    )
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        AppTopHeader(
+                            title = stringResource(R.string.home_greeting),
+                            subtitle = childClassText,
+                            titleStyle = MaterialTheme.typography.headlineSmall,
+                            subtitleTestTag = "home_header_child_class",
+                            showDemoBadge = isDemoSession,
+                            applySystemTopInsets = true,
+                            headerTestTag = "home_section_header",
+                            horizontalPadding = 0.dp,
+                            topSpacingAfterInset = 0.dp,
+                            bottomSpacing = 0.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        androidx.compose.material3.IconButton(
+                            onClick = onOpenAiHelper,
+                            modifier = Modifier.testTag("parent_home_ai_helper_btn"),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Rounded.AutoAwesome,
+                                contentDescription = parentUiStr(isHindi, "AI सहायक", "AI Helper"),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        androidx.compose.material3.IconButton(
+                            onClick = onOpenMessenger,
+                            modifier = Modifier.testTag("parent_home_messenger_btn"),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Rounded.Forum,
+                                contentDescription = parentUiStr(isHindi, "कैंपस मैसेंजर", "Campus Messenger"),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                     AnimatedVisibility(visible = showJustUpdated) {
                         Text(
                             text = stringResource(R.string.ui_just_updated),
@@ -338,6 +368,7 @@ fun HomeScreen(
                                 onOpenTimetable = onOpenTimetable,
                                 onOpenCalendar = onOpenCalendar,
                                 onOpenBusTracking = onOpenBusTracking,
+                                onOpenMessenger = onOpenMessenger,
                             )
                         }
                     }
@@ -446,6 +477,7 @@ private fun HomeLoadedBody(
     onOpenTimetable: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenBusTracking: () -> Unit,
+    onOpenMessenger: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showChessSheet by rememberSaveable { mutableStateOf(false) }
@@ -728,7 +760,7 @@ private fun HomeLoadedBody(
                                 showChessSheet = true
                             }
                         },
-                        onOpenCommunityHub = { showCommunityAiSheet = true },
+                        onOpenCommunityHub = onOpenMessenger,
                     )
                 }
             }

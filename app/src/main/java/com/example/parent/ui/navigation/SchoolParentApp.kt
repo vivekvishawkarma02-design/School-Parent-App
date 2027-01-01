@@ -378,6 +378,9 @@ fun SchoolParentApp(
             }
         },
         onOpenProfile = { navStateViewModel.navigateTo(SubScreen.Profile) },
+        onOpenMessenger = { navStateViewModel.navigateTo(SubScreen.Messenger) },
+        onOpenAiHelper = { navStateViewModel.navigateTo(SubScreen.AiHelper) },
+        onOpenUserProfile = { navStateViewModel.navigateTo(SubScreen.UserProfile) },
         onOpenLinkCheck = { navStateViewModel.navigateTo(SubScreen.LinkCheck) },
         onCloseLinkCheck = { navStateViewModel.navigateTo(SubScreen.Profile) },
         onRunLinkDiagnostics = { optionalCode ->

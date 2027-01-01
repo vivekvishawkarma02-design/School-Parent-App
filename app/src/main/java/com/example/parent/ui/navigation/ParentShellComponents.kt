@@ -93,6 +93,9 @@ internal data class MainPortalCallbacks(
     val onCloseSubScreen: () -> Unit,
     val onMarkAllNoticesRead: () -> Unit,
     val onOpenProfile: () -> Unit,
+    val onOpenMessenger: () -> Unit = {},
+    val onOpenAiHelper: () -> Unit = {},
+    val onOpenUserProfile: () -> Unit = {},
     val onOpenLinkCheck: () -> Unit,
     val onCloseLinkCheck: () -> Unit,
     val onRunLinkDiagnostics: suspend (String) -> LinkCheckReport,
@@ -154,6 +157,9 @@ internal fun resolveAdScreenName(
     subScreen is SubScreen.OpenSourceLicenses -> ProtectedAdScreens.OPEN_SOURCE_LICENSES
     subScreen is SubScreen.InfoPlaceholder -> ProtectedAdScreens.LEGAL_OR_DELETE
     subScreen is SubScreen.BusTracking -> ProtectedAdScreens.BUS_TRACKING
+    subScreen is SubScreen.Messenger -> "MESSENGER"
+    subScreen is SubScreen.AiHelper -> "AI_HELPER"
+    subScreen is SubScreen.UserProfile -> "USER_PROFILE"
     subScreen is SubScreen.Homework -> "HOMEWORK"
     subScreen is SubScreen.Curriculum -> "CURRICULUM"
     subScreen is SubScreen.Library -> "LIBRARY"
@@ -177,6 +183,9 @@ internal fun resolveCrashScreenLabel(
     subScreen is SubScreen.Calendar -> "CALENDAR"
     subScreen is SubScreen.Results -> "RESULTS"
     subScreen is SubScreen.BusTracking -> "BUS_TRACKING"
+    subScreen is SubScreen.Messenger -> "MESSENGER"
+    subScreen is SubScreen.AiHelper -> "AI_HELPER"
+    subScreen is SubScreen.UserProfile -> "USER_PROFILE"
     subScreen is SubScreen.Profile -> "PROFILE"
     subScreen is SubScreen.LinkCheck -> "LINK_CHECK"
     subScreen is SubScreen.OpenSourceLicenses -> "LICENSES"
