@@ -166,9 +166,9 @@ fun ParentMessengerScreen(
                     ParentCommunityPostItem(
                         id = p.id,
                         channel = p.channel,
-                        authorAlias = p.authorName,
-                        body = p.message,
-                        likes = p.likesCount,
+                        authorAlias = p.authorAlias,
+                        body = p.body,
+                        likes = p.likes,
                         groupTag = p.groupTag,
                         authorRole = p.authorRole,
                         createdAtMs = p.createdAtMs,
@@ -514,7 +514,7 @@ fun ParentMessengerScreen(
     }
 
     if (showFeedbackDesk) {
-        ParentFeedbackModuleSheet(summary = summary, isHindi = isHindi, onDismiss = { showFeedbackDesk = false })
+        ParentFeedbackModalSheet(summary = summary, isHindi = isHindi, onDismiss = { showFeedbackDesk = false })
     }
 }
 
