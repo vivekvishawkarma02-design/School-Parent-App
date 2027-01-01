@@ -120,7 +120,7 @@ fun ParentRegionalLanguagePickerCard(
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = parentUiStr(isHindi, "7 प्रमुख भारतीय भाषाएँ", "Regional Greetings & 7 Indian Languages"),
+                text = parentUiStr(isHindi, "13 प्रमुख भारतीय भाषाएँ", "Regional Greetings & 13 Indian Languages"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary

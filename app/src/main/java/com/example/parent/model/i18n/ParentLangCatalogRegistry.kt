@@ -33,6 +33,7 @@ object ParentLangCatalogRegistry {
         if (code == "en") return english
         if (code == "hi") return hindi
         ParentModulesTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        ParentRemainingTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         pairMaps[code]?.get("$english|||$hindi")?.let { if (it.isNotBlank()) return it }
         enMaps[code]?.get(english)?.let { if (it.isNotBlank()) return it }
