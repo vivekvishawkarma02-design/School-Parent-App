@@ -481,7 +481,6 @@ private fun HomeLoadedBody(
 ) {
     val context = LocalContext.current
     var showChessSheet by rememberSaveable { mutableStateOf(false) }
-    var showCommunityAiSheet by rememberSaveable { mutableStateOf(false) }
     var activeFeedbackEffect by remember { mutableStateOf<com.example.parent.model.ParentFeedbackEffectSpec?>(null) }
     val orgId = activeSummary?.child?.orgId.orEmpty()
     var syncedPolicy by remember(orgId) {
@@ -816,14 +815,6 @@ private fun HomeLoadedBody(
             isOffline = isOffline,
             isHindi = isHindi,
             onDismiss = { showChessSheet = false },
-        )
-    }
-
-    if (showCommunityAiSheet) {
-        ParentCommunityAndAiModalSheet(
-            summary = activeSummary,
-            isHindi = isHindi,
-            onDismiss = { showCommunityAiSheet = false },
         )
     }
 
