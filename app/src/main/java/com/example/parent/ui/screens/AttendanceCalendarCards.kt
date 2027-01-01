@@ -91,22 +91,6 @@ import com.example.parent.ui.theme.rememberStatusToneColors
 import com.example.parent.model.i18n.parentUiStr
 import com.example.parent.model.i18n.parentUiFmt
 
-@Immutable
-private data class AttendanceDayDetailSelection(
-    val day: AttendanceDay,
-    val monthKey: String,
-    val monthFallback: String,
-)
-
-@Immutable
-private data class AttendanceStatusVisual(
-    val tone: StatusTone,
-    val code: String,
-    val label: String,
-    val icon: ImageVector,
-)
-
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AttendanceSummaryCard(

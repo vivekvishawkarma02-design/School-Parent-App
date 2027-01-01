@@ -92,14 +92,14 @@ import com.example.parent.model.i18n.parentUiStr
 import com.example.parent.model.i18n.parentUiFmt
 
 @Immutable
-private data class AttendanceDayDetailSelection(
+internal data class AttendanceDayDetailSelection(
     val day: AttendanceDay,
     val monthKey: String,
     val monthFallback: String,
 )
 
 @Immutable
-private data class AttendanceStatusVisual(
+internal data class AttendanceStatusVisual(
     val tone: StatusTone,
     val code: String,
     val label: String,
