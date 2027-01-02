@@ -104,7 +104,7 @@ class P26StartupAndDebugCrashTest {
         val perms = Regex("""<uses-permission[^>]*android:name="([^"]+)"""").findAll(mainManifest)
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(3, perms.size)
+        assertEquals(4, perms.size)
 
         val debugManifest = File(debugDir, "AndroidManifest.xml").readText()
         assertFalse(

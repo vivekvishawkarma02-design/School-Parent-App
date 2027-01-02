@@ -241,6 +241,7 @@ class UiBatch2GuardAndEntryTest {
         assertEquals(
             setOf(
                 "android.permission.INTERNET",
+                "android.permission.RECORD_AUDIO",
                 "android.permission.ACCESS_NETWORK_STATE",
                 "com.google.android.gms.permission.AD_ID",
             ),

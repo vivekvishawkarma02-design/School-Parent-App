@@ -325,12 +325,13 @@ class ParentReliabilityAuditTest {
         val builderText = File(appDir, "src/main/java/com/example/parent/diagnostics/SupportReportBuilder.kt").readText()
         assertFalse("SupportReportBuilder must not import android.*", builderText.contains("import android."))
 
-        // Manifest keeps exactly 3 permissions.
+        // Three base permissions and opt-in microphone capture.
         val manifestText = File(appDir, "src/main/AndroidManifest.xml").readText()
         val perms = Regex("""<uses-permission\s+android:name="([^"]+)"""").findAll(manifestText).map { it.groupValues[1] }.toSet()
         assertEquals(
             setOf(
                 "android.permission.INTERNET",
+                "android.permission.RECORD_AUDIO",
                 "android.permission.ACCESS_NETWORK_STATE",
                 "com.google.android.gms.permission.AD_ID",
             ),

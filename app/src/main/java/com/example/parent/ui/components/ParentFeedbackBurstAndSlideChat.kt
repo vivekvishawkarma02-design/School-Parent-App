@@ -111,3 +111,46 @@ fun ParentFeedbackBurstOverlay(
         }
     }
 }
+
+@Composable
+internal fun ParentSlideChatDrawerOverlay(
+    visible: Boolean,
+    title: String,
+    isHindi: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val reduce = com.example.parent.ui.theme.LocalReduceMotion.current
+    androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(if (reduce) 0 else 160)),
+        exit = fadeOut(tween(if (reduce) 0 else 160))
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+            .clickable(onClick = onDismiss))
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInHorizontally(tween(if (reduce) 0 else 220)) { it },
+            exit = slideOutHorizontally(tween(if (reduce) 0 else 180)) { it }
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.9f).fillMaxHeight()
+            ) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Rounded.Close, contentDescription = parentUiStr(isHindi, "बंद करें", "Close"))
+                        }
+                    }
+                    if (visible) content()
+                }
+            }
+        }
+    }
+}

@@ -63,7 +63,14 @@ android {
     project.findProperty("SUPPORT_EMAIL")?.toString() ?: System.getenv("SUPPORT_EMAIL"),
   )
 
+  val tinyAsrNative = project.findProperty("tinyAsrNative")?.toString() == "true"
+  if (tinyAsrNative) {
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+  }
+
   defaultConfig {
+    if (tinyAsrNative) ndk { abiFilters += "arm64-v8a" }
+    buildConfigField("boolean", "OFFLINE_ASSISTANT", (project.findProperty("offlineAssistant")?.toString() != "false").toString())
     applicationId = "com.vivek.schoolparent"
     minSdk = 24
     targetSdk = 36
