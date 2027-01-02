@@ -206,7 +206,7 @@ internal fun VoicePackControls(isHindi: Boolean) {
                     scope.launch {
                         try {
                             bytes = withContext(Dispatchers.IO) {
-                                if (bytes > 0) check(manager.delete(code))
+                                if (bytes > 0) check(manager.removePack(code))
                                 else manager.download(code, requireNotNull(pack))
                                 manager.storageBytes(code)
                             }
@@ -221,7 +221,7 @@ internal fun VoicePackControls(isHindi: Boolean) {
                 }) {
                     Text(when {
                         busy -> "…"
-                        bytes > 0L -> VoiceText.delete(code)
+                        bytes > 0L -> VoiceText.removePack(code)
                         else -> VoiceText.download(code)
                     })
                 }

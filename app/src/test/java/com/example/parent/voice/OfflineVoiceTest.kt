@@ -28,13 +28,13 @@ class OfflineVoiceTest {
         assertEquals("asr_models/hi/model.bin", file.relativeTo(temp.root).invariantSeparatorsPath)
         file.writeText("modified")
         assertNull(models.verified("hi", pack))
-        assertTrue(models.delete("hi"))
+        assertTrue(models.removePack("hi"))
         assertEquals(0L, models.storageBytes("hi"))
     }
 
     @Test fun rejectsUnknownLanguageAndInvalidPack() {
         val models = LocalAsrModelManager(temp.root)
-        assertTrue(runCatching { models.delete("../hi") }.isFailure)
+        assertTrue(runCatching { models.removePack("../hi") }.isFailure)
         assertTrue(runCatching { pack.copy(sha256 = "bad") }.isFailure)
         assertTrue(runCatching { pack.copy(url = "file:///model") }.isFailure)
     }

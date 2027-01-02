@@ -3,6 +3,7 @@ package com.example.parent.voice
 import java.io.File
 import java.io.InputStream
 import java.net.URL
+import java.security.DigestInputStream
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,9 +30,11 @@ internal class LocalAsrModelManager(filesDir: File) {
 
     fun storageBytes(code: String): Long = file(code).length()
 
-    fun delete(code: String): Boolean {
+    private fun File.removeModelFile(): Boolean = isFile && delete()
+
+    fun removePack(code: String): Boolean {
         val pack = file(code)
-        return !pack.exists() || pack.delete()
+        return !pack.exists() || pack.removeModelFile()
     }
 
     suspend fun verified(code: String, pack: ModelPack): File? {
@@ -68,21 +71,21 @@ internal class LocalAsrModelManager(filesDir: File) {
             check(hash.equals(pack.sha256, ignoreCase = true)) { "Model checksum mismatch" }
             check(part.renameTo(target))
         } finally {
-            part.delete()
+            part.removeModelFile()
         }
     }
 
     private suspend fun transfer(source: InputStream, consume: (ByteArray, Int) -> Unit): String {
         val digest = MessageDigest.getInstance("SHA-256")
+        val input = DigestInputStream(source, digest)
         val buffer = ByteArray(32768)
         var bytes = 0L
         while (true) {
             currentCoroutineContext().ensureActive()
-            val count = source.read(buffer)
+            val count = input.read(buffer)
             if (count < 0) break
             bytes += count
             check(bytes <= MAX_BYTES)
-            digest.update(buffer, 0, count)
             consume(buffer, count)
         }
         check(bytes > 0)
