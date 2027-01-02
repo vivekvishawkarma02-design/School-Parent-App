@@ -4,7 +4,6 @@ import android.content.ClipData
 import com.example.parent.BuildConfig
 import com.example.parent.ui.components.ParentSlideChatDrawerOverlay
 import com.example.parent.voice.ParentPromptRouter
-import com.example.parent.voice.ParentIntent
 import com.example.parent.voice.VoiceChatPanel
 import com.example.parent.voice.VoiceDrawerButton
 import com.example.parent.voice.VoiceText
@@ -79,7 +78,7 @@ fun ParentAiHelperScreen(
     val context = LocalContext.current
     val uid = user?.uid?.ifBlank { "local" } ?: "local"
     var messages by remember(uid) { mutableStateOf(ParentSuiteLocalPrefs.loadAiChatHistory(context, uid)) }
-    var prompt by remember { mutableStateOf("") }
+    var prompt by remember(uid, summary?.child) { mutableStateOf("") }
 
     val code = voiceCode(isHindi)
     var drawer by remember(uid, summary?.child) { mutableStateOf(false) }
@@ -90,10 +89,9 @@ fun ParentAiHelperScreen(
         if (clean.isBlank()) return
         val now = System.currentTimeMillis()
         val uMsg = ParentAiChatMessage(UUID.randomUUID().toString().take(8), true,
-            if (BuildConfig.OFFLINE_ASSISTANT && ParentPromptRouter.classify(clean) == ParentIntent.GATE)
-                clean.replace(Regex("[0-9]{4,}"), "••••") else clean, now)
+            if (BuildConfig.OFFLINE_ASSISTANT) ParentPromptRouter.historyText(clean) else clean, now)
         val reply = if (BuildConfig.OFFLINE_ASSISTANT) {
-            ParentPromptRouter.answer(clean, tutor, code, isHindi, summary?.feesSummary?.policyNote.orEmpty()) {
+            ParentPromptRouter.answer(clean, drawer && tutor, code, isHindi, summary?.feesSummary?.policyNote.orEmpty()) {
                 answerParentAiQuery(clean, summary, isHindi)
             }
         } else answerParentAiQuery(clean, summary, isHindi)

@@ -26,4 +26,19 @@ class ParentPromptRouterTest {
         assertFalse(reply.contains("21"))
         assertTrue(ParentPromptRouter.hint("9 / 3", "en").contains("3 × ? = 9"))
     }
+
+    @Test fun voiceAndNativeDigitsCanStartPractice() {
+        assertEquals(ParentIntent.TUTOR, ParentPromptRouter.classify("12 plus 7"))
+        assertTrue(ParentPromptRouter.hint("१२ जोड़ ३", "hi").contains("13 + 3 = ?"))
+        assertTrue(ParentPromptRouter.hint("15 divided by 0", "en").contains("8 ÷ 2 = ?"))
+        assertTrue(ParentPromptRouter.hint("3, 6, 9, ?", "hi").contains("4, 7, 10, ?"))
+        assertEquals(ParentIntent.FEES, ParentPromptRouter.classify("fee balance", true))
+    }
+
+    @Test fun gateCodesAreNotWrittenIntoChatHistory() {
+        listOf("OTP one two three four", "Gate pass 1 2 3 4", "ओ टी पी १२३४").forEach {
+            assertEquals("OTP ••••", ParentPromptRouter.historyText(it))
+        }
+        assertEquals("12 plus 9", ParentPromptRouter.historyText("12 plus 9"))
+    }
 }
